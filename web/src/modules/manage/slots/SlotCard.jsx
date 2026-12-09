@@ -33,9 +33,14 @@ export default function SlotCard({ slot, reload }) {
             <b>{slot.name}</b> <span className="muted">· {ROLE_LABEL[slot.role]}</span>
             {!!slot.cash_close && <span className="badge blue"><Icon name="cash-stack" /> Chốt ca</span>}
             <div className="muted small">
-              {slot.start_time} · hạn {end(slot.start_time, slot.deadline_min)} · nhận đến{' '}
+              Giờ chụp {slot.start_time}–{end(slot.start_time, slot.deadline_min)} · gửi lên đến{' '}
               {end(slot.start_time, slot.deadline_min + slot.late_min)} · {days}
             </div>
+            {slot.shared_count > 1 && (
+              <div className="muted small">
+                <Icon name="link-45deg" /> Hạng mục + ảnh mẫu dùng chung cho {slot.shared_count} khung {ROLE_LABEL[slot.role]?.toLowerCase()}
+              </div>
+            )}
           </div>
           <button className="btn small ghost" onClick={() => setEditing(true)}>
             Sửa
@@ -66,7 +71,7 @@ export default function SlotCard({ slot, reload }) {
                 reload();
               }}
               onDelete={async () => {
-                if (!confirm(`Xóa hạng mục "${it.title}" và ảnh mẫu?`)) return;
+                if (!confirm(`Xóa hạng mục "${it.title}" và ảnh mẫu${slot.shared_count > 1 ? ` ở cả ${slot.shared_count} khung dùng chung` : ''}?`)) return;
                 await api('/items/' + it.id, { method: 'DELETE' });
                 setEditItem(null);
                 reload();

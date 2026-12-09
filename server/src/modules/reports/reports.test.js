@@ -40,12 +40,41 @@ test('chỉ quản lý được duyệt, Không đạt phải có lý do', async
   assert.equal(ok.status, 200);
 });
 
-test('ảnh chụp 23:50 cho khung 23:45 nhận trễ qua 0h không bị báo sai ngày', async () => {
+test('pha chế đầu ca 6h-12h: chỉ nhận giờ trên ảnh 6h00–6h15, gửi trễ vẫn xét theo giờ chụp', async () => {
   const { computeFlags } = await import('./checks.js');
-  const s = { opens_at: '2026-12-08T16:45:00.000Z', closes_at: '2026-12-08T17:30:00.000Z' }; // 23:45 → 00:30 VN
+  const { sessionTimes } = await import('./sessions.js');
+  const { shiftSlotDefs } = await import('../manage/shifts.js');
+  const dau = shiftSlotDefs('barista').find((d) => d.name === 'Pha chế đầu ca 06h-12h');
+  const cuoi = shiftSlotDefs('barista').find((d) => d.name === 'Pha chế cuối ca 06h-12h');
+  assert.equal(dau.start_time, '06:00');
+  assert.equal(cuoi.start_time, '11:45');
+  const s = sessionTimes(dau, '2026-12-09');
+  assert.equal(s.opens_at, '2026-12-08T23:00:00.000Z'); // 6h00 VN
+  assert.equal(s.deadline_at, '2026-12-08T23:15:00.000Z'); // 6h15 VN
+  const ai = (time, date = '09/12/2026') => ({ same_place: true, stamp: { has_stamp: true, date, time } });
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('06:00')), []);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('06:15')), []);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('05:50')), ['ngoai_gio']);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('06:20')), ['ngoai_gio']);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('06:10', '08/12/2026')), ['sai_ngay']);
+});
+
+test('khung 23h45–24h00 vắt qua nửa đêm không bị báo sai ngày', async () => {
+  const { computeFlags } = await import('./checks.js');
+  const s = { opens_at: '2026-12-08T16:45:00.000Z', deadline_at: '2026-12-08T17:00:00.000Z' }; // 23:45 → 00:00 VN
   const ai = (date, time) => ({ same_place: true, stamp: { has_stamp: true, date, time } });
   assert.deepEqual(computeFlags({ id: 0 }, s, ai('08/12/2026', '23:50')), []);
-  assert.deepEqual(computeFlags({ id: 0 }, s, ai('09/12/2026', '00:10')), []);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('09/12/2026', '00:00')), []);
+  assert.deepEqual(computeFlags({ id: 0 }, s, ai('09/12/2026', '00:10')), ['ngoai_gio']);
   assert.deepEqual(computeFlags({ id: 0 }, s, ai('07/12/2026', '23:50')), ['sai_ngay']);
-  assert.deepEqual(computeFlags({ id: 0 }, s, ai('08/12/2026', '20:00')), ['ngoai_gio']);
+});
+
+test('đạt khi giống ảnh mẫu từ 40% và giờ trên ảnh trong khung', async () => {
+  const { decideVerdict } = await import('./checks.js');
+  assert.equal(decideVerdict({ score: 40 }, []), 'dat');
+  assert.equal(decideVerdict({ score: 39 }, []), 'xem_lai');
+  assert.equal(decideVerdict({ score: 90 }, ['ngoai_gio']), 'xem_lai');
+  assert.equal(decideVerdict({ score: 90 }, ['khong_dau_thoi_gian']), 'xem_lai');
+  assert.equal(decideVerdict({ score: 90 }, ['khac_vi_tri']), 'xem_lai');
+  assert.equal(decideVerdict({ score: 90 }, ['anh_trung_lap']), 'dat'); // chỉ cảnh báo, quản lý tự xem
 });

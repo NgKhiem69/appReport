@@ -36,7 +36,7 @@ export default function SessionList({ sessions, showBranch }) {
             <StatusBadges state={s.state} subStatus={s.sub_status} timeliness={s.timeliness} />
           </div>
           <div className="row-side">
-            {s.ai_avg != null && <div className={'score ' + (s.ai_avg >= 70 ? 'good' : 'bad')}>{s.ai_avg}</div>}
+            {s.ai_avg != null && <div className={'score ' + (s.ai_avg >= 40 ? 'good' : 'bad')}>{s.ai_avg}</div>}
             {s.flagged > 0 && <div className="badge red"><Icon name="exclamation-triangle-fill" /> {s.flagged}</div>}
           </div>
         </Link>

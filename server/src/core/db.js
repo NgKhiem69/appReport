@@ -114,7 +114,9 @@ CREATE INDEX IF NOT EXISTS idx_photos_code ON submission_photos(stamp_code);
 // ---- Nâng cấp CSDL cũ: thêm cột nếu chưa có ----
 function addColumn(table, col, def) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
-  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  if (cols.includes(col)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  return true;
 }
 addColumn('branches', 'zalo_group_name', 'TEXT');
 addColumn('branches', 'zalo_notify_open', 'INTEGER NOT NULL DEFAULT 1');
@@ -174,6 +176,8 @@ addColumn('cash_closings', 'submitted_at', 'TEXT');
 addColumn('cash_closings', 'confirmed_by', 'INTEGER');
 addColumn('cash_closings', 'confirmed_at', 'TEXT');
 addColumn('cash_closings', 'confirm_note', 'TEXT');
+// Khung cùng nhóm (vd 8 khung pha chế) dùng chung hạng mục + ảnh mẫu
+addColumn('slots', 'item_group', 'TEXT');
 
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),

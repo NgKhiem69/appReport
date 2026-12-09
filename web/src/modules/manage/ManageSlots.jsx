@@ -68,7 +68,7 @@ export default function ManageSlots() {
         ))}
       </div>
       <p className="muted small">
-        Bấm vào hạng mục để đổi ảnh mẫu hoặc tiêu chí. AI dùng ảnh mẫu + tiêu chí để chấm ảnh nhân viên nộp.
+        Bấm vào hạng mục để đổi ảnh mẫu hoặc tiêu chí: áp dụng cho cả 8 khung cùng vai trò (đầu + cuối ca của 4 ca). AI đạt khi ảnh nộp giống mẫu từ 40% và giờ in trên ảnh nằm trong khung 15 phút.
       </p>
       {err && <div className="error">{err}</div>}
       {adding && (

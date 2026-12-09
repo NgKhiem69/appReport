@@ -14,7 +14,9 @@ export const PORT = Number(process.env.PORT) || 4000;
 export const PUBLIC_URL = (process.env.PUBLIC_URL || 'http://localhost:5173').replace(/\/$/, '');
 export const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
-export const PHOTO_RETENTION_DAYS = Number(process.env.PHOTO_RETENTION_DAYS) || 3;
+export const PHOTO_RETENTION_DAYS = Number(process.env.PHOTO_RETENTION_DAYS) || 1;
+// AI: mức giống ảnh mẫu tối thiểu để đạt (%)
+export const AI_PASS_SCORE = Number(process.env.AI_PASS_SCORE) || 40;
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 

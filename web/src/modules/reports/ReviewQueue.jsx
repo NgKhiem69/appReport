@@ -52,7 +52,7 @@ export default function ReviewQueue() {
                   {r.flagged > 0 && <span className="badge red"><Icon name="exclamation-triangle-fill" /> {r.flagged} ảnh có cảnh báo</span>}
                 </span>
               </div>
-              {r.ai_avg != null && <div className={'score ' + (r.ai_avg >= 70 ? 'good' : 'bad')}>{r.ai_avg}</div>}
+              {r.ai_avg != null && <div className={'score ' + (r.ai_avg >= 40 ? 'good' : 'bad')}>{r.ai_avg}</div>}
             </Link>
           ))}
         </div>

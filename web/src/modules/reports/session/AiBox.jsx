@@ -11,9 +11,9 @@ export default function AiBox({ photo, aiEnabled }) {
     <div className="ai">
       {photo.ai_status === 'done' && (
         <div className="ai-head">
-          <span className={'score ' + (photo.ai_verdict === 'dat' ? 'good' : 'bad')}>{photo.ai_score}</span>
+          <span className={'score ' + (photo.ai_verdict === 'dat' ? 'good' : 'bad')}>{photo.ai_score}%</span>
           <div>
-            <b>AI: {photo.ai_verdict === 'dat' ? 'Đạt' : 'Cần xem lại'}</b>
+            <b>AI: {photo.ai_verdict === 'dat' ? 'Đạt' : 'Cần xem lại'}</b> <span className="muted small">· giống mẫu {photo.ai_score}%, cần từ 40% và giờ chụp trong khung</span>
             <div className="small">{photo.ai_reason}</div>
           </div>
         </div>

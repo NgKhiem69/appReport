@@ -2,7 +2,8 @@
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { requireManager, isAdmin, canAccessBranch, STAFF_ROLES } from '../../core/auth.js';
-import { upload, saveJpeg, fileUrl, removeFile } from '../../core/images.js';
+import { upload, saveJpeg, fileUrl } from '../../core/images.js';
+import { groupSlots, addGroupItem, updateGroupItem, deleteGroupItem } from './shared-items.js';
 import { ensureSessionsForDate, syncSlotSessions } from '../reports/sessions.js';
 import { isHHmm, vnDateStr } from '../../core/time.js';
 import { createShiftSlots } from './shifts.js';
@@ -15,6 +16,8 @@ function slotWithItems(s) {
   const items = q.all('SELECT * FROM slot_items WHERE slot_id = ? ORDER BY position, id', s.id);
   return {
     ...s,
+    // Số khung dùng chung hạng mục + ảnh mẫu với khung này (gồm chính nó)
+    shared_count: s.item_group ? groupSlots(s).filter((g) => g.active).length : 1,
     items: items.map((i) => ({
       id: i.id,
       position: i.position,
@@ -119,10 +122,14 @@ r.post('/slots/:id/items', requireManager, upload.single('sample'), async (req, 
   const title = String(req.body?.title || '').trim();
   if (!title) return bad(res, 'Thiếu tên hạng mục');
   const rel = req.file ? await saveJpeg(req.file.buffer, `samples/u${req.user.id}`) : null;
-  const pos = q.get('SELECT COALESCE(MAX(position), 0) + 1 AS p FROM slot_items WHERE slot_id = ?', s.id).p;
-  q.run(
-    'INSERT INTO slot_items (slot_id, position, title, criteria, sample_path, sample_owner_id) VALUES (?, ?, ?, ?, ?, ?)',
-    s.id, pos, title, String(req.body?.criteria || '').trim() || null, rel, rel ? req.user.id : null,
+  // Thêm vào cả nhóm khung dùng chung
+  tx(() =>
+    addGroupItem(s, {
+      title,
+      criteria: String(req.body?.criteria || '').trim() || null,
+      sample_path: rel,
+      sample_owner_id: rel ? req.user.id : null,
+    }),
   );
   res.json({ slot: slotWithItems(s) });
 });
@@ -152,19 +159,15 @@ r.put('/items/:id', requireManager, upload.single('sample'), async (req, res) =>
     samplePath = await saveJpeg(req.file.buffer, `samples/u${req.user.id}`);
     owner = req.user.id;
   }
-  q.run(
-    'UPDATE slot_items SET title = ?, criteria = ?, position = ?, sample_path = ?, sample_owner_id = ? WHERE id = ?',
-    title, criteria, position, samplePath, owner, it.id,
-  );
-  if (req.file) removeFile(it.sample_path);
+  // Áp dụng cho cả nhóm khung dùng chung (1 ảnh mẫu cho cả đầu ca và cuối ca của 4 ca)
+  tx(() => updateGroupItem(it, { title, criteria, position, sample_path: samplePath, sample_owner_id: owner }));
   res.json({ slot: slotWithItems(q.get('SELECT * FROM slots WHERE id = ?', it.slot_id)) });
 });
 
 r.delete('/items/:id', requireManager, (req, res) => {
   const it = loadItem(req, res);
   if (!it) return;
-  tx(() => q.run('DELETE FROM slot_items WHERE id = ?', it.id));
-  removeFile(it.sample_path);
+  tx(() => deleteGroupItem(it));
   res.json({ ok: true });
 });
 

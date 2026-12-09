@@ -1,7 +1,16 @@
 import { q } from '../../core/db.js';
 import { aiEnabled, comparePhotos } from './ai.js';
 import { absPath } from '../../core/images.js';
-import { parseVnDate, parseHHmm, vnAt, addMinutes, vnDateStr } from '../../core/time.js';
+import { parseVnDate, parseHHmm, vnAt, vnDateStr } from '../../core/time.js';
+import { AI_PASS_SCORE } from '../../core/config.js';
+
+// Cờ làm ảnh không đạt dù giống ảnh mẫu
+const FAIL_FLAGS = ['khong_dau_thoi_gian', 'sai_ngay', 'ngoai_gio', 'khac_vi_tri'];
+
+/** Đạt khi giống ảnh mẫu từ AI_PASS_SCORE% và giờ in trên ảnh nằm trong khung 15 phút */
+export function decideVerdict(ai, flags) {
+  return ai.score >= AI_PASS_SCORE && !flags.some((f) => FAIL_FLAGS.includes(f)) ? 'dat' : 'xem_lai';
+}
 
 /** Các cờ cảnh báo gian lận / sai sót, tính từ ảnh + kết quả AI */
 export function computeFlags(photo, session, ai) {
@@ -12,9 +21,10 @@ export function computeFlags(photo, session, ai) {
   if (!st.has_stamp) {
     flags.push('khong_dau_thoi_gian');
   } else {
-    // So ngày giờ in trên ảnh với cửa sổ nhận báo cáo (có thể vắt qua nửa đêm, vd khung 23:45)
-    const earliest = addMinutes(new Date(session.opens_at), -30);
-    const latest = new Date(session.closes_at);
+    // Giờ in trên ảnh phải nằm trong khung 15 phút của ca (vd đầu ca 6h00–6h15, cuối ca 11h45–12h00).
+    // Gửi lên trễ (mạng chậm) vẫn nhận, nhưng xét theo giờ chụp in trên ảnh. Khung có thể vắt qua nửa đêm.
+    const earliest = new Date(session.opens_at);
+    const latest = new Date(session.deadline_at);
     const d = parseVnDate(st.date);
     const t = parseHHmm(st.time);
     if (d && d !== vnDateStr(earliest) && d !== vnDateStr(latest)) {
@@ -59,7 +69,7 @@ async function pump() {
 
 async function analyze(id) {
   const p = q.get(
-    `SELECT p.*, i.sample_path, i.criteria, s.date, s.opens_at, s.closes_at
+    `SELECT p.*, i.sample_path, i.criteria, s.date, s.opens_at, s.deadline_at, s.closes_at
      FROM submission_photos p
      JOIN submissions sub ON sub.id = p.submission_id
      JOIN sessions s ON s.id = sub.session_id
@@ -80,9 +90,10 @@ async function analyze(id) {
   const code = String(ai.stamp?.code || '').trim() || null;
   q.run('UPDATE submission_photos SET stamp_code = ? WHERE id = ?', code, id);
   const flags = computeFlags(p, p, ai);
+  const verdict = decideVerdict(ai, flags);
   q.run(
     `UPDATE submission_photos SET ai_status = 'done', ai_score = ?, ai_verdict = ?, ai_reason = ?, stamp_json = ?, flags = ? WHERE id = ?`,
-    ai.score, ai.verdict, ai.reason, JSON.stringify(ai.stamp || {}), JSON.stringify(flags), id,
+    ai.score, verdict, ai.reason, JSON.stringify(ai.stamp || {}), JSON.stringify(flags), id,
   );
 }
 

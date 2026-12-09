@@ -9,8 +9,7 @@ const schema = {
   type: Type.OBJECT,
   properties: {
     same_place: { type: Type.BOOLEAN, description: 'Ảnh nộp chụp đúng khu vực/đồ vật như ảnh mẫu' },
-    score: { type: Type.INTEGER, description: '0-100, mức đạt chuẩn so với ảnh mẫu và tiêu chí' },
-    verdict: { type: Type.STRING, enum: ['dat', 'xem_lai'] },
+    score: { type: Type.INTEGER, description: '0-100, ảnh nộp giống ảnh mẫu bao nhiêu phần trăm' },
     reason: { type: Type.STRING, description: 'Nhận xét ngắn bằng tiếng Việt, tối đa 2 câu' },
     stamp: {
       type: Type.OBJECT,
@@ -27,7 +26,7 @@ const schema = {
       required: ['has_stamp'],
     },
   },
-  required: ['same_place', 'score', 'verdict', 'reason', 'stamp'],
+  required: ['same_place', 'score', 'reason', 'stamp'],
 };
 
 function buildPrompt({ title, criteria, hasSample }) {
@@ -36,11 +35,11 @@ function buildPrompt({ title, criteria, hasSample }) {
     `Hạng mục: "${title}".`,
     criteria ? `Tiêu chí của quản lý: ${criteria}` : '',
     hasSample
-      ? 'Ảnh thứ nhất là ẢNH MẪU chuẩn, ảnh thứ hai là ẢNH NHÂN VIÊN NỘP. So sánh: có chụp đúng khu vực/đồ vật không, mức sạch sẽ, gọn gàng, sắp xếp có giống chuẩn không.'
+      ? 'Ảnh thứ nhất là ẢNH MẪU chuẩn, ảnh thứ hai là ẢNH NHÂN VIÊN NỘP. So sánh: có chụp đúng khu vực/đồ vật không, mức sạch sẽ, gọn gàng, sắp xếp có giống ảnh mẫu không.'
       : 'Chưa có ảnh mẫu. Chỉ đánh giá ảnh nhân viên nộp theo tên hạng mục và tiêu chí; same_place = true nếu ảnh đúng đồ vật/khu vực của hạng mục.',
-    'Chấm score 0-100. verdict = "dat" khi score >= 70 và đúng khu vực, ngược lại "xem_lai".',
-    'Bỏ qua phần chữ/logo in đè khi chấm vệ sinh.',
-    'Đọc thêm dấu thông tin in trên ảnh nộp (giờ, ngày, họ tên, công ty, địa chỉ, mã ảnh). Không đoán, không thấy thì để rỗng.',
+    'score = ảnh nộp giống ảnh mẫu bao nhiêu phần trăm (0-100) về khu vực, đồ vật, mức sạch sẽ và cách sắp xếp.',
+    'Ảnh mẫu có thể được chụp ở ca khác: KHÔNG đọc, KHÔNG so giờ/ngày/chữ in trên ảnh mẫu. Bỏ qua mọi chữ/logo in đè khi chấm.',
+    'Chỉ đọc dấu thông tin in trên ẢNH NHÂN VIÊN NỘP (giờ, ngày, họ tên, công ty, địa chỉ, mã ảnh) vào stamp. Không đoán, không thấy thì để rỗng.',
   ]
     .filter(Boolean)
     .join('\n');
