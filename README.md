@@ -1,0 +1,117 @@
+# Heritage Quản trị – báo cáo ca (ShiftReport)
+
+Website giám sát báo cáo ca của pha chế, phục vụ và thu ngân. Nhân viên nộp ảnh (đã chụp bằng app Timemark), AI so ảnh nộp với **ảnh mẫu của quản lý** và đọc dấu thời gian trên ảnh, rồi quản lý duyệt.
+
+- `server/`: Node.js + Express + SQLite có sẵn trong Node (`node:sqlite`), sharp, Gemini, node-cron
+- `web/`: React + Vite
+
+## Chạy trên máy
+
+```powershell
+cd server; npm install; copy .env.example .env; npm run seed; npm run dev
+```
+
+```powershell
+cd web; npm install; npm run dev
+```
+
+Mở http://localhost:5173. Điện thoại dùng chung wifi có thể mở `http://<IP máy tính>:5173`.
+
+### Tài khoản thử (tạo bởi `npm run seed`, mật khẩu = 4 số cuối SĐT, vd 0900000001 → 0001)
+
+| SĐT | Vai trò |
+|---|---|
+| 0900000000 | Quản trị (mọi chi nhánh) |
+| 0900000001 | Quản lý Moonlight |
+| 0900000002 | Pha chế |
+| 0900000003 | Phục vụ |
+| 0900000004 | Thu ngân + Phục vụ |
+
+`npm run seed:reset` xóa sạch dữ liệu và ảnh rồi tạo lại từ đầu.
+
+### Bật AI so ảnh
+
+Lấy khóa miễn phí tại https://aistudio.google.com/apikey, điền vào `GEMINI_API_KEY` trong `server/.env`, rồi khởi động lại server.
+Nếu không có khóa, hệ thống vẫn chạy bình thường và quản lý duyệt tay.
+
+## Cấu trúc code
+
+Code chia theo **module nghiệp vụ**: mỗi thư mục chứa đủ route, xử lý, test và giao diện của một việc. Phần dùng chung nằm trong `core/`.
+
+```
+server/src/
+  index.js              mở cổng + bật lịch (Zalo, dọn ảnh)
+  seed.js               npm run seed
+  core/                 config, db (SQLite), time (giờ VN), auth, images, scheduler,
+                        app.js (tạo Express app), demo-data.js, testing.js (hỗ trợ test)
+  modules/
+    auth/               đăng nhập, đổi mật khẩu
+    reports/            phiên báo cáo ảnh, nộp ảnh, AI chấm, cờ cảnh báo, duyệt
+    cash/               chốt ca thu ngân (mục Thu ngân)
+    manage/             chi nhánh, nhân viên, khung & ảnh mẫu, sổ đồ khô, tạo khung theo ca
+    zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
+web/src/
+  main.jsx
+  core/                 App (đăng nhập, định tuyến), Layout, api.js, Icon, styles.css
+  modules/
+    auth/  reports/ (session/…)  cash/  manage/ (slots/…)  zalo/
+```
+
+Quy tắc: file quá ~250 dòng thì tách nhỏ vào thư mục con của module. Test đặt cạnh code, tên `*.test.js`.
+
+## Test
+
+```powershell
+cd server; npm.cmd test
+```
+
+- Mỗi file test tự tạo **CSDL tạm** với dữ liệu mẫu và server ở cổng ngẫu nhiên (`core/testing.js`). Dữ liệu thật trong `server/data` không bị đụng tới.
+- `npm run test:watch`: tự chạy lại test khi sửa code.
+- Giao diện: `cd web; npm run build` để kiểm tra không lỗi.
+
+**Trong VS Code** (mở thư mục `ShiftReport`):
+- **Ctrl+Shift+B**: chạy API + Web.
+- **Ctrl+Shift+P → "Tasks: Run Test Task"**: chạy tất cả test. Menu **Terminal → Run Task…** còn có "Test: file đang mở", "Test: tự chạy lại khi sửa code", "Kiểm tra build giao diện".
+- **Debug** (Ctrl+Shift+D, rồi F5): "Debug API server", "Debug test: file đang mở", "Debug test: tất cả". Bấm vào lề trái số dòng để đặt điểm dừng.
+
+## Kết nối Zalo (giai đoạn 2)
+
+1. Chuẩn bị **một tài khoản Zalo riêng cho bot** (SIM riêng) và thêm tài khoản đó vào nhóm Zalo của từng chi nhánh.
+2. Đăng nhập web bằng tài khoản **Quản trị** → menu **Kết nối Zalo** → **Lấy mã QR đăng nhập** → quét bằng app Zalo của tài khoản bot và xác nhận.
+3. Mỗi chi nhánh: chọn nhóm nhận thông báo → **Lưu** → **Gửi tin thử**.
+4. **Đặt `PUBLIC_URL`** trong `server/.env` thành địa chỉ mà điện thoại nhân viên mở được. `localhost` chỉ mở được trên chính máy tính này. Dùng `http://<IP máy tính>:5173` nếu cùng wifi, hoặc tên miền khi đã lên server.
+
+Hệ thống tự gửi vào nhóm:
+- **Đến giờ mở khung:** tin nhắn + ảnh QR dẫn tới form (giống mẫu cũ).
+- **Quá hạn chưa có báo cáo:** tin nhắc.
+- **Hết giờ nhận mà vẫn không có báo cáo:** tin báo bỏ lỡ.
+- **Quản lý duyệt xong:** tin Đạt / Không đạt kèm lý do và link gửi lại.
+
+Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút **Xem trước** và **Gửi lại vào nhóm**. Phiên đăng nhập Zalo lưu ở `server/data/zalo-session.json`; file này chứa cookie, **không chia sẻ**.
+
+## Quy tắc
+
+- Pha chế và phục vụ làm 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mỗi ca có khung **đầu ca** và **cuối ca**: mở trước 15 phút, hạn đúng giờ đầu/cuối ca, nhận trễ thêm 30 phút (vd đầu ca 06h: 05:45 → hạn 06:00 → nhận đến 06:30). Trang "Khung & ảnh mẫu" có nút tạo nhanh 8 khung theo ca cho chi nhánh mới.
+- Thu ngân cũng có 8 khung ảnh đầu/cuối ca như trên.
+- **Chốt ca thu ngân** là mục riêng **Thu ngân** ở menu chung (không nằm trong báo cáo ảnh). Mỗi ca có 1 lần chốt, mở cùng giờ khung "Thu ngân cuối ca":
+  - Tiền: đầu ca, tiền mặt bán, chuyển khoản, app giao hàng, thu khác, chi, giảm giá, nộp/rút, két cuối ca (đếm thực tế).
+  - Tiền đầu ca và tồn đầu đồ khô tự lấy từ lần chốt ca trước; nhân viên không sửa được, quản lý sửa được.
+  - Két dự kiến = đầu ca + tiền mặt bán + thu khác − chi − nộp/rút. Lệch với tiền đếm thực tế thì báo đỏ.
+  - Sổ đồ khô: tồn đầu, nhập trong ca, thực tế, tự tính số đã bán.
+  - Thu ngân bấm **Gửi chốt ca** → kế toán/quản lý **Xác nhận** (đồ khô Khớp/Không khớp) hoặc **Trả lại** cho thu ngân sửa.
+  - Quản lý có tab **Lịch sử**; danh mục đồ khô sửa ở trang "Khung & ảnh mẫu".
+- Mật khẩu = 4 số cuối số điện thoại. Quản lý có thể đặt lại mật khẩu về mặc định.
+- Quản lý xem được toàn bộ nhân viên mọi chi nhánh (kèm thống kê báo cáo 30 ngày), nhưng chỉ sửa được nhân viên chi nhánh mình.
+
+- Phiên báo cáo được tạo tự động mỗi ngày từ các khung báo cáo, theo giờ Việt Nam.
+- Trạng thái phiên: **Đang mở** (đến hạn) → **Đang trễ** (đến hết thời gian nhận trễ) → **Hết giờ**.
+- Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
+- Ảnh nhân viên nộp **tự xóa sau 3 ngày** (`PHOTO_RETENTION_DAYS`). Điểm AI, cảnh báo và kết quả duyệt vẫn được giữ.
+- Cảnh báo tự động: ảnh trùng file đã nộp, không có dấu Timemark, ngày hoặc giờ trên ảnh không khớp khung, mã ảnh Timemark đã dùng, chụp sai khu vực.
+
+## Lộ trình
+
+1. ✅ Lõi: tài khoản/PIN, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt
+2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ, nhắc người chưa nộp
+3. Bảng điểm chi nhánh, checklist tuần, thông báo, **Sổ tồn bar**, **Sổ tồn quầy** (đã có trang trống, chờ thông tin)
+4. Thu ngân, đưa lên server

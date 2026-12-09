@@ -1,0 +1,48 @@
+/* Giao diện mục Thu ngân (chốt ca, sổ đồ khô) */
+/* ---- Chốt ca thu ngân ---- */
+.closing-title { font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+.money-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.money-row.strong span { font-weight: 600; }
+.money-row b { font-size: 16px; white-space: nowrap; }
+input.num { width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
+.cash-check { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #202020; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.cash-check b { font-size: 17px; }
+.cash-diff { grid-column: 1 / -1; font-weight: 700; }
+.cash-check.good { background: var(--green-bg); }
+.cash-check.good .cash-diff { color: var(--green); }
+.cash-check.bad { background: var(--red-bg); }
+.cash-check.bad .cash-diff { color: var(--red); }
+.stock-table { display: flex; flex-direction: column; }
+.stock-row { display: grid; grid-template-columns: 1fr 64px 64px 64px 52px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.stock-row > b, .stock-row > .sold { text-align: right; }
+.stock-row.head { color: var(--muted); font-size: 12.5px; }
+.stock-row.head span:not(:first-child) { text-align: right; }
+.stock-row input.num { width: 100%; padding: 6px; }
+.stock-row .sold { color: var(--muted); }
+.match { margin-top: 12px; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 16px; }
+.match.good { background: var(--green-bg); color: var(--green); }
+.match.bad { background: var(--red-bg); color: var(--red); }
+.closing textarea { margin-top: 10px; }
+.dry-list { display: flex; flex-direction: column; margin: 8px 0; }
+.dry-row { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.closing-row { display: flex; gap: 12px; align-items: flex-start; color: var(--text); }
+.closing-badges { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+@media (max-width: 600px) {
+  input.num { width: 130px; }
+  .stock-row { grid-template-columns: 1fr 52px 52px 52px 40px; gap: 4px; font-size: 14px; }
+}
+
+/* ---- Trang Thu ngân ---- */
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; color: var(--muted); padding: 8px 12px; border-bottom: 2px solid transparent; cursor: pointer; font: inherit; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--green); font-weight: 600; }
+.shift-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.shift-chip { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; color: var(--text); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font: inherit; }
+.shift-chip small { color: var(--muted); }
+.shift-chip.on { border-color: var(--green); background: #1c2a23; }
+.closing-head h2 { margin: 0 0 4px; font-size: 22px; }
+.closing-head { margin-bottom: 12px; }
+.notice { padding: 12px 14px; border-radius: 12px; background: #202020; font-weight: 600; margin-bottom: 12px; display: flex; gap: 8px; }
+.notice.good { background: var(--green-bg); color: var(--green); }
+.notice.warn { background: var(--orange-bg); color: var(--orange); }
+.sent-by { color: var(--muted); text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 8px; }

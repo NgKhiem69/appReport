@@ -1,0 +1,35 @@
+{
+  // Debug: mở tab "Run and Debug" (Ctrl+Shift+D), chọn cấu hình rồi bấm F5.
+  // Đặt điểm dừng (breakpoint) bằng cách bấm vào lề trái số dòng.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug API server",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server/src/index.js",
+      "cwd": "${workspaceFolder}/server",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Debug test: file đang mở",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--test", "--test-concurrency=1"],
+      "program": "${file}",
+      "cwd": "${workspaceFolder}/server",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Debug test: tất cả",
+      "type": "node",
+      "request": "launch",
+      "runtimeArgs": ["--test", "--test-concurrency=1", "src/**/*.test.js"],
+      "cwd": "${workspaceFolder}/server",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

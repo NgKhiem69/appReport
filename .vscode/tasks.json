@@ -1,0 +1,65 @@
+{
+  // Chạy:  Ctrl+Shift+B  → bật API + Web
+  // Test:  Ctrl+Shift+P → "Tasks: Run Test Task"  (hoặc Terminal → Run Task…)
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "API (server :4000)",
+      "type": "shell",
+      "command": "npm.cmd run dev",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "heritage", "panel": "dedicated" }
+    },
+    {
+      "label": "Web (giao diện :5173)",
+      "type": "shell",
+      "command": "npm.cmd run dev",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "heritage", "panel": "dedicated" }
+    },
+    {
+      "label": "Chạy Heritage (API + Web)",
+      "dependsOn": ["API (server :4000)", "Web (giao diện :5173)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "Test: tất cả",
+      "type": "shell",
+      "command": "npm.cmd test",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "problemMatcher": [],
+      "group": { "kind": "test", "isDefault": true }
+    },
+    {
+      "label": "Test: file đang mở",
+      "type": "shell",
+      "command": "node --test \"${file}\"",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Test: tự chạy lại khi sửa code",
+      "type": "shell",
+      "command": "npm.cmd run test:watch",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Kiểm tra build giao diện",
+      "type": "shell",
+      "command": "npm.cmd run build",
+      "options": { "cwd": "${workspaceFolder}/web" },
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

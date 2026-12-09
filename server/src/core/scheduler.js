@@ -1,0 +1,40 @@
+import cron from 'node-cron';
+import { q } from './db.js';
+import { TZ, vnDateStr } from './time.js';
+import { ensureSessionsForDate } from '../modules/reports/sessions.js';
+import { removeFile } from './images.js';
+import { PHOTO_RETENTION_DAYS } from './config.js';
+import { resumePendingAi } from '../modules/reports/checks.js';
+import { zaloTick } from '../modules/zalo/notify.js';
+import { loginSaved } from '../modules/zalo/client.js';
+
+/** Xóa file ảnh nhân viên nộp quá hạn lưu; giữ lại điểm, nhận xét, kết quả duyệt */
+export function cleanupOldPhotos() {
+  const cutoff = new Date(Date.now() - PHOTO_RETENTION_DAYS * 86400000).toISOString();
+  const rows = q.all('SELECT id, path FROM submission_photos WHERE deleted_at IS NULL AND path IS NOT NULL AND uploaded_at < ?', cutoff);
+  const now = new Date().toISOString();
+  for (const r of rows) {
+    removeFile(r.path);
+    q.run('UPDATE submission_photos SET path = NULL, deleted_at = ? WHERE id = ?', now, r.id);
+  }
+  if (rows.length) console.log(`[dọn ảnh] đã xóa ${rows.length} ảnh cũ hơn ${PHOTO_RETENTION_DAYS} ngày`);
+}
+
+export function startScheduler() {
+  ensureSessionsForDate(vnDateStr());
+  cleanupOldPhotos();
+  resumePendingAi();
+  loginSaved().then(() => zaloTick());
+
+  // Mỗi phút: đảm bảo có phiên của hôm nay, rồi gửi tin Zalo đến hạn
+  cron.schedule(
+    '* * * * *',
+    () => {
+      ensureSessionsForDate(vnDateStr());
+      zaloTick();
+    },
+    { timezone: TZ },
+  );
+  // 03:15 mỗi ngày: xóa ảnh cũ
+  cron.schedule('15 3 * * *', cleanupOldPhotos, { timezone: TZ });
+}

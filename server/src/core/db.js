@@ -1,0 +1,194 @@
+import { DatabaseSync } from 'node:sqlite';
+import path from 'node:path';
+import { DATA_DIR } from './config.js';
+
+export const DB_FILE = path.join(DATA_DIR, 'app.db');
+export const db = new DatabaseSync(DB_FILE);
+
+db.exec(`
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+
+CREATE TABLE IF NOT EXISTS branches (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  address TEXT,
+  zalo_group_id TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  pin_hash TEXT NOT NULL,
+  roles TEXT NOT NULL,              -- vd 'manager' hoặc 'barista,cashier'
+  branch_id INTEGER REFERENCES branches(id),
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Khung báo cáo lặp lại hằng ngày
+CREATE TABLE IF NOT EXISTS slots (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,               -- barista | server | cashier
+  start_time TEXT NOT NULL,         -- 'HH:mm'
+  deadline_min INTEGER NOT NULL DEFAULT 15,
+  late_min INTEGER NOT NULL DEFAULT 60,
+  weekdays TEXT NOT NULL DEFAULT '0123456', -- 0 = CN, 1 = T2 ...
+  active INTEGER NOT NULL DEFAULT 1,
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Hạng mục cần chụp + ảnh mẫu (thuộc tài khoản quản lý đã đăng)
+CREATE TABLE IF NOT EXISTS slot_items (
+  id INTEGER PRIMARY KEY,
+  slot_id INTEGER NOT NULL REFERENCES slots(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL,
+  criteria TEXT,
+  sample_path TEXT,
+  sample_owner_id INTEGER REFERENCES users(id),
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Phiên báo cáo của một khung trong một ngày
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY,
+  slot_id INTEGER NOT NULL REFERENCES slots(id),
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  date TEXT NOT NULL,               -- 'YYYY-MM-DD' giờ VN
+  code TEXT NOT NULL UNIQUE,
+  slot_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  opens_at TEXT NOT NULL,           -- ISO UTC
+  deadline_at TEXT NOT NULL,
+  closes_at TEXT NOT NULL,
+  notified_at TEXT,
+  UNIQUE (slot_id, date)
+);
+
+CREATE TABLE IF NOT EXISTS submissions (
+  id INTEGER PRIMARY KEY,
+  session_id INTEGER NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'draft',  -- draft | pending | approved | rejected
+  submitted_at TEXT,
+  timeliness TEXT,                        -- dung_han | tre
+  reviewer_id INTEGER REFERENCES users(id),
+  reviewed_at TEXT,
+  review_note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS submission_photos (
+  id INTEGER PRIMARY KEY,
+  submission_id INTEGER NOT NULL REFERENCES submissions(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL,
+  item_title TEXT,
+  uploader_id INTEGER REFERENCES users(id),
+  path TEXT,
+  file_hash TEXT,
+  hash_dup INTEGER NOT NULL DEFAULT 0,
+  uploaded_at TEXT NOT NULL,
+  ai_status TEXT NOT NULL DEFAULT 'pending',  -- pending | done | error | skipped
+  ai_score INTEGER,
+  ai_verdict TEXT,                            -- dat | xem_lai
+  ai_reason TEXT,
+  stamp_json TEXT,
+  stamp_code TEXT,
+  flags TEXT,
+  manager_verdict TEXT,                       -- dat | khong_dat
+  deleted_at TEXT,
+  UNIQUE (submission_id, item_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_date ON sessions(date, branch_id);
+CREATE INDEX IF NOT EXISTS idx_photos_hash ON submission_photos(file_hash);
+CREATE INDEX IF NOT EXISTS idx_photos_code ON submission_photos(stamp_code);
+`);
+
+// ---- Nâng cấp CSDL cũ: thêm cột nếu chưa có ----
+function addColumn(table, col, def) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('branches', 'zalo_group_name', 'TEXT');
+addColumn('branches', 'zalo_notify_open', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('branches', 'zalo_notify_remind', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('branches', 'zalo_notify_result', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('sessions', 'reminded_at', 'TEXT');
+addColumn('sessions', 'missed_notified_at', 'TEXT');
+addColumn('slots', 'cash_close', 'INTEGER NOT NULL DEFAULT 0'); // khung có form chốt ca thu ngân
+
+// ---- Chốt ca thu ngân ----
+db.exec(`
+CREATE TABLE IF NOT EXISTS dry_items (       -- danh mục đồ khô (sổ đồ khô) theo chi nhánh
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  name TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS cash_closings (
+  id INTEGER PRIMARY KEY,
+  session_id INTEGER NOT NULL UNIQUE REFERENCES sessions(id),
+  branch_id INTEGER NOT NULL,
+  user_id INTEGER,
+  opening_cash INTEGER, cash_sales INTEGER, transfer INTEGER, delivery_app INTEGER, other_income INTEGER,
+  expenses INTEGER, discount_bills INTEGER, discount_amount INTEGER, cash_moved INTEGER, closing_cash INTEGER,
+  note TEXT,
+  stock_match INTEGER,        -- quản lý/kế toán xác nhận: 1 khớp, 0 không khớp, NULL chưa xác nhận
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS cash_closing_stock (
+  closing_id INTEGER NOT NULL REFERENCES cash_closings(id),
+  item_id INTEGER NOT NULL,
+  item_name TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  opening INTEGER, imported INTEGER, actual INTEGER,
+  PRIMARY KEY (closing_id, item_id)
+);
+`);
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS zalo_logs (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER,
+  session_id INTEGER,
+  kind TEXT NOT NULL,     -- open | remind | missed | result | test | manual
+  group_id TEXT,
+  ok INTEGER NOT NULL,
+  error TEXT,
+  preview TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_zalo_logs_time ON zalo_logs(created_at);
+`);
+// Chốt ca tách riêng khỏi báo cáo ảnh: có trạng thái riêng
+addColumn('cash_closings', 'status', "TEXT NOT NULL DEFAULT 'draft'"); // draft | submitted | confirmed
+addColumn('cash_closings', 'submitted_at', 'TEXT');
+addColumn('cash_closings', 'confirmed_by', 'INTEGER');
+addColumn('cash_closings', 'confirmed_at', 'TEXT');
+addColumn('cash_closings', 'confirm_note', 'TEXT');
+
+export const q = {
+  get: (sql, ...p) => db.prepare(sql).get(...p),
+  all: (sql, ...p) => db.prepare(sql).all(...p),
+  run: (sql, ...p) => db.prepare(sql).run(...p),
+};
+
+export function tx(fn) {
+  db.exec('BEGIN');
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
