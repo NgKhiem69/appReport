@@ -32,3 +32,5 @@
   .ln-list { grid-template-columns: 1fr; }
   .ln-num { font-size: 15px; padding: 8px 2px; }
 }
+.grp-head { display: flex; align-items: center; gap: 4px; }
+.grp-edit { margin-top: 14px; }

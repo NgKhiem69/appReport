@@ -87,6 +87,24 @@ r.get('/:book/items', (req, res) => {
   res.json({ items: activeItems(branchId, book) });
 });
 
+// Đổi tên nhóm (vd gõ nhầm "Sũa hạt" → "Sữa hạt"): áp dụng cho mọi món trong nhóm.
+// Đổi sang tên nhóm đã có thì 2 nhóm gộp làm một.
+r.put('/:book/groups', (req, res) => {
+  const book = bookParam(req, res);
+  if (!book) return;
+  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
+  const branchId = pickBranch(req);
+  const from = String(req.body?.from ?? '').trim();
+  const to = String(req.body?.to ?? '').trim().slice(0, 40);
+  if (!to) return bad(res, 'Nhập tên nhóm mới');
+  const n = q.run(
+    "UPDATE stock_items SET grp = ? WHERE branch_id = ? AND book = ? AND active = 1 AND COALESCE(grp, 'Khác') = ?",
+    to, branchId, book, from || 'Khác',
+  ).changes;
+  if (!n) return bad(res, 'Không có nhóm này', 404);
+  res.json({ changed: n, items: activeItems(branchId, book) });
+});
+
 r.post('/:book/items', (req, res) => {
   const book = bookParam(req, res);
   if (!book) return;

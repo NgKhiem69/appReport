@@ -117,3 +117,15 @@ test('quản lý thêm / sửa / tắt món trong sổ', async () => {
   await t.api('/stock/items/' + add.body.item.id, { token: manager, method: 'DELETE' });
   assert.ok(!(await t.api('/stock/bar/items', { token: manager })).body.items.some((i) => i.name.startsWith('Trà sen')));
 });
+
+test('quản lý đổi tên nhóm gõ nhầm → mọi món trong nhóm đổi theo; nhân viên không đổi được', async () => {
+  const r = await t.api('/stock/quay/groups', { token: manager, method: 'PUT', body: { from: 'Túi', to: 'Túi nilon' } });
+  assert.equal(r.status, 200, r.body.error);
+  assert.equal(r.body.changed, 4);
+  const items = (await t.api('/stock/quay/items', { token: manager })).body.items;
+  assert.equal(items.filter((i) => i.grp === 'Túi nilon').length, 4);
+  assert.ok(!items.some((i) => i.grp === 'Túi'));
+  assert.equal((await t.api('/stock/quay/groups', { token: cashier, method: 'PUT', body: { from: 'Giấy', to: 'X' } })).status, 403);
+  assert.equal((await t.api('/stock/quay/groups', { token: manager, method: 'PUT', body: { from: 'Không có', to: 'X' } })).status, 404);
+  assert.equal((await t.api('/stock/quay/groups', { token: manager, method: 'PUT', body: { from: 'Giấy', to: ' ' } })).status, 400);
+});

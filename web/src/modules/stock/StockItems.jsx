@@ -8,6 +8,7 @@ export default function StockItems({ book, branchId }) {
   const [edit, setEdit] = useState(null); // {id, name, brand, grp}
   const [add, setAdd] = useState({ name: '', brand: '', grp: '' });
   const [err, setErr] = useState('');
+  const [grpEdit, setGrpEdit] = useState(null); // { from, to }
   const qs = branchId ? '?branch_id=' + branchId : '';
   const load = () => api(`/stock/${book}/items${qs}`).then((d) => setItems(d.items)).catch((e) => setErr(e.message));
   useEffect(() => {
@@ -54,7 +55,32 @@ export default function StockItems({ book, branchId }) {
       </form>
       {groups.map((g) => (
         <section key={g}>
-          <h4>{g}</h4>
+          {grpEdit?.from === g ? (
+            <form
+              className="item-add grp-edit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (grpEdit.to.trim() === g) return setGrpEdit(null);
+                const merge = groups.includes(grpEdit.to.trim());
+                if (merge && !confirm(`Đã có nhóm "${grpEdit.to.trim()}". Gộp các món của "${g}" vào nhóm đó?`)) return;
+                run(async () => {
+                  await api(`/stock/${book}/groups`, { method: 'PUT', body: { from: g, to: grpEdit.to, branch_id: branchId } });
+                  setGrpEdit(null);
+                });
+              }}
+            >
+              <input value={grpEdit.to} onChange={(e) => setGrpEdit({ ...grpEdit, to: e.target.value })} autoFocus aria-label="Tên nhóm mới" />
+              <button className="btn primary small" disabled={!grpEdit.to.trim()}>Lưu tên nhóm</button>
+              <button type="button" className="btn ghost small" onClick={() => setGrpEdit(null)}>Hủy</button>
+            </form>
+          ) : (
+            <h4 className="grp-head">
+              {g}
+              <button className="icon-btn" title="Sửa tên nhóm" onClick={() => setGrpEdit({ from: g, to: g === 'Khác' ? '' : g })}>
+                <Icon name="pencil" />
+              </button>
+            </h4>
+          )}
           {items.map((it, i) =>
             (it.grp || 'Khác') !== g ? null : edit?.id === it.id ? (
               <form
