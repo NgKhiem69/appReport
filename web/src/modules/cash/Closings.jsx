@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import { money } from './ClosingForm.jsx';
+import { mismatchLabel } from './form/IssuesBox.jsx';
 
 const SUB = { submitted: ['Chờ xác nhận', 'yellow'], confirmed: ['Đã xác nhận', 'green'] };
 const daysAgo = (n) => {
@@ -76,6 +77,9 @@ export default function Closings() {
                 </div>
                 <div className="closing-badges">
                   {label && <span className={'badge ' + color}>{label}</span>}
+                  {c.mismatch && c.mismatch !== 'khop' && (
+                    <span className="badge red">{mismatchLabel(c.mismatch, c.edit_count)}</span>
+                  )}
                   {c.cash_diff == null ? null : c.cash_diff === 0 ? (
                     <span className="badge green">Két khớp</span>
                   ) : (

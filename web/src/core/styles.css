@@ -183,3 +183,4 @@ label.check input { width: auto; }
 .nav-item.active .bi { color: var(--text); }
 .menu-btn .bi { font-size: 22px; }
 .empty-icon .bi { font-size: 44px; color: var(--muted); }
+.nav-count { float: right; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; margin-top: 1px; }

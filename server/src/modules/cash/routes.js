@@ -4,7 +4,9 @@ import { q } from '../../core/db.js';
 import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';
 import { ensureSessionsForDate, sessionState } from '../reports/sessions.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
-import { closingDto, saveClosing, closingMissing, expectedCash } from './service.js';
+import { closingDto, saveClosing, closingMissing, expectedCash, previewIssues } from './service.js';
+import { mismatchOf } from './checks.js';
+import { submitClosing, requestFix } from './workflow.js';
 
 const r = Router();
 r.use(auth);
@@ -28,7 +30,13 @@ function branchFilter(req, params) {
 
 const withMoney = (c) => {
   const exp = expectedCash(c);
-  return { expected_cash: exp, cash_diff: exp == null || c.closing_cash == null ? null : c.closing_cash - exp };
+  const issues = c.issues_json ? JSON.parse(c.issues_json) : null;
+  return {
+    expected_cash: exp,
+    cash_diff: exp == null || c.closing_cash == null ? null : c.closing_cash - exp,
+    mismatch: issues ? mismatchOf(issues) : null,
+    issues_json: undefined,
+  };
 };
 
 // Các ca chốt trong ngày (kèm ca hôm qua còn đang nhận)
@@ -47,7 +55,7 @@ r.get('/', (req, res) => {
   const rows = q.all(
     `SELECT s.code, s.date, s.slot_name, s.opens_at, s.deadline_at, s.closes_at, b.name AS branch_name,
        c.status, c.submitted_at, c.closing_cash, c.opening_cash, c.cash_sales, c.other_income, c.expenses, c.cash_moved,
-       c.stock_match, u.name AS user_name
+       c.stock_match, c.issues_json, c.edit_count, c.fix_deadline, u.name AS user_name
      FROM sessions s
      JOIN slots sl ON sl.id = s.slot_id AND sl.cash_close = 1
      JOIN branches b ON b.id = s.branch_id
@@ -83,6 +91,18 @@ r.get('/history', (req, res) => {
   res.json({ from, to, closings: rows.map((c) => ({ ...c, ...withMoney(c) })) });
 });
 
+// Quản lý: số phiếu đã gửi bị lệch, chờ xác nhận (hiện số đỏ trên menu)
+r.get('/pending-count', (req, res) => {
+  if (!isManager(req.user)) return res.json({ count: 0 });
+  const params = [];
+  const where = branchFilter(req, params);
+  const rows = q.all(
+    `SELECT c.issues_json FROM cash_closings c JOIN sessions s ON s.id = c.session_id WHERE c.status = 'submitted'${where}`,
+    ...params,
+  );
+  res.json({ count: rows.filter((x) => x.issues_json && mismatchOf(JSON.parse(x.issues_json)) !== 'khop').length });
+});
+
 function load(req, res) {
   const s = q.get(
     `SELECT s.*, b.name AS branch_name FROM sessions s
@@ -103,11 +123,13 @@ function load(req, res) {
 
 const statusOf = (s) => q.get('SELECT status FROM cash_closings WHERE session_id = ?', s.id)?.status || 'draft';
 
-/** Nhân viên: chỉ trong giờ của ca; quản lý: bất cứ lúc nào, miễn chưa xác nhận */
+/** Nhân viên: trong giờ của ca, hoặc trong hạn sửa quản lý cho; quản lý: bất cứ lúc nào, miễn chưa xác nhận */
 function canEdit(user, s) {
-  const st = statusOf(s);
+  const c = q.get('SELECT status, fix_deadline FROM cash_closings WHERE session_id = ?', s.id);
+  const st = c?.status || 'draft';
   if (isManager(user)) return st !== 'confirmed';
   if (st !== 'draft') return false;
+  if (c?.fix_deadline && new Date() < new Date(c.fix_deadline)) return true;
   return ['dang_mo', 'tre'].includes(sessionState(s));
 }
 
@@ -136,6 +158,17 @@ r.put('/:code', (req, res) => {
   }
 });
 
+// Kiểm tra lỗi trên số đang nhập (chưa lưu), gọi liên tục khi thu ngân gõ
+r.post('/:code/check', (req, res) => {
+  const s = load(req, res);
+  if (!s) return;
+  try {
+    res.json(previewIssues(s, req.body, { lockOpening: !isManager(req.user) && closingDto(s).has_previous }));
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 r.post('/:code/submit', (req, res) => {
   const s = load(req, res);
   if (!s) return;
@@ -147,11 +180,11 @@ r.post('/:code/submit', (req, res) => {
   }
   const why = closingMissing(s);
   if (why) return res.status(400).json({ error: why });
-  q.run(
-    "UPDATE cash_closings SET status = 'submitted', submitted_at = ?, user_id = ? WHERE session_id = ? AND status != 'confirmed'",
-    new Date().toISOString(), req.user.id, s.id,
-  );
-  res.json({ closing: closingDto(s) });
+  const c = closingDto(s);
+  if (c.mismatch !== 'khop' && !String(c.note || '').trim()) {
+    return res.status(400).json({ error: 'Phiếu còn lệch – ghi lý do vào ô ghi chú trước khi gửi (hoặc sửa lại số)' });
+  }
+  res.json({ closing: submitClosing({ ...s }, req.user) });
 });
 
 // Quản lý / kế toán: xác nhận (kèm đồ khô khớp hay không) hoặc trả lại cho thu ngân sửa
@@ -163,15 +196,13 @@ r.post('/:code/confirm', (req, res) => {
   const note = String(req.body?.note || '').trim().slice(0, 500) || null;
   if (req.body?.action === 'reopen') {
     if (st === 'draft') return res.status(400).json({ error: 'Ca này chưa gửi' });
-    q.run(
-      "UPDATE cash_closings SET status = 'draft', confirmed_by = NULL, confirmed_at = NULL, stock_match = NULL, confirm_note = ? WHERE session_id = ?",
-      note, s.id,
-    );
-    return res.json({ closing: closingDto(s) });
+    if (!note) return res.status(400).json({ error: 'Ghi rõ thu ngân cần sửa gì' });
+    return res.json({ closing: requestFix(s, req.user, note, req.body?.hours) });
   }
   if (st !== 'submitted') return res.status(400).json({ error: 'Chỉ xác nhận được ca đã gửi' });
   if (typeof req.body?.stock_match !== 'boolean') return res.status(400).json({ error: 'Chọn đồ khô Khớp hoặc Không khớp' });
   if (!req.body.stock_match && !note) return res.status(400).json({ error: 'Ghi chú món bị lệch' });
+  if (closingDto(s).mismatch !== 'khop' && !note) return res.status(400).json({ error: 'Phiếu bị lệch – ghi cách xử lý trước khi xác nhận' });
   q.run(
     "UPDATE cash_closings SET status = 'confirmed', stock_match = ?, confirmed_by = ?, confirmed_at = ?, confirm_note = ? WHERE session_id = ?",
     req.body.stock_match ? 1 : 0, req.user.id, new Date().toISOString(), note, s.id,

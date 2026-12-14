@@ -5,6 +5,7 @@ import { useAuth, isManager } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import Closings from './Closings.jsx';
+import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
 import './cash.css';
 
 const shiftName = (n) => n.replace(/^Thu ngân cuối ca\s*/i, 'Chốt ca ');
@@ -25,10 +26,12 @@ function pickDefault(shifts) {
 }
 
 function ConfirmBox({ code, closing, onChange, canConfirm, canReopen }) {
-  const [match, setMatch] = useState(null);
+  const [match, setMatch] = useState(closing.items.some((it) => (it.sold ?? 0) < 0) ? null : true);
   const [note, setNote] = useState('');
+  const [hours, setHours] = useState(6);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const lech = closing.mismatch && closing.mismatch !== 'khop';
   const send = async (body, ok) => {
     setBusy(true);
     setMsg('');
@@ -58,25 +61,46 @@ function ConfirmBox({ code, closing, onChange, canConfirm, canReopen }) {
           </button>
         </div>
       )}
-      <textarea placeholder="Ghi chú (bắt buộc khi Không khớp hoặc trả lại)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea
+        placeholder={
+          lech
+            ? 'Ghi chú xử lý (bắt buộc khi lệch) – vd: thu ngân trả thiếu tiền thối, đã bù 36.000đ'
+            : 'Ghi chú (bắt buộc khi Không khớp hoặc yêu cầu sửa)'
+        }
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
       <div className="seg">
         {canConfirm && (
           <button className="btn primary" disabled={busy || match === null} onClick={() => send({ stock_match: match }, 'Đã xác nhận chốt ca.')}>
-            <Icon name="check2-circle" /> Xác nhận
-          </button>
-        )}
-        {canReopen && (
-          <button
-            className="btn ghost"
-            disabled={busy}
-            onClick={() => confirm('Trả lại để thu ngân sửa và gửi lại?') && send({ action: 'reopen' }, 'Đã trả lại cho thu ngân.')}
-          >
-            <Icon name="arrow-counterclockwise" /> Trả lại cho thu ngân sửa
+            <Icon name="check2-circle" /> {lech ? 'Xác nhận đã xử lý' : 'Xác nhận'}
           </button>
         )}
       </div>
+      {canReopen && (
+        <div className="fix-row">
+          <button
+            className="btn ghost"
+            disabled={busy}
+            onClick={() =>
+              note.trim()
+                ? confirm(`Yêu cầu thu ngân sửa trong ${hours} giờ?`) && send({ action: 'reopen', hours }, 'Đã gửi yêu cầu sửa cho thu ngân.')
+                : setMsg(ERR + 'Ghi vào ô ghi chú: thu ngân cần sửa gì')
+            }
+          >
+            <Icon name="pencil-square" /> Yêu cầu thu ngân sửa
+          </button>
+          <span className="muted small">hạn</span>
+          <select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+            {[1, 2, 4, 6, 12, 24].map((h) => (
+              <option key={h} value={h}>
+                {h} giờ
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <Msg text={msg} />
-      {closing.confirm_note && closing.status === 'draft' && <div className="muted small">Lý do trả lại: {closing.confirm_note}</div>}
     </div>
   );
 }
@@ -84,6 +108,7 @@ function ConfirmBox({ code, closing, onChange, canConfirm, canReopen }) {
 function ShiftClosing({ code, manager }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const [managerEdit, setManagerEdit] = useState(false);
   const load = useCallback(() => {
     api('/cash/' + code)
       .then((d) => {
@@ -112,6 +137,7 @@ function ShiftClosing({ code, manager }) {
       {c.status === 'submitted' && (
         <div className="notice">
           <Icon name="inbox-fill" /> Đã nhận giao ca. Kế toán sẽ đối chiếu và xác nhận.
+          {c.mismatch && <span className={'badge ' + MISMATCH[c.mismatch][1]}>{mismatchLabel(c.mismatch, c.edit_count)}</span>}
         </div>
       )}
       {c.status === 'confirmed' && (
@@ -122,7 +148,11 @@ function ShiftClosing({ code, manager }) {
       )}
       {c.status === 'draft' && c.confirm_note && (
         <div className="notice warn">
-          <Icon name="arrow-counterclockwise" /> Quản lý trả lại: "{c.confirm_note}". Hãy sửa và gửi lại.
+          <Icon name="pencil-square" />
+          <span>
+            {c.fix_requester_name || 'Quản lý'} yêu cầu sửa: "{c.confirm_note}"
+            {c.fix_deadline && <> · hạn {hhmm(c.fix_deadline)}</>}. Hãy sửa và gửi lại.
+          </span>
         </div>
       )}
       {c.status === 'draft' && !can_edit && s.state === 'chua_mo' && (
@@ -132,15 +162,24 @@ function ShiftClosing({ code, manager }) {
       {c.submitted_at && (
         <div className="sent-by">
           Đã gửi lúc {hhmm(c.submitted_at)} · {c.submitter_name}
+          {c.edit_count > 0 && ` · đã sửa ${c.edit_count} lần`}
         </div>
       )}
 
+      {manager && can_edit && c.status !== 'draft' && (
+        <button className="btn small ghost" style={{ alignSelf: 'flex-start', marginBottom: 12 }} onClick={() => setManagerEdit((x) => !x)}>
+          <Icon name={managerEdit ? 'eye' : 'pencil'} /> {managerEdit ? 'Thôi sửa, chỉ xem' : 'Sửa số liệu (quản lý)'}
+        </button>
+      )}
       <ClosingForm
         code={code}
         closing={c}
-        canEdit={can_edit}
+        canEdit={can_edit && (!manager || c.status === 'draft' || managerEdit)}
         isManager={manager}
-        onChange={() => load()}
+        onChange={() => {
+          setManagerEdit(false);
+          load();
+        }}
       />
 
       {manager && <ConfirmBox code={code} closing={c} canConfirm={data.can_confirm} canReopen={data.can_reopen} onChange={() => load()} />}
@@ -215,8 +254,8 @@ export default function Cashier() {
                       <b>{shiftName(x.slot_name)}</b>
                       <small>{x.date !== date ? dateVN(x.date).slice(0, 5) + ' · ' : ''}{STATE[x.state]}</small>
                       <span className={'badge ' + color}>{label}</span>
-                      {x.cash_diff != null && x.cash_diff !== 0 && x.status !== 'draft' && (
-                        <span className="badge red">Lệch két</span>
+                      {x.mismatch && x.status !== 'draft' && (
+                        <span className={'badge ' + MISMATCH[x.mismatch][1]}>{mismatchLabel(x.mismatch, x.edit_count)}</span>
                       )}
                     </button>
                   );

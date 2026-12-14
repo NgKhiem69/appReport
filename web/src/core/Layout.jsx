@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, isManager } from './App.jsx';
-import { ROLE_LABEL } from './api.js';
+import { ROLE_LABEL, api } from './api.js';
 import { Icon } from './Icon.jsx';
 
 const TITLES = {
@@ -24,6 +24,15 @@ export default function Layout() {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [loc.pathname, loc.search]);
+  // Quản lý: số phiếu chốt ca bị lệch đang chờ xác nhận
+  const [cashAlerts, setCashAlerts] = useState(0);
+  useEffect(() => {
+    if (!isManager(user)) return;
+    const load = () => api('/cash/pending-count').then((d) => setCashAlerts(d.count)).catch(() => {});
+    load();
+    const id = setInterval(load, 60000);
+    return () => clearInterval(id);
+  }, [user, loc.pathname, loc.search]);
 
   const roles = user.roles.map((r) => ROLE_LABEL[r] || r).join(', ');
   const Item = ({ to, children }) => (
@@ -46,7 +55,10 @@ export default function Layout() {
           <Item to="/"><Icon name="house" /> Việc hôm nay</Item>
           <Item to="/danh-sach"><Icon name="card-checklist" /> Danh sách báo cáo</Item>
           {(isManager(user) || user.roles.includes('cashier')) && (
-            <Item to="/thu-ngan"><Icon name="cash-coin" /> Thu ngân</Item>
+            <Item to="/thu-ngan">
+              <Icon name="cash-coin" /> Thu ngân
+              {cashAlerts > 0 && <span className="nav-count" title="Phiếu chốt ca bị lệch chờ xác nhận">{cashAlerts}</span>}
+            </Item>
           )}
           <div className="nav-group">Sổ sách</div>
           <Item to="/so-ton-bar"><Icon name="cup-straw" /> Sổ tồn bar</Item>

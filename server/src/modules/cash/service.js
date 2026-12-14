@@ -1,5 +1,9 @@
 // Chốt ca thu ngân: tiền trong ca + sổ đồ khô, gắn với phiên "Thu ngân cuối ca"
 import { q, tx } from '../../core/db.js';
+import { checkClosing, mismatchOf, recentAverages } from './checks.js';
+
+// Mệnh giá tiền đếm két
+export const DENOMS = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
 
 export const MONEY_FIELDS = [
   ['opening_cash', 'Tiền đầu ca'],
@@ -61,18 +65,29 @@ export function closingDto(s) {
       return { id: it.id, name: it.name, opening: sv?.opening ?? prevStock[it.id] ?? null, imported: sv?.imported ?? null, actual: sv?.actual ?? null };
     });
   }
-  for (const it of items) it.sold = it.opening != null && it.actual != null ? it.opening + (it.imported || 0) - it.actual : null;
+  withSold(items);
 
   const money = Object.fromEntries(KEYS.map((k) => [k, saved?.[k] ?? null]));
   if (money.opening_cash == null && prev) money.opening_cash = prev.closing_cash;
   const exp = expectedCash(money);
+  const issues = checkClosing({ money, items, note: saved?.note, expected_cash: exp, cash_diff: diffOf(money, exp) }, recentAverages(s));
+  const ai = saved?.ai_note ? JSON.parse(saved.ai_note) : null;
   return {
     money,
+    cash_counts: saved?.cash_counts ? JSON.parse(saved.cash_counts) : null,
+    denoms: DENOMS,
+    issues,
+    mismatch: mismatchOf(issues),
+    ai_status: saved?.ai_status || null,
+    ai_note: ai,
+    fix_deadline: saved?.fix_deadline || null,
+    fix_requester_name: saved?.fix_requested_by ? q.get('SELECT name FROM users WHERE id = ?', saved.fix_requested_by)?.name : null,
+    edit_count: saved?.edit_count || 0,
     fields: MONEY_FIELDS,
     items,
     note: saved?.note || '',
     expected_cash: exp,
-    cash_diff: exp != null && money.closing_cash != null ? money.closing_cash - exp : null,
+    cash_diff: diffOf(money, exp),
     stock_match: saved?.stock_match ?? null,
     status: saved?.status || 'draft',
     submitted_at: saved?.submitted_at || null,
@@ -86,8 +101,25 @@ export function closingDto(s) {
   };
 }
 
-/** Lưu form (nhân viên: không sửa được số đầu ca nếu đã có ca trước) */
-export function saveClosing(s, user, body, { lockOpening }) {
+const diffOf = (m, exp) => (exp != null && m.closing_cash != null ? m.closing_cash - exp : null);
+function withSold(items) {
+  for (const it of items) it.sold = it.opening != null && it.actual != null ? it.opening + (it.imported || 0) - it.actual : null;
+  return items;
+}
+
+/** Đếm theo mệnh giá: { "500000": 3, ... } → bỏ ô trống, chỉ nhận mệnh giá hợp lệ */
+function readCounts(v) {
+  if (!v || typeof v !== 'object') return null;
+  const out = {};
+  for (const d of DENOMS) {
+    const n = num(v[d]);
+    if (n != null && n > 0) out[d] = n;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Đọc + kiểm tra số liệu form (nhân viên: không sửa được số đầu ca nếu đã có ca trước) */
+function buildInput(s, body, { lockOpening }) {
   const current = closingDto(s);
   const money = {};
   for (const k of KEYS) money[k] = num(body?.money?.[k]);
@@ -105,6 +137,20 @@ export function saveClosing(s, user, body, { lockOpening }) {
     };
   });
   for (const it of items) for (const k of ['opening', 'imported', 'actual']) if (it[k] != null && it[k] < 0) throw new Error(`${it.name}: số lượng không được âm`);
+  return { current, money, items: withSold(items), note: String(body?.note || '').slice(0, 500), counts: readCounts(body?.cash_counts) };
+}
+
+/** Kiểm tra lỗi trên số liệu đang nhập (chưa lưu) – dùng cho cảnh báo ngay khi gõ */
+export function previewIssues(s, body, opts) {
+  const { money, items, note } = buildInput(s, body, opts);
+  const exp = expectedCash(money);
+  const issues = checkClosing({ money, items, note, expected_cash: exp, cash_diff: diffOf(money, exp) }, recentAverages(s));
+  return { issues, mismatch: mismatchOf(issues), expected_cash: exp, cash_diff: diffOf(money, exp) };
+}
+
+/** Lưu form */
+export function saveClosing(s, user, body, opts) {
+  const { money, items, note, counts } = buildInput(s, body, opts);
 
   tx(() => {
     let c = q.get('SELECT id FROM cash_closings WHERE session_id = ?', s.id);
@@ -114,8 +160,8 @@ export function saveClosing(s, user, body, { lockOpening }) {
       c = { id: Number(ins.lastInsertRowid) };
     }
     q.run(
-      `UPDATE cash_closings SET ${KEYS.map((k) => `${k} = ?`).join(', ')}, note = ?, user_id = ?, updated_at = ? WHERE id = ?`,
-      ...KEYS.map((k) => money[k]), String(body?.note || '').slice(0, 500) || null, user.id, now, c.id,
+      `UPDATE cash_closings SET ${KEYS.map((k) => `${k} = ?`).join(', ')}, note = ?, cash_counts = ?, user_id = ?, updated_at = ? WHERE id = ?`,
+      ...KEYS.map((k) => money[k]), note || null, counts ? JSON.stringify(counts) : null, user.id, now, c.id,
     );
     q.run('DELETE FROM cash_closing_stock WHERE closing_id = ?', c.id);
     items.forEach((it, i) =>

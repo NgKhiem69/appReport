@@ -106,6 +106,7 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 - Phiên báo cáo được tạo tự động mỗi ngày từ các khung báo cáo, theo giờ Việt Nam.
 - Trạng thái phiên: **Đang mở** (đến hạn) → **Đang trễ** (đến hết thời gian nhận trễ) → **Hết giờ**.
 - Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
+- **Chốt ca thu ngân** nhập theo 4 bước (két đầu ca → doanh thu → thu/chi → đếm két, có đếm theo mệnh giá) + sổ đồ khô dạng thẻ. Hệ thống tự kiểm tra lỗi khi gõ (két lệch, đồ khô thực tế nhiều hơn tồn + nhập, số lẻ dưới 1.000đ, giảm giá thiếu số bill/số tiền, chi không ghi lý do, số gấp ≥5 lần trung bình 7 ca). Phiếu lệch phải ghi lý do mới gửi được; khi gửi, AI Gemini viết phần "Vì sao lệch", quản lý thấy số đỏ trên menu Thu ngân và (nếu bật) nhận tin ở nhóm Zalo. Quản lý "Yêu cầu sửa" kèm lý do + hạn (1–24 giờ) – thu ngân sửa được tới hạn dù đã hết giờ ca.
 - Ảnh nhân viên nộp **tự xóa sau 1 ngày** (`PHOTO_RETENTION_DAYS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
 - Mỗi ca có 2 khung nhận ảnh 15 phút: **đầu ca** từ giờ vào ca (vd 6h00–6h15), **cuối ca** trước giờ ra ca (vd 11h45–12h00). Gửi lên trễ thêm 30 phút vẫn nhận, nhưng xét theo giờ in trên ảnh.
 - 8 khung cùng vai trò (đầu + cuối ca của 4 ca) **dùng chung hạng mục và ảnh mẫu**: tải ảnh mẫu ở 1 khung là áp dụng cho cả 8.

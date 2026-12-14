@@ -178,6 +178,16 @@ addColumn('cash_closings', 'confirmed_at', 'TEXT');
 addColumn('cash_closings', 'confirm_note', 'TEXT');
 // Khung cùng nhóm (vd 8 khung pha chế) dùng chung hạng mục + ảnh mẫu
 addColumn('slots', 'item_group', 'TEXT');
+// Chốt ca: kết quả kiểm tra lỗi, AI giải thích, yêu cầu sửa, đếm mệnh giá
+addColumn('cash_closings', 'issues_json', 'TEXT');
+addColumn('cash_closings', 'ai_status', 'TEXT'); // pending | done | error | skipped
+addColumn('cash_closings', 'ai_note', 'TEXT'); // JSON {summary, causes[]}
+addColumn('cash_closings', 'fix_deadline', 'TEXT');
+addColumn('cash_closings', 'fix_requested_by', 'INTEGER');
+addColumn('cash_closings', 'edit_count', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('cash_closings', 'cash_counts', 'TEXT'); // JSON {mệnh giá: số tờ}
+// Báo chốt ca lệch vào nhóm Zalo: lấy theo cài đặt "báo kết quả" hiện có
+if (addColumn('branches', 'zalo_notify_cash', 'INTEGER NOT NULL DEFAULT 1')) db.exec('UPDATE branches SET zalo_notify_cash = zalo_notify_result');
 
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),

@@ -33,6 +33,7 @@ r.get('/status', (req, res) => {
       zalo_notify_open: !!b.zalo_notify_open,
       zalo_notify_remind: !!b.zalo_notify_remind,
       zalo_notify_result: !!b.zalo_notify_result,
+      zalo_notify_cash: !!b.zalo_notify_cash,
     })),
     logs,
   });
@@ -67,11 +68,11 @@ r.put('/branches/:id', (req, res) => {
   const v = req.body || {};
   const flag = (k) => (v[k] === undefined ? b[k] : v[k] ? 1 : 0);
   q.run(
-    `UPDATE branches SET zalo_group_id = ?, zalo_group_name = ?, zalo_notify_open = ?, zalo_notify_remind = ?, zalo_notify_result = ?
+    `UPDATE branches SET zalo_group_id = ?, zalo_group_name = ?, zalo_notify_open = ?, zalo_notify_remind = ?, zalo_notify_result = ?, zalo_notify_cash = ?
      WHERE id = ?`,
     v.group_id === undefined ? b.zalo_group_id : v.group_id || null,
     v.group_name === undefined ? b.zalo_group_name : v.group_name || null,
-    flag('zalo_notify_open'), flag('zalo_notify_remind'), flag('zalo_notify_result'), id,
+    flag('zalo_notify_open'), flag('zalo_notify_remind'), flag('zalo_notify_result'), flag('zalo_notify_cash'), id,
   );
   res.json({ ok: true });
 });
