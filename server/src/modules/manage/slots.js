@@ -6,13 +6,12 @@ import { upload, saveJpeg, fileUrl } from '../../core/images.js';
 import { groupSlots, addGroupItem, updateGroupItem, deleteGroupItem } from './shared-items.js';
 import { ensureSessionsForDate, syncSlotSessions } from '../reports/sessions.js';
 import { isHHmm, vnDateStr } from '../../core/time.js';
-import { createShiftSlots } from './shifts.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
 
 // ---------- Khung báo cáo + hạng mục ----------
-function slotWithItems(s) {
+export function slotWithItems(s) {
   const items = q.all('SELECT * FROM slot_items WHERE slot_id = ? ORDER BY position, id', s.id);
   return {
     ...s,
@@ -38,7 +37,6 @@ function readSlotBody(body, base = {}) {
     late_min: Number(body.late_min ?? base.late_min ?? 60),
     weekdays: String(body.weekdays ?? base.weekdays ?? '0123456').replace(/[^0-6]/g, ''),
     active: body.active === undefined ? (base.active ?? 1) : body.active ? 1 : 0,
-    cash_close: body.cash_close === undefined ? (base.cash_close ?? 0) : body.cash_close ? 1 : 0,
   };
   if (!v.name) return { error: 'Thiếu tên khung' };
   if (!STAFF_ROLES.includes(v.role)) return { error: 'Vai trò phụ trách không hợp lệ' };
@@ -62,8 +60,8 @@ function loadSlot(req, res) {
 r.get('/slots', requireManager, (req, res) => {
   const branchId = isAdmin(req.user) ? Number(req.query.branch_id) || null : req.user.branch_id;
   const rows = branchId
-    ? q.all('SELECT * FROM slots WHERE branch_id = ? AND active = 1 ORDER BY start_time, name', branchId)
-    : q.all('SELECT * FROM slots WHERE active = 1 ORDER BY branch_id, start_time, name');
+    ? q.all('SELECT * FROM slots WHERE branch_id = ? AND active = 1 AND item_group IS NULL ORDER BY start_time, name', branchId)
+    : q.all('SELECT * FROM slots WHERE active = 1 AND item_group IS NULL ORDER BY branch_id, start_time, name');
   res.json({ slots: rows.map(slotWithItems) });
 });
 
@@ -73,23 +71,12 @@ r.post('/slots', requireManager, (req, res) => {
   const branchId = isAdmin(req.user) ? Number(req.body.branch_id) : req.user.branch_id;
   if (!branchId || !q.get('SELECT 1 FROM branches WHERE id = ?', branchId)) return bad(res, 'Chọn chi nhánh');
   const ins = q.run(
-    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, cash_close, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    branchId, v.name, v.role, v.start_time, v.deadline_min, v.late_min, v.weekdays, v.cash_close, req.user.id,
+    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    branchId, v.name, v.role, v.start_time, v.deadline_min, v.late_min, v.weekdays, req.user.id,
   );
   ensureSessionsForDate(vnDateStr());
   res.json({ slot: slotWithItems(q.get('SELECT * FROM slots WHERE id = ?', Number(ins.lastInsertRowid))) });
-});
-
-// Tạo nhanh 8 khung đầu/cuối ca (4 ca) cho 1 vai trò
-r.post('/slots/generate', requireManager, (req, res) => {
-  const role = req.body?.role;
-  if (!['barista', 'server', 'cashier'].includes(role)) return bad(res, 'Vai trò không hợp lệ');
-  const branchId = isAdmin(req.user) ? Number(req.body.branch_id) : req.user.branch_id;
-  if (!branchId || !q.get('SELECT 1 FROM branches WHERE id = ?', branchId)) return bad(res, 'Chọn chi nhánh');
-  const created = tx(() => createShiftSlots(branchId, role, req.user.id));
-  ensureSessionsForDate(vnDateStr());
-  res.json({ created });
 });
 
 r.put('/slots/:id', requireManager, (req, res) => {
@@ -98,8 +85,8 @@ r.put('/slots/:id', requireManager, (req, res) => {
   const { v, error } = readSlotBody(req.body || {}, s);
   if (error) return bad(res, error);
   q.run(
-    'UPDATE slots SET name = ?, role = ?, start_time = ?, deadline_min = ?, late_min = ?, weekdays = ?, active = ?, cash_close = ? WHERE id = ?',
-    v.name, v.role, v.start_time, v.deadline_min, v.late_min, v.weekdays, v.active, v.cash_close, s.id,
+    'UPDATE slots SET name = ?, role = ?, start_time = ?, deadline_min = ?, late_min = ?, weekdays = ?, active = ? WHERE id = ?',
+    v.name, v.role, v.start_time, v.deadline_min, v.late_min, v.weekdays, v.active, s.id,
   );
   const updated = q.get('SELECT * FROM slots WHERE id = ?', s.id);
   const today = vnDateStr();

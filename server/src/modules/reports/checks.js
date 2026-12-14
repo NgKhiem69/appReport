@@ -7,7 +7,7 @@ import { AI_PASS_SCORE } from '../../core/config.js';
 // Cờ làm ảnh không đạt dù giống ảnh mẫu
 const FAIL_FLAGS = ['khong_dau_thoi_gian', 'sai_ngay', 'ngoai_gio', 'khac_vi_tri'];
 
-/** Đạt khi giống ảnh mẫu từ AI_PASS_SCORE% và giờ in trên ảnh nằm trong khung 15 phút */
+/** Đạt khi giống ảnh mẫu từ AI_PASS_SCORE% và giờ in trên ảnh nằm trong giờ nhận (chụp trễ vẫn đạt, chỉ đánh dấu) */
 export function decideVerdict(ai, flags) {
   return ai.score >= AI_PASS_SCORE && !flags.some((f) => FAIL_FLAGS.includes(f)) ? 'dat' : 'xem_lai';
 }
@@ -21,10 +21,11 @@ export function computeFlags(photo, session, ai) {
   if (!st.has_stamp) {
     flags.push('khong_dau_thoi_gian');
   } else {
-    // Giờ in trên ảnh phải nằm trong khung 15 phút của ca (vd đầu ca 6h00–6h15, cuối ca 11h45–12h00).
-    // Gửi lên trễ (mạng chậm) vẫn nhận, nhưng xét theo giờ chụp in trên ảnh. Khung có thể vắt qua nửa đêm.
+    // Giờ in trên ảnh: từ lúc mở khung (15 phút trước giờ đổi ca) đến hết giờ nhận trễ (15 phút sau).
+    // Vd ca 6h-12h đầu ca: 5h45–6h00 đúng giờ, 6h00–6h15 chụp trễ (vẫn nhận). Khung có thể vắt qua nửa đêm.
     const earliest = new Date(session.opens_at);
-    const latest = new Date(session.deadline_at);
+    const latest = new Date(session.closes_at);
+    const due = new Date(session.deadline_at);
     const d = parseVnDate(st.date);
     const t = parseHHmm(st.time);
     if (d && d !== vnDateStr(earliest) && d !== vnDateStr(latest)) {
@@ -32,6 +33,7 @@ export function computeFlags(photo, session, ai) {
     } else if (d && t) {
       const at = vnAt(d, t);
       if (at < earliest || at > latest) flags.push('ngoai_gio');
+      else if (at > due) flags.push('chup_tre');
     }
     const code = String(st.code || '').trim();
     if (code && q.get('SELECT 1 FROM submission_photos WHERE stamp_code = ? AND id != ?', code, photo.id)) {

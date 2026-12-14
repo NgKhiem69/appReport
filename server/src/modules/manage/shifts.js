@@ -1,7 +1,7 @@
 import { q } from '../../core/db.js';
-import { groupTemplate } from './shared-items.js';
+import crypto from 'node:crypto';
 
-// 4 ca làm của pha chế, phục vụ
+// 4 ca làm trong ngày (dùng chung cho khung ảnh và chốt ca thu ngân)
 export const SHIFTS = [
   ['00:00', '06:00'],
   ['06:00', '12:00'],
@@ -9,12 +9,11 @@ export const SHIFTS = [
   ['18:00', '24:00'],
 ];
 
-// Khung nhận ảnh dài 15 phút: đầu ca từ giờ vào ca (6h00–6h15), cuối ca trước giờ ra ca (11h45–12h00)
+// Mỗi khung nhận ảnh 15 phút, hết giờ là khóa. Vd ca 18h-24h:
+// đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00.
 export const WINDOW_MIN = 15;
-// Sau khung vẫn cho gửi lên thêm (mạng chậm); đạt hay không xét theo giờ in trên ảnh
-export const LATE_MIN = 30;
-
-const ROLE_VI = { barista: 'Pha chế', server: 'Phục vụ', cashier: 'Thu ngân' };
+export const MOMENTS = ['dau', 'giua', 'cuoi'];
+export const MOMENT_VI = { dau: 'đầu ca', giua: 'giữa ca', cuoi: 'cuối ca' };
 
 // Sổ đồ khô mặc định cho chi nhánh mới (quản lý sửa được)
 export const DEFAULT_DRY_ITEMS = [
@@ -40,56 +39,105 @@ const fromMin = (m) => {
   const t = ((m % 1440) + 1440) % 1440;
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
-const label = (a, b) => `${a.slice(0, 2)}h-${b.slice(0, 2)}h`;
+// 06:00, 12:00 → "06h00-12h00"
+export const shiftLabel = (a, b) => `${a.replace(':', 'h')}-${b.replace(':', 'h')}`;
 
-/** 8 khung cho 1 vai trò: đầu ca + cuối ca của 4 ca, mỗi khung nhận ảnh 15 phút */
-export function shiftSlotDefs(role) {
+/** Giờ bắt đầu nhận ảnh của 1 mốc trong ca */
+function momentStart(a, b, moment) {
+  if (moment === 'dau') return toMin(a);
+  if (moment === 'giua') return Math.round((toMin(a) + toMin(b)) / 2);
+  return toMin(b) - WINDOW_MIN;
+}
+
+/** Các khung của 1 nhóm: mỗi ca × mỗi mốc đã chọn (đầu / giữa / cuối ca) */
+export function groupSlotDefs(name, moments = ['dau', 'cuoi']) {
+  const picked = MOMENTS.filter((m) => moments.includes(m));
   const out = [];
-  for (const [a, b] of SHIFTS) {
-    out.push({ name: `${ROLE_VI[role]} đầu ca ${label(a, b)}`, start_time: a, cash_close: 0 });
-    // Thu ngân cuối ca: kèm form chốt ca (tiền + sổ đồ khô)
-    out.push({ name: `${ROLE_VI[role]} cuối ca ${label(a, b)}`, start_time: fromMin(toMin(b) - WINDOW_MIN), cash_close: role === 'cashier' ? 1 : 0 });
-  }
-  return out.map((d) => ({ ...d, role, deadline_min: WINDOW_MIN, late_min: LATE_MIN, item_group: role }));
-}
-
-/** Tạo các khung theo ca cho chi nhánh (bỏ qua khung trùng tên đã có).
- *  8 khung cùng vai trò dùng chung hạng mục + ảnh mẫu: khung mới chép hạng mục từ khung cùng nhóm đã có. */
-export function createShiftSlots(branchId, role, createdBy) {
-  let created = 0;
-  for (const d of shiftSlotDefs(role)) {
-    if (q.get('SELECT 1 FROM slots WHERE branch_id = ? AND name = ? AND active = 1', branchId, d.name)) continue;
-    const r = q.run(
-      'INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, cash_close, item_group, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      branchId, d.name, role, d.start_time, d.deadline_min, d.late_min, d.cash_close, d.item_group, createdBy,
-    );
-    const slotId = Number(r.lastInsertRowid);
-    const tpl = groupTemplate(branchId, d.item_group, slotId);
-    const items = tpl.length ? tpl : (DEFAULT_ITEMS[role] || []).map((title, i) => ({ title, position: i + 1 }));
-    for (const it of items) {
-      q.run(
-        'INSERT INTO slot_items (slot_id, position, title, criteria, sample_path, sample_owner_id) VALUES (?, ?, ?, ?, ?, ?)',
-        slotId, it.position, it.title, it.criteria ?? null, it.sample_path ?? null, it.sample_owner_id ?? null,
-      );
+  SHIFTS.forEach(([a, b], shift) => {
+    for (const moment of picked) {
+      out.push({
+        name: `${name} ${MOMENT_VI[moment]} ${shiftLabel(a, b)}`,
+        start_time: fromMin(momentStart(a, b, moment)),
+        deadline_min: WINDOW_MIN,
+        late_min: 0,
+        moment,
+        shift,
+      });
     }
-    created++;
-  }
-  if (role === 'cashier') ensureDryItems(branchId);
-  return created;
+  });
+  return out;
 }
 
-/** Chuyển dữ liệu cũ: khung đầu ca từng mở trước 15 phút (5h45) → mở đúng giờ vào ca (6h00);
- *  gắn nhóm dùng chung cho khung tạo từ "Tạo 4 ca". Chạy nhiều lần không sao. Trả về các khung đã đổi. */
-export function migrateShiftSlots() {
-  const rx = /^(Pha chế|Phục vụ|Thu ngân) (đầu|cuối) ca (\d\d)h-(\d\d)h$/;
+/** Kiểm tra thông tin nhóm khung; trả về chuỗi lỗi hoặc null */
+export function groupError(branchId, v, exceptKey = null) {
+  if (!v.name) return 'Nhập tên khung (vd Pha chế)';
+  if (!['barista', 'server', 'cashier'].includes(v.role)) return 'Chọn nhân viên phụ trách';
+  if (!v.moments?.length) return 'Chọn ít nhất 1 thời điểm: đầu ca, giữa ca hoặc cuối ca';
+  const dup = q.get(
+    'SELECT 1 FROM slots WHERE branch_id = ? AND active = 1 AND group_name = ? AND item_group IS NOT ? LIMIT 1',
+    branchId, v.name, exceptKey,
+  );
+  return dup ? `Đã có khung "${v.name}"` : null;
+}
+
+function insertSlot(branchId, key, v, d, createdBy) {
+  const r = q.run(
+    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, item_group, group_name, moment, shift_no, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, '0123456', ?, ?, ?, ?, ?)`,
+    branchId, d.name, v.role, d.start_time, d.deadline_min, d.late_min, key, v.name, d.moment, d.shift, createdBy,
+  );
+  return Number(r.lastInsertRowid);
+}
+
+/** Tạo nhóm khung dùng chung hạng mục + ảnh mẫu. items: tên hạng mục ban đầu (tùy chọn). Trả về mã nhóm. */
+export function createSlotGroup(branchId, v, createdBy, items = []) {
+  const key = 'g' + crypto.randomBytes(5).toString('hex');
+  for (const d of groupSlotDefs(v.name, v.moments)) {
+    const id = insertSlot(branchId, key, v, d, createdBy);
+    items.forEach((title, i) => q.run('INSERT INTO slot_items (slot_id, position, title) VALUES (?, ?, ?)', id, i + 1, title));
+  }
+  return key;
+}
+
+/** Sửa nhóm: đổi tên / vai trò / thời điểm. Thêm mốc mới thì chép hạng mục + ảnh mẫu; bỏ mốc thì tắt khung đó. */
+export function updateSlotGroup(key, v, userId) {
+  const slots = q.all('SELECT * FROM slots WHERE item_group = ? AND active = 1 ORDER BY id', key);
+  if (!slots.length) return [];
+  const template = q.all('SELECT * FROM slot_items WHERE slot_id = ? ORDER BY position, id', slots[0].id);
+  const found = new Set();
+  for (const d of groupSlotDefs(v.name, v.moments)) {
+    const s = slots.find((x) => x.moment === d.moment && x.shift_no === d.shift);
+    if (s) {
+      found.add(s.id);
+      q.run('UPDATE slots SET name = ?, group_name = ?, role = ?, start_time = ?, deadline_min = ?, late_min = ? WHERE id = ?',
+        d.name, v.name, v.role, d.start_time, d.deadline_min, d.late_min, s.id);
+    } else {
+      const id = insertSlot(slots[0].branch_id, key, v, d, userId);
+      found.add(id);
+      for (const it of template) {
+        q.run('INSERT INTO slot_items (slot_id, position, title, criteria, sample_path, sample_owner_id) VALUES (?, ?, ?, ?, ?, ?)',
+          id, it.position, it.title, it.criteria, it.sample_path, it.sample_owner_id);
+      }
+    }
+  }
+  for (const s of slots) if (!found.has(s.id)) q.run('UPDATE slots SET active = 0 WHERE id = ?', s.id);
+  return q.all('SELECT * FROM slots WHERE item_group = ? ORDER BY id', key);
+}
+
+/** Chuyển khung nhóm cũ (tạo trước khi có mốc đầu/giữa/cuối ca) sang giờ mới. Chạy nhiều lần không sao. */
+export function migrateGroupSlots() {
   const changed = [];
-  for (const s of q.all('SELECT * FROM slots WHERE item_group IS NULL')) {
-    const m = rx.exec(s.name);
-    if (!m || ROLE_VI[s.role] !== m[1]) continue;
-    const a = `${m[3]}:00`;
-    const b = `${m[4] === '24' ? '00' : m[4]}:00`;
-    const start = m[2] === 'đầu' ? a : fromMin(toMin(b) - WINDOW_MIN);
-    q.run('UPDATE slots SET item_group = ?, start_time = ?, deadline_min = ? WHERE id = ?', s.role, start, WINDOW_MIN, s.id);
+  for (const s of q.all('SELECT * FROM slots WHERE item_group IS NOT NULL AND moment IS NULL')) {
+    const m = /\s(đầu|giữa|cuối) ca\s+(\d\d)h00-(\d\d)h00$/i.exec(s.name);
+    if (!m) continue;
+    const moment = { 'đầu': 'dau', 'giữa': 'giua', 'cuối': 'cuoi' }[m[1].toLowerCase()];
+    const shift = SHIFTS.findIndex(([a]) => a.startsWith(m[2]));
+    if (shift < 0) continue;
+    const [a, b] = SHIFTS[shift];
+    q.run(
+      `UPDATE slots SET moment = ?, shift_no = ?, start_time = ?, deadline_min = ?, late_min = 0, weekdays = '0123456', cash_close = 0 WHERE id = ?`,
+      moment, shift, fromMin(momentStart(a, b, moment)), WINDOW_MIN, s.id,
+    );
     changed.push(s.id);
   }
   return changed;

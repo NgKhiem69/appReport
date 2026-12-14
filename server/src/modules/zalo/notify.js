@@ -70,11 +70,10 @@ export async function notifyResult(submissionId) {
 }
 
 /** Báo chốt ca thu ngân (lệch / yêu cầu sửa) vào nhóm Zalo nếu chi nhánh bật */
-export async function notifyCash(sessionId, kind, text) {
-  const s = loadSession('s.id = ?', sessionId);
-  const b = s && branchOf(s.branch_id);
+export async function notifyCash(branchId, kind, text) {
+  const b = branchOf(branchId);
   if (!b?.zalo_group_id || !b.zalo_notify_cash || !isConnected()) return false;
-  return send(kind, b, text, null, s.id);
+  return send(kind, b, text, null, null);
 }
 
 // ---- Chạy mỗi phút: tin mở khung, nhắc trễ, báo bỏ lỡ ----

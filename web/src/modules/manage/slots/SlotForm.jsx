@@ -55,10 +55,6 @@ export default function SlotForm({ initial, onSave, onCancel }) {
           ))}
         </div>
       </div>
-      <label className="span2 check">
-        <input type="checkbox" checked={!!v.cash_close} onChange={(e) => setV({ ...v, cash_close: e.target.checked ? 1 : 0 })} />
-        Kèm form chốt ca thu ngân (tiền + sổ đồ khô)
-      </label>
       {err && <div className="error span2">{err}</div>}
       <div className="span2 seg">
         <button className="btn primary">Lưu khung</button>

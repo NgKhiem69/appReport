@@ -7,11 +7,13 @@ let t, cashier, manager, barista, c1, c2;
 before(async () => {
   t = await startTestServer();
   [cashier, manager, barista] = await Promise.all(['0900000004', '0900000001', '0900000002'].map(t.login));
-  const [s1, s2] = t.q.all(
-    'SELECT s.* FROM sessions s JOIN slots sl ON sl.id = s.slot_id WHERE sl.cash_close = 1 ORDER BY s.opens_at LIMIT 2',
-  );
-  t.openSession(s1.id, 20);
-  t.openSession(s2.id, 10);
+  await t.api('/cash', { token: cashier }); // tạo 4 ca chốt hôm nay
+  const [s1, s2] = t.q.all('SELECT * FROM cash_shifts WHERE date = (SELECT MAX(date) FROM cash_shifts) ORDER BY opens_at LIMIT 2');
+  // Mở 2 ca chốt (ca 1 mở trước ca 2) bằng cách dời giờ
+  const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
+  const later = (m) => new Date(Date.now() + m * 60000).toISOString();
+  t.q.run('UPDATE cash_shifts SET opens_at = ?, deadline_at = ?, closes_at = ? WHERE id = ?', ago(20), later(30), later(60), s1.id);
+  t.q.run('UPDATE cash_shifts SET opens_at = ?, deadline_at = ?, closes_at = ? WHERE id = ?', ago(10), later(30), later(60), s2.id);
   [c1, c2] = [s1.code, s2.code];
 });
 after(() => t.close());
@@ -19,6 +21,18 @@ after(() => t.close());
 const MONEY = { opening_cash: 2000000, cash_sales: 4301000, transfer: 4780000, closing_cash: 6301000 };
 const items = async () =>
   (await t.api('/cash/' + c1, { token: cashier })).body.closing.items.map((it, i) => ({ id: it.id, opening: 20 + i, imported: i === 0 ? 5 : null, actual: 18 + i }));
+
+test('ca chốt thu ngân riêng: 4 ca/ngày, không phụ thuộc khung ảnh', async () => {
+  const d = (await t.api('/cash', { token: cashier })).body;
+  assert.equal(d.shifts.filter((x) => x.date === d.date).length, 4);
+  assert.deepEqual(t.q.all('SELECT slot_name FROM cash_shifts WHERE date = ? ORDER BY shift_no', d.date).map((x) => x.slot_name),
+    ['Chốt ca 00h00-06h00', 'Chốt ca 06h00-12h00', 'Chốt ca 12h00-18h00', 'Chốt ca 18h00-24h00']);
+  const { cashShiftTimes } = await import('./shifts.js');
+  const tm = cashShiftTimes('2026-12-09', 3); // ca 18h-24h: mở 23h30, hạn 0h30, trễ đến 1h00
+  assert.equal(tm.opens_at, '2026-12-09T16:30:00.000Z');
+  assert.equal(tm.deadline_at, '2026-12-09T17:30:00.000Z');
+  assert.equal(tm.closes_at, '2026-12-09T18:00:00.000Z');
+});
 
 test('chỉ thu ngân / quản lý vào được mục Thu ngân', async () => {
   assert.equal((await t.api('/cash', { token: barista })).status, 403);
@@ -90,9 +104,9 @@ test('phiếu lệch: phải ghi lý do mới gửi được, quản lý thấy 
 });
 
 test('yêu cầu sửa: bắt buộc lý do, thu ngân sửa được tới hạn dù đã hết giờ ca', async () => {
-  const sid = t.q.get('SELECT id FROM sessions WHERE code = ?', c2).id;
+  const sid = t.q.get('SELECT id FROM cash_shifts WHERE code = ?', c2).id;
   const ago = (m) => new Date(Date.now() - m * 60000).toISOString();
-  t.q.run('UPDATE sessions SET deadline_at = ?, closes_at = ? WHERE id = ?', ago(3), ago(1), sid); // ca đã hết giờ
+  t.q.run('UPDATE cash_shifts SET deadline_at = ?, closes_at = ? WHERE id = ?', ago(3), ago(1), sid); // ca đã hết giờ
   assert.equal((await t.api('/cash/' + c2, { token: cashier })).body.can_edit, false);
   const noNote = await t.api(`/cash/${c2}/confirm`, { token: manager, method: 'POST', body: { action: 'reopen' } });
   assert.equal(noNote.status, 400);

@@ -184,3 +184,15 @@ label.check input { width: auto; }
 .menu-btn .bi { font-size: 22px; }
 .empty-icon .bi { font-size: 44px; color: var(--muted); }
 .nav-count { float: right; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; margin-top: 1px; }
+/* Nhóm khung (Khung & ảnh mẫu) */
+.group-name { font-size: 17px; }
+.shift-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 12px 0; }
+.shift-box { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #1f1f1f; }
+.shift-box > b { display: block; margin-bottom: 4px; }
+.slot-line { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.slot-line > span:first-child { width: 48px; }
+.text-blue { color: var(--blue); margin-left: 6px; }
+.items-title { margin: 4px 0 6px; }
+.preview-slots { padding: 10px 12px; border-radius: 10px; background: var(--blue-bg); color: #cfe0ff; font-size: 13.5px; }
+.chip.moment { display: flex; flex-direction: column; align-items: flex-start; border-radius: 12px; padding: 8px 14px; }
+.chip.moment span { font-size: 12px; opacity: .8; }

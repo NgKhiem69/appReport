@@ -12,17 +12,6 @@ export function groupSlots(slot) {
   );
 }
 
-/** Hạng mục của 1 khung đang có trong nhóm (để khung mới tạo chép sang) */
-export function groupTemplate(branchId, group, exceptSlotId) {
-  if (!group) return [];
-  const src = q.get(
-    `SELECT s.id FROM slots s WHERE s.branch_id = ? AND s.item_group = ? AND s.active = 1 AND s.id != ?
-       AND EXISTS (SELECT 1 FROM slot_items i WHERE i.slot_id = s.id) ORDER BY s.id LIMIT 1`,
-    branchId, group, exceptSlotId,
-  );
-  return src ? q.all('SELECT * FROM slot_items WHERE slot_id = ? ORDER BY position, id', src.id) : [];
-}
-
 /** Thêm hạng mục vào mọi khung trong nhóm */
 export function addGroupItem(slot, { title, criteria, sample_path, sample_owner_id }) {
   for (const s of groupSlots(slot)) {

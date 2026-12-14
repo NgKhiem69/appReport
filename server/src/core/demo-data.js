@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { q, tx } from './db.js';
 import { vnDateStr } from './time.js';
 import { ensureSessionsForDate } from '../modules/reports/sessions.js';
-import { createShiftSlots, defaultPin } from '../modules/manage/shifts.js';
+import { createSlotGroup, defaultPin, DEFAULT_ITEMS, ensureDryItems } from '../modules/manage/shifts.js';
 
 // Tài khoản thử. Mật khẩu = 4 số cuối số điện thoại.
 export const ACCOUNTS = [
@@ -27,11 +27,13 @@ export function seedDemo() {
       );
       if (a.roles === 'manager') managerId = Number(r.lastInsertRowid);
     }
-    // Pha chế + phục vụ: đầu/cuối ca của 4 ca (00-06, 06-12, 12-18, 18-24), gửi ảnh trước 15 phút
-    createShiftSlots(branchId, 'barista', managerId);
-    createShiftSlots(branchId, 'server', managerId);
-    // Thu ngân: 8 khung giống trên, cuối ca kèm chốt ca thu ngân (tiền + sổ đồ khô)
-    createShiftSlots(branchId, 'cashier', managerId);
+    // Khung ảnh vệ sinh: mỗi nhóm = đầu ca + cuối ca của 4 ca, dùng chung hạng mục + ảnh mẫu
+    const moments = ['dau', 'cuoi'];
+    createSlotGroup(branchId, { name: 'Pha chế', role: 'barista', moments }, managerId, DEFAULT_ITEMS.barista);
+    createSlotGroup(branchId, { name: 'Phục vụ', role: 'server', moments }, managerId, DEFAULT_ITEMS.server);
+    createSlotGroup(branchId, { name: 'Thu ngân', role: 'cashier', moments }, managerId, DEFAULT_ITEMS.cashier);
+    // Sổ đồ khô cho mục Thu ngân (chốt ca riêng, không gắn với khung ảnh)
+    ensureDryItems(branchId);
   });
   ensureSessionsForDate(vnDateStr());
 }

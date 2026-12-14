@@ -19,7 +19,6 @@ export const MONEY_FIELDS = [
 ];
 const KEYS = MONEY_FIELDS.map(([k]) => k);
 
-export const isCashClose = (s) => !!q.get('SELECT cash_close FROM slots WHERE id = ?', s.slot_id)?.cash_close;
 
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
@@ -31,7 +30,7 @@ const num = (v) => {
 function previousClosing(s) {
   return q.get(
     `SELECT c.* FROM cash_closings c
-     JOIN sessions ss ON ss.id = c.session_id
+     JOIN cash_shifts ss ON ss.id = c.shift_id
      WHERE c.branch_id = ? AND c.status != 'draft' AND ss.opens_at < ?
      ORDER BY ss.opens_at DESC LIMIT 1`,
     s.branch_id, s.opens_at,
@@ -46,7 +45,7 @@ export function expectedCash(c) {
 
 /** Dữ liệu form chốt ca (đã lưu hoặc gợi ý từ ca trước) */
 export function closingDto(s) {
-  const saved = q.get('SELECT * FROM cash_closings WHERE session_id = ?', s.id);
+  const saved = q.get('SELECT * FROM cash_closings WHERE shift_id = ?', s.id);
   const prev = previousClosing(s);
   const prevStock = prev
     ? Object.fromEntries(q.all('SELECT item_id, actual FROM cash_closing_stock WHERE closing_id = ?', prev.id).map((r) => [r.item_id, r.actual]))
@@ -153,10 +152,10 @@ export function saveClosing(s, user, body, opts) {
   const { money, items, note, counts } = buildInput(s, body, opts);
 
   tx(() => {
-    let c = q.get('SELECT id FROM cash_closings WHERE session_id = ?', s.id);
+    let c = q.get('SELECT id FROM cash_closings WHERE shift_id = ?', s.id);
     const now = new Date().toISOString();
     if (!c) {
-      const ins = q.run('INSERT INTO cash_closings (session_id, branch_id, user_id, updated_at) VALUES (?, ?, ?, ?)', s.id, s.branch_id, user.id, now);
+      const ins = q.run('INSERT INTO cash_closings (shift_id, branch_id, user_id, updated_at) VALUES (?, ?, ?, ?)', s.id, s.branch_id, user.id, now);
       c = { id: Number(ins.lastInsertRowid) };
     }
     q.run(

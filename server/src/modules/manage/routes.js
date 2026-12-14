@@ -5,8 +5,9 @@ import branches from './branches.js';
 import users from './users.js';
 import slots from './slots.js';
 import dryItems from './dry-items.js';
+import slotGroups from './slot-groups.js';
 
 const r = Router();
-r.use(auth, branches, users, slots, dryItems);
+r.use(auth, branches, users, slotGroups, slots, dryItems);
 
 export default r;

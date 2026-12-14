@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
 
-export default function DryItems({ branchId }) {
+export default function DryItems({ branchId, defaultOpen = false }) {
   const [items, setItems] = useState(null);
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const load = () => api('/dry-items?branch_id=' + branchId).then((d) => setItems(d.items)).catch((e) => setErr(e.message));
   useEffect(() => {
     if (branchId && open) load();

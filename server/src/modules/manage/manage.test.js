@@ -12,12 +12,59 @@ before(async () => {
 });
 after(() => t.close());
 
-test('tạo khung 4 ca lần 2 không tạo trùng', async () => {
-  const r = await t.api('/slots/generate', { token: manager, method: 'POST', body: { role: 'cashier' } });
-  assert.equal(r.status, 200);
-  assert.equal(r.body.created, 0);
-  const n = t.q.get("SELECT COUNT(*) AS n FROM slots WHERE role = 'cashier' AND cash_close = 1").n;
-  assert.equal(n, 4);
+test('thêm khung chọn đầu + giữa + cuối ca → tự tạo đủ khung của 4 ca, mỗi khung nhận 15 phút', async () => {
+  const r = await t.api('/slot-groups', { token: manager, method: 'POST', body: { name: 'Kiểm kho bar', role: 'barista', moments: ['dau', 'giua', 'cuoi'] } });
+  assert.equal(r.status, 200, r.body.error);
+  assert.deepEqual(
+    r.body.group.slots.map((s) => `${s.start_time} ${s.name}`),
+    [
+      '00:00 Kiểm kho bar đầu ca 00h00-06h00',
+      '03:00 Kiểm kho bar giữa ca 00h00-06h00',
+      '05:45 Kiểm kho bar cuối ca 00h00-06h00',
+      '06:00 Kiểm kho bar đầu ca 06h00-12h00',
+      '09:00 Kiểm kho bar giữa ca 06h00-12h00',
+      '11:45 Kiểm kho bar cuối ca 06h00-12h00',
+      '12:00 Kiểm kho bar đầu ca 12h00-18h00',
+      '15:00 Kiểm kho bar giữa ca 12h00-18h00',
+      '17:45 Kiểm kho bar cuối ca 12h00-18h00',
+      '18:00 Kiểm kho bar đầu ca 18h00-24h00',
+      '21:00 Kiểm kho bar giữa ca 18h00-24h00',
+      '23:45 Kiểm kho bar cuối ca 18h00-24h00',
+    ],
+  );
+  assert.ok(r.body.group.slots.every((s) => s.deadline_min === 15 && s.late_min === 0));
+  assert.equal((await t.api('/slot-groups', { token: manager, method: 'POST', body: { name: 'Kiểm kho bar', role: 'barista', moments: ['dau'] } })).status, 400);
+  assert.equal((await t.api('/slot-groups', { token: manager, method: 'POST', body: { name: 'Không mốc', role: 'barista', moments: [] } })).status, 400);
+
+  // Thêm hạng mục 1 lần → có ở cả 12 khung; bỏ "giữa ca" → còn 8 khung, đổi tên
+  const key = r.body.group.key;
+  await t.api(`/slots/${r.body.group.item_slot_id}/items`, { token: manager, method: 'POST', body: { title: 'Kệ ly' } });
+  const up = await t.api('/slot-groups/' + key, { token: manager, method: 'PUT', body: { name: 'Kiểm kho', moments: ['dau', 'cuoi'] } });
+  assert.equal(up.status, 200, up.body.error);
+  assert.equal(up.body.group.slots.length, 8);
+  assert.deepEqual(up.body.group.moments, ['dau', 'cuoi']);
+  assert.equal(up.body.group.slots[1].name, 'Kiểm kho cuối ca 00h00-06h00');
+  // Bật lại giữa ca → 4 khung mới có sẵn hạng mục
+  const up2 = await t.api('/slot-groups/' + key, { token: manager, method: 'PUT', body: { moments: ['dau', 'giua', 'cuoi'] } });
+  assert.equal(up2.body.group.slots.length, 12);
+  const giua = up2.body.group.slots.filter((s) => s.moment === 'giua');
+  for (const s of giua) assert.deepEqual(t.q.all('SELECT title FROM slot_items WHERE slot_id = ?', s.id).map((x) => x.title), ['Kệ ly']);
+
+  assert.equal((await t.api('/slot-groups/' + key, { token: manager, method: 'DELETE' })).status, 200);
+  const groups = (await t.api('/slot-groups', { token: manager })).body.groups.map((g) => g.name);
+  assert.deepEqual(groups, ['Pha chế', 'Phục vụ', 'Thu ngân']);
+});
+
+test('khung nhóm cũ (mở trước 15 phút, trễ 15 phút) được chuyển sang giờ mới', async () => {
+  const { migrateGroupSlots } = await import('./shifts.js');
+  const id = Number(t.q.run(
+    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, item_group, group_name, cash_close)
+     VALUES (1, 'Cũ đầu ca 18h00-24h00', 'server', '17:45', 15, 15, '135', 'gold', 'Cũ', 1)`,
+  ).lastInsertRowid);
+  assert.ok(migrateGroupSlots().includes(id));
+  const s = t.q.get('SELECT * FROM slots WHERE id = ?', id);
+  assert.deepEqual([s.start_time, s.deadline_min, s.late_min, s.weekdays, s.moment, s.shift_no, s.cash_close], ['18:00', 15, 0, '0123456', 'dau', 3, 0]);
+  t.q.run('UPDATE slots SET active = 0 WHERE id = ?', id);
 });
 
 test('sổ đồ khô: thêm, đổi tên, xóa', async () => {
@@ -49,7 +96,7 @@ test('quản lý xem được nhân viên chi nhánh khác nhưng không sửa �
 
 test('ảnh mẫu tải ở 1 khung → dùng chung cho cả 8 khung pha chế (đầu + cuối ca 4 ca)', async () => {
   const items = (title) =>
-    t.q.all("SELECT i.* FROM slot_items i JOIN slots s ON s.id = i.slot_id WHERE s.role = 'barista' AND s.active = 1 AND i.title = ?", title);
+    t.q.all("SELECT i.* FROM slot_items i JOIN slots s ON s.id = i.slot_id WHERE s.group_name = 'Pha chế' AND s.active = 1 AND i.title = ?", title);
   const one = items('Quầy bar')[0];
   const form = new FormData();
   form.append('sample', new Blob([await fakeJpeg()], { type: 'image/jpeg' }), 'm.jpg');
@@ -74,17 +121,4 @@ test('ảnh mẫu tải ở 1 khung → dùng chung cho cả 8 khung pha chế (
   await t.api('/items/' + all[5].id, { token: manager, method: 'DELETE' });
   assert.equal(items('Quầy bar').length, 0);
   assert.ok(!fs.existsSync(file), 'file ảnh mẫu bị xóa khi không còn khung nào dùng');
-});
-
-test('khung cũ mở trước 15 phút (5h45) được chuyển sang mở đúng giờ vào ca', async () => {
-  const { migrateShiftSlots } = await import('./shifts.js');
-  const b = t.q.get('SELECT id FROM branches LIMIT 1').id;
-  t.q.run("INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min) VALUES (?, 'Phục vụ đầu ca 06h-12h', 'server', '05:45', 15, 30)", b);
-  t.q.run("INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min) VALUES (?, 'Phục vụ cuối ca 18h-24h', 'server', '23:45', 15, 30)", b);
-  t.q.run("INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min) VALUES (?, 'Kiểm kho', 'server', '05:45', 15, 30)", b);
-  migrateShiftSlots();
-  const get = (n) => t.q.get('SELECT start_time, item_group FROM slots WHERE name = ? AND item_group IS ? ORDER BY id DESC', n, n === 'Kiểm kho' ? null : 'server');
-  assert.deepEqual({ ...get('Phục vụ đầu ca 06h-12h') }, { start_time: '06:00', item_group: 'server' });
-  assert.deepEqual({ ...get('Phục vụ cuối ca 18h-24h') }, { start_time: '23:45', item_group: 'server' });
-  assert.equal(get('Kiểm kho').start_time, '05:45');
 });

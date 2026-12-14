@@ -53,7 +53,8 @@ export const FLAG_LABEL = {
   anh_trung_lap: 'Ảnh trùng với ảnh đã nộp trước đây',
   khong_dau_thoi_gian: 'Không thấy dấu thời gian (Timemark)',
   sai_ngay: 'Ngày trên ảnh khác ngày báo cáo',
-  ngoai_gio: 'Giờ trên ảnh nằm ngoài khung báo cáo',
+  ngoai_gio: 'Giờ trên ảnh nằm ngoài giờ nhận báo cáo',
+  chup_tre: 'Chụp trễ (sau giờ đổi ca, trong 15 phút cho phép)',
   trung_ma_anh: 'Mã ảnh đã được dùng ở báo cáo khác',
   khac_vi_tri: 'AI cho rằng chụp sai khu vực',
 };

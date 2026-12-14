@@ -5,10 +5,11 @@ import { useAuth, isManager } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import Closings from './Closings.jsx';
+import DryItems from '../manage/slots/DryItems.jsx';
 import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
 import './cash.css';
 
-const shiftName = (n) => n.replace(/^Thu ngân cuối ca\s*/i, 'Chốt ca ');
+const shiftName = (n) => n;
 const STATUS = {
   draft: ['Chưa gửi', 'gray'],
   submitted: ['Đã gửi', 'yellow'],
@@ -130,7 +131,7 @@ function ShiftClosing({ code, manager }) {
           {shiftName(s.slot_name)} ngày {dateVN(s.date).slice(0, 5)}
         </h2>
         <div className="muted">
-          {s.branch_name} · mở {hhmm(s.opens_at)} · hạn gửi {hhmm(s.closes_at)}
+          {s.branch_name} · mở {hhmm(s.opens_at)} · hạn gửi {hhmm(s.deadline_at)} (trễ đến {hhmm(s.closes_at)})
         </div>
       </div>
 
@@ -188,11 +189,41 @@ function ShiftClosing({ code, manager }) {
 }
 
 // Mục "Thu ngân": chốt ca theo từng ca trong ngày
+/** Quản lý: danh sách món đồ khô thu ngân đếm khi chốt ca */
+function DryTab() {
+  const { user } = useAuth();
+  const [branches, setBranches] = useState([]);
+  const [branchId, setBranchId] = useState(user.branch_id || '');
+  useEffect(() => {
+    if (user.branch_id) return;
+    api('/branches').then((d) => {
+      setBranches(d.branches);
+      if (d.branches[0]) setBranchId(d.branches[0].id);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      {branches.length > 1 && (
+        <div className="toolbar">
+          <select value={branchId} onChange={(e) => setBranchId(Number(e.target.value))}>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {branchId && <DryItems key={branchId} branchId={branchId} defaultOpen />}
+    </>
+  );
+}
+
 export default function Cashier() {
   const { user } = useAuth();
   const manager = isManager(user);
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'lich-su' && manager ? 'history' : 'shift';
+  const tab = !manager ? 'shift' : params.get('tab') === 'lich-su' ? 'history' : params.get('tab') === 'do-kho' ? 'dry' : 'shift';
   const [date, setDate] = useState(todayVN());
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
@@ -219,11 +250,16 @@ export default function Cashier() {
           <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'lich-su' })}>
             <Icon name="clock-history" /> Lịch sử
           </button>
+          <button className={tab === 'dry' ? 'on' : ''} onClick={() => setParams({ tab: 'do-kho' })}>
+            <Icon name="box-seam" /> Sổ đồ khô
+          </button>
         </div>
       )}
 
       {tab === 'history' ? (
         <Closings />
+      ) : tab === 'dry' ? (
+        <DryTab />
       ) : (
         <>
           <div className="toolbar">
@@ -241,9 +277,7 @@ export default function Cashier() {
           {!list ? (
             <div className="muted">Đang tải…</div>
           ) : !list.length ? (
-            <div className="card muted">
-              Chưa có ca chốt nào. Quản lý cần tạo khung thu ngân (“Khung &amp; ảnh mẫu” → Tạo khung 4 ca – Thu ngân).
-            </div>
+            <div className="card muted">Chưa có ca chốt nào.</div>
           ) : (
             <>
               <div className="shift-chips">

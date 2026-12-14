@@ -2,7 +2,7 @@ import cron from 'node-cron';
 import { q } from './db.js';
 import { TZ, vnDateStr } from './time.js';
 import { ensureSessionsForDate, syncSlotSessions } from '../modules/reports/sessions.js';
-import { migrateShiftSlots } from '../modules/manage/shifts.js';
+import { migrateGroupSlots } from '../modules/manage/shifts.js';
 import { removeFile } from './images.js';
 import { PHOTO_RETENTION_DAYS } from './config.js';
 import { resumePendingAi } from '../modules/reports/checks.js';
@@ -22,10 +22,9 @@ export function cleanupOldPhotos() {
 }
 
 export function startScheduler() {
-  // Dữ liệu cũ: đổi giờ khung đầu ca sang mở đúng giờ vào ca, cập nhật phiên từ hôm nay
-  const today = vnDateStr();
-  for (const id of migrateShiftSlots()) syncSlotSessions(q.get('SELECT * FROM slots WHERE id = ?', id), today);
-  ensureSessionsForDate(today);
+  // Khung cũ: chuyển sang giờ mới (đầu ca từ giờ vào ca 15 phút, cuối ca 15 phút trước giờ ra ca)
+  for (const id of migrateGroupSlots()) syncSlotSessions(q.get('SELECT * FROM slots WHERE id = ?', id), vnDateStr());
+  ensureSessionsForDate(vnDateStr());
   cleanupOldPhotos();
   resumePendingAi();
   loginSaved().then(() => zaloTick());

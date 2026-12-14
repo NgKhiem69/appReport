@@ -2,7 +2,8 @@
 import { Router } from 'express';
 import { q } from '../../core/db.js';
 import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';
-import { ensureSessionsForDate, sessionState } from '../reports/sessions.js';
+import { sessionState } from '../reports/sessions.js';
+import { ensureCashShifts } from './shifts.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
 import { closingDto, saveClosing, closingMissing, expectedCash, previewIssues } from './service.js';
 import { mismatchOf } from './checks.js';
@@ -43,11 +44,12 @@ const withMoney = (c) => {
 r.get('/', (req, res) => {
   const today = vnDateStr();
   const date = ymd(req.query.date) || today;
-  if (date === today) ensureSessionsForDate(date);
+  ensureCashShifts(date);
   const params = [date];
   let where = 's.date = ?';
   if (date === today) {
     const y = vnDateStr(new Date(vnAt(today, '12:00').getTime() - 86400000));
+    ensureCashShifts(y);
     where = '(s.date = ? OR (s.date = ? AND s.closes_at > ?))';
     params.push(y, new Date().toISOString());
   }
@@ -56,10 +58,9 @@ r.get('/', (req, res) => {
     `SELECT s.code, s.date, s.slot_name, s.opens_at, s.deadline_at, s.closes_at, b.name AS branch_name,
        c.status, c.submitted_at, c.closing_cash, c.opening_cash, c.cash_sales, c.other_income, c.expenses, c.cash_moved,
        c.stock_match, c.issues_json, c.edit_count, c.fix_deadline, u.name AS user_name
-     FROM sessions s
-     JOIN slots sl ON sl.id = s.slot_id AND sl.cash_close = 1
+     FROM cash_shifts s
      JOIN branches b ON b.id = s.branch_id
-     LEFT JOIN cash_closings c ON c.session_id = s.id
+     LEFT JOIN cash_closings c ON c.shift_id = s.id
      LEFT JOIN users u ON u.id = c.user_id
      WHERE ${where}
      ORDER BY s.opens_at`,
@@ -81,7 +82,7 @@ r.get('/history', (req, res) => {
   const rows = q.all(
     `SELECT c.*, s.code, s.date, s.slot_name, s.opens_at, b.name AS branch_name, u.name AS user_name
      FROM cash_closings c
-     JOIN sessions s ON s.id = c.session_id
+     JOIN cash_shifts s ON s.id = c.shift_id
      JOIN branches b ON b.id = s.branch_id
      LEFT JOIN users u ON u.id = c.user_id
      WHERE ${where} AND c.status != 'draft'
@@ -97,7 +98,7 @@ r.get('/pending-count', (req, res) => {
   const params = [];
   const where = branchFilter(req, params);
   const rows = q.all(
-    `SELECT c.issues_json FROM cash_closings c JOIN sessions s ON s.id = c.session_id WHERE c.status = 'submitted'${where}`,
+    `SELECT c.issues_json FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE c.status = 'submitted'${where}`,
     ...params,
   );
   res.json({ count: rows.filter((x) => x.issues_json && mismatchOf(JSON.parse(x.issues_json)) !== 'khop').length });
@@ -105,8 +106,7 @@ r.get('/pending-count', (req, res) => {
 
 function load(req, res) {
   const s = q.get(
-    `SELECT s.*, b.name AS branch_name FROM sessions s
-     JOIN slots sl ON sl.id = s.slot_id AND sl.cash_close = 1
+    `SELECT s.*, b.name AS branch_name FROM cash_shifts s
      JOIN branches b ON b.id = s.branch_id WHERE s.code = ?`,
     req.params.code,
   );
@@ -121,11 +121,11 @@ function load(req, res) {
   return s;
 }
 
-const statusOf = (s) => q.get('SELECT status FROM cash_closings WHERE session_id = ?', s.id)?.status || 'draft';
+const statusOf = (s) => q.get('SELECT status FROM cash_closings WHERE shift_id = ?', s.id)?.status || 'draft';
 
 /** Nhân viên: trong giờ của ca, hoặc trong hạn sửa quản lý cho; quản lý: bất cứ lúc nào, miễn chưa xác nhận */
 function canEdit(user, s) {
-  const c = q.get('SELECT status, fix_deadline FROM cash_closings WHERE session_id = ?', s.id);
+  const c = q.get('SELECT status, fix_deadline FROM cash_closings WHERE shift_id = ?', s.id);
   const st = c?.status || 'draft';
   if (isManager(user)) return st !== 'confirmed';
   if (st !== 'draft') return false;
@@ -204,7 +204,7 @@ r.post('/:code/confirm', (req, res) => {
   if (!req.body.stock_match && !note) return res.status(400).json({ error: 'Ghi chú món bị lệch' });
   if (closingDto(s).mismatch !== 'khop' && !note) return res.status(400).json({ error: 'Phiếu bị lệch – ghi cách xử lý trước khi xác nhận' });
   q.run(
-    "UPDATE cash_closings SET status = 'confirmed', stock_match = ?, confirmed_by = ?, confirmed_at = ?, confirm_note = ? WHERE session_id = ?",
+    "UPDATE cash_closings SET status = 'confirmed', stock_match = ?, confirmed_by = ?, confirmed_at = ?, confirm_note = ? WHERE shift_id = ?",
     req.body.stock_match ? 1 : 0, req.user.id, new Date().toISOString(), note, s.id,
   );
   res.json({ closing: closingDto(s) });

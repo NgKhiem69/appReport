@@ -108,9 +108,10 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 - Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
 - **Chốt ca thu ngân** nhập theo 4 bước (két đầu ca → doanh thu → thu/chi → đếm két, có đếm theo mệnh giá) + sổ đồ khô dạng thẻ. Hệ thống tự kiểm tra lỗi khi gõ (két lệch, đồ khô thực tế nhiều hơn tồn + nhập, số lẻ dưới 1.000đ, giảm giá thiếu số bill/số tiền, chi không ghi lý do, số gấp ≥5 lần trung bình 7 ca). Phiếu lệch phải ghi lý do mới gửi được; khi gửi, AI Gemini viết phần "Vì sao lệch", quản lý thấy số đỏ trên menu Thu ngân và (nếu bật) nhận tin ở nhóm Zalo. Quản lý "Yêu cầu sửa" kèm lý do + hạn (1–24 giờ) – thu ngân sửa được tới hạn dù đã hết giờ ca.
 - Ảnh nhân viên nộp **tự xóa sau 1 ngày** (`PHOTO_RETENTION_DAYS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
-- Mỗi ca có 2 khung nhận ảnh 15 phút: **đầu ca** từ giờ vào ca (vd 6h00–6h15), **cuối ca** trước giờ ra ca (vd 11h45–12h00). Gửi lên trễ thêm 30 phút vẫn nhận, nhưng xét theo giờ in trên ảnh.
-- 8 khung cùng vai trò (đầu + cuối ca của 4 ca) **dùng chung hạng mục và ảnh mẫu**: tải ảnh mẫu ở 1 khung là áp dụng cho cả 8.
-- AI chỉ so ảnh nộp với ảnh mẫu (không đọc giờ trên ảnh mẫu). **Đạt** khi giống mẫu từ 40% (`AI_PASS_SCORE`), đúng khu vực và giờ in trên ảnh nằm trong khung 15 phút.
+- **Khung ảnh vệ sinh** (pha chế, phục vụ, thu ngân): quản lý nhập tên + vai trò, chọn khung xuất hiện **đầu ca / giữa ca / cuối ca** → hệ thống tự tạo khung cho 4 ca 00h–06h, 06h–12h, 12h–18h, 18h–24h, ngày nào cũng có. Mỗi khung nhận ảnh 15 phút rồi khóa, vd ca 18h–24h: đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00. AI đọc giờ in trên ảnh để kiểm tra.
+- Các khung trong một nhóm **dùng chung hạng mục và ảnh mẫu**: nhập 1 lần là áp dụng cho cả nhóm.
+- **Chốt ca thu ngân** là mục riêng, không gắn với khung ảnh: 4 ca chốt mỗi ngày, mở 30 phút trước hết ca, hạn gửi 30 phút sau hết ca, trễ thêm 30 phút vẫn gửi được. Sổ đồ khô quản lý ở Thu ngân → Sổ đồ khô.
+- AI chỉ so ảnh nộp với ảnh mẫu (không đọc giờ trên ảnh mẫu). **Đạt** khi giống mẫu từ 40% (`AI_PASS_SCORE`), đúng khu vực và giờ in trên ảnh nằm trong giờ nhận (chụp trễ trong 15 phút vẫn đạt, chỉ bị đánh dấu).
 - Cảnh báo tự động: ảnh trùng file đã nộp, không có dấu Timemark, ngày hoặc giờ trên ảnh không khớp khung, mã ảnh Timemark đã dùng, chụp sai khu vực.
 
 ## Lộ trình

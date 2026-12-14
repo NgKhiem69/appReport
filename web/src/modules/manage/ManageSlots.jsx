@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import { api, ROLE_LABEL } from '../../core/api.js';
+import { api } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
-import { Icon } from '../../core/Icon.jsx';
-import SlotForm from './slots/SlotForm.jsx';
-import DryItems from './slots/DryItems.jsx';
+import GroupForm from './slots/GroupForm.jsx';
+import GroupCard from './slots/GroupCard.jsx';
 import SlotCard from './slots/SlotCard.jsx';
 
-const EMPTY = { name: '', role: 'barista', start_time: '07:00', deadline_min: 15, late_min: 60, weekdays: '0123456', cash_close: 0 };
+const EMPTY = { name: '', role: 'barista', moments: ['dau', 'cuoi'] };
 
 export default function ManageSlots() {
   const { user } = useAuth();
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(user.branch_id || '');
-  const [slots, setSlots] = useState(null);
+  const [groups, setGroups] = useState(null);
+  const [singles, setSingles] = useState([]);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState('');
 
@@ -25,8 +25,11 @@ export default function ManageSlots() {
 
   const reload = () => {
     if (!branchId) return;
-    api('/slots?branch_id=' + branchId)
-      .then((d) => setSlots(d.slots))
+    Promise.all([api('/slot-groups?branch_id=' + branchId), api('/slots?branch_id=' + branchId)])
+      .then(([g, s]) => {
+        setGroups(g.groups);
+        setSingles(s.slots);
+      })
       .catch((e) => setErr(e.message));
   };
   useEffect(reload, [branchId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,52 +46,44 @@ export default function ManageSlots() {
             ))}
           </select>
         )}
-        <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId}>
-          + Thêm khung báo cáo
+        <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId || adding}>
+          + Thêm khung
         </button>
-        {['barista', 'server', 'cashier'].map((role) => (
-          <button
-            key={role}
-            className="btn ghost"
-            disabled={!branchId}
-            onClick={async () => {
-              const label = ROLE_LABEL[role].toLowerCase();
-              if (!confirm(`Tạo 8 khung đầu/cuối ca cho ${label} (ca 00h-06h, 06h-12h, 12h-18h, 18h-24h, gửi ảnh trước 15 phút)?${role === 'cashier' ? ' Khung cuối ca kèm form chốt ca thu ngân.' : ''} Khung trùng tên sẽ được bỏ qua.`)) return;
-              try {
-                const d = await api('/slots/generate', { method: 'POST', body: { role, branch_id: branchId } });
-                alert(`Đã tạo ${d.created} khung mới.`);
-                reload();
-              } catch (e) {
-                setErr(e.message);
-              }
-            }}
-          >
-            <Icon name="clock-history" /> Tạo khung 4 ca – {ROLE_LABEL[role]}
-          </button>
-        ))}
       </div>
       <p className="muted small">
-        Bấm vào hạng mục để đổi ảnh mẫu hoặc tiêu chí: áp dụng cho cả 8 khung cùng vai trò (đầu + cuối ca của 4 ca). AI đạt khi ảnh nộp giống mẫu từ 40% và giờ in trên ảnh nằm trong khung 15 phút.
+        Khung ảnh báo cáo vệ sinh của pha chế, phục vụ, thu ngân. Nhập tên khung (vd Pha chế), chọn đầu / giữa / cuối ca → hệ thống tự tạo khung
+        cho 4 ca (00h–06h, 06h–12h, 12h–18h, 18h–24h). Mỗi khung nhận ảnh 15 phút: vd ca 18h–24h đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca
+        23h45–24h00. Hạng mục + ảnh mẫu nhập 1 lần dùng chung. AI đạt khi ảnh giống mẫu từ 40% và giờ in trên ảnh nằm trong giờ nhận.
       </p>
       {err && <div className="error">{err}</div>}
       {adding && (
         <div className="card">
-          <SlotForm
+          <GroupForm
+            isNew
             initial={EMPTY}
             onCancel={() => setAdding(false)}
             onSave={async (v) => {
-              await api('/slots', { method: 'POST', body: { ...v, branch_id: branchId } });
+              await api('/slot-groups', { method: 'POST', body: { ...v, branch_id: branchId } });
               setAdding(false);
               reload();
             }}
           />
         </div>
       )}
-      {branchId && <DryItems branchId={branchId} />}
-      {!slots ? (
+      {!groups ? (
         <div className="muted">Đang tải…</div>
       ) : (
-        slots.map((s) => <SlotCard key={s.id} slot={s} reload={reload} />)
+        <>
+          {!groups.length && !singles.length && !adding && (
+            <div className="card muted">Chưa có khung nào. Bấm “+ Thêm khung” để tạo, vd Pha chế, Phục vụ, Thu ngân.</div>
+          )}
+          {groups.map((g) => (
+            <GroupCard key={g.key} group={g} reload={reload} />
+          ))}
+          {singles.map((s) => (
+            <SlotCard key={s.id} slot={s} reload={reload} />
+          ))}
+        </>
       )}
     </>
   );

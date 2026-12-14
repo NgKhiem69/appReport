@@ -8,12 +8,12 @@ import { notifyCash } from '../zalo/notify.js';
 
 const hhmm = (iso) =>
   new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
-const shiftName = (s) => s.slot_name.replace(/^Thu ngân cuối ca\s*/i, 'Chốt ca ') + ' ngày ' + s.date.slice(8, 10) + '/' + s.date.slice(5, 7);
+const shiftName = (s) => s.slot_name + ' ngày ' + s.date.slice(8, 10) + '/' + s.date.slice(5, 7);
 export const cashLink = (code) => `${PUBLIC_URL}/thu-ngan?s=${code}`;
 
 /** Thu ngân bấm Gửi: đổi trạng thái, lưu lỗi, đếm số lần sửa, chạy AI + báo Zalo (không chờ) */
 export function submitClosing(s, user) {
-  const before = q.get('SELECT id, submitted_at FROM cash_closings WHERE session_id = ?', s.id);
+  const before = q.get('SELECT id, submitted_at FROM cash_closings WHERE shift_id = ?', s.id);
   const c = closingDto(s);
   const resubmit = !!before.submitted_at;
   q.run(
@@ -33,7 +33,7 @@ export function submitClosing(s, user) {
       ...errs.slice(0, 6),
       `Xem và xác nhận: ${cashLink(s.code)}`,
     ].join('\n');
-    notifyCash(s.id, 'cash_alert', text).catch(() => {});
+    notifyCash(s.branch_id, 'cash_alert', text).catch(() => {});
   }
   return closingDto(s);
 }
@@ -44,17 +44,17 @@ export function requestFix(s, manager, note, hours) {
   const deadline = new Date(Date.now() + h * 3600000).toISOString();
   q.run(
     `UPDATE cash_closings SET status = 'draft', confirmed_by = NULL, confirmed_at = NULL, stock_match = NULL,
-       confirm_note = ?, fix_deadline = ?, fix_requested_by = ? WHERE session_id = ?`,
+       confirm_note = ?, fix_deadline = ?, fix_requested_by = ? WHERE shift_id = ?`,
     note, deadline, manager.id, s.id,
   );
-  const cashier = q.get('SELECT u.name FROM cash_closings c JOIN users u ON u.id = c.user_id WHERE c.session_id = ?', s.id)?.name;
+  const cashier = q.get('SELECT u.name FROM cash_closings c JOIN users u ON u.id = c.user_id WHERE c.shift_id = ?', s.id)?.name;
   const text = [
     `✏️ ${shiftName(s)}: ${manager.name} yêu cầu ${cashier || 'thu ngân'} sửa chốt ca`,
     `Lý do: ${note}`,
     `Hạn sửa: ${hhmm(deadline)}`,
     `Sửa tại: ${cashLink(s.code)}`,
   ].join('\n');
-  notifyCash(s.id, 'cash_fix', text).catch(() => {});
+  notifyCash(s.branch_id, 'cash_fix', text).catch(() => {});
   return closingDto(s);
 }
 

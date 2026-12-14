@@ -127,6 +127,17 @@ addColumn('sessions', 'missed_notified_at', 'TEXT');
 addColumn('slots', 'cash_close', 'INTEGER NOT NULL DEFAULT 0'); // khung có form chốt ca thu ngân
 
 // ---- Chốt ca thu ngân ----
+// Chốt ca thu ngân trước đây gắn với phiên của khung ảnh (session_id). Nay tách riêng: dùng ca thu ngân (cash_shifts).
+{
+  const old = db.prepare('PRAGMA table_info(cash_closings)').all().map((c) => c.name);
+  if (old.includes('session_id')) {
+    const n = db.prepare('SELECT COUNT(*) AS n FROM cash_closings').get().n;
+    db.exec('PRAGMA foreign_keys = OFF');
+    if (n) db.exec('ALTER TABLE cash_closing_stock RENAME TO cash_closing_stock_legacy; ALTER TABLE cash_closings RENAME TO cash_closings_legacy;');
+    else db.exec('DROP TABLE IF EXISTS cash_closing_stock; DROP TABLE cash_closings;');
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
 db.exec(`
 CREATE TABLE IF NOT EXISTS dry_items (       -- danh mục đồ khô (sổ đồ khô) theo chi nhánh
   id INTEGER PRIMARY KEY,
@@ -135,9 +146,20 @@ CREATE TABLE IF NOT EXISTS dry_items (       -- danh mục đồ khô (sổ đ�
   position INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1
 );
+-- Ca chốt của thu ngân: 4 ca/ngày mỗi chi nhánh, không liên quan tới khung ảnh
+CREATE TABLE IF NOT EXISTS cash_shifts (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  date TEXT NOT NULL,
+  shift_no INTEGER NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  slot_name TEXT NOT NULL,       -- vd "Chốt ca 18h00-24h00"
+  opens_at TEXT NOT NULL, deadline_at TEXT NOT NULL, closes_at TEXT NOT NULL,
+  UNIQUE (branch_id, date, shift_no)
+);
 CREATE TABLE IF NOT EXISTS cash_closings (
   id INTEGER PRIMARY KEY,
-  session_id INTEGER NOT NULL UNIQUE REFERENCES sessions(id),
+  shift_id INTEGER NOT NULL UNIQUE REFERENCES cash_shifts(id),
   branch_id INTEGER NOT NULL,
   user_id INTEGER,
   opening_cash INTEGER, cash_sales INTEGER, transfer INTEGER, delivery_app INTEGER, other_income INTEGER,
@@ -178,6 +200,9 @@ addColumn('cash_closings', 'confirmed_at', 'TEXT');
 addColumn('cash_closings', 'confirm_note', 'TEXT');
 // Khung cùng nhóm (vd 8 khung pha chế) dùng chung hạng mục + ảnh mẫu
 addColumn('slots', 'item_group', 'TEXT');
+addColumn('slots', 'group_name', 'TEXT');
+addColumn('slots', 'moment', 'TEXT'); // dau | giua | cuoi (thời điểm trong ca)
+addColumn('slots', 'shift_no', 'INTEGER'); // 0..3: ca 00h-06h … 18h-24h
 // Chốt ca: kết quả kiểm tra lỗi, AI giải thích, yêu cầu sửa, đếm mệnh giá
 addColumn('cash_closings', 'issues_json', 'TEXT');
 addColumn('cash_closings', 'ai_status', 'TEXT'); // pending | done | error | skipped

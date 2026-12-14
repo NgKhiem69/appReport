@@ -22,7 +22,7 @@ const OUTLIER_KEYS = ['cash_sales', 'transfer', 'delivery_app', 'closing_cash', 
 /** Trung bình các ô tiền của tối đa 7 ca đã gửi trước ca này (cùng chi nhánh) */
 export function recentAverages(s) {
   const rows = q.all(
-    `SELECT c.* FROM cash_closings c JOIN sessions ss ON ss.id = c.session_id
+    `SELECT c.* FROM cash_closings c JOIN cash_shifts ss ON ss.id = c.shift_id
      WHERE c.branch_id = ? AND c.status != 'draft' AND ss.opens_at < ? ORDER BY ss.opens_at DESC LIMIT 7`,
     s.branch_id, s.opens_at,
   );
