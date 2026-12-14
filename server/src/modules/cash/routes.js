@@ -8,6 +8,7 @@ import { vnDateStr, vnAt } from '../../core/time.js';
 import { closingDto, saveClosing, closingMissing, expectedCash, previewIssues } from './service.js';
 import { mismatchOf } from './checks.js';
 import { submitClosing, requestFix } from './workflow.js';
+import { markHandled } from '../notifications/service.js';
 
 const r = Router();
 r.use(auth);
@@ -207,6 +208,7 @@ r.post('/:code/confirm', (req, res) => {
     "UPDATE cash_closings SET status = 'confirmed', stock_match = ?, confirmed_by = ?, confirmed_at = ?, confirm_note = ? WHERE shift_id = ?",
     req.body.stock_match ? 1 : 0, req.user.id, new Date().toISOString(), note, s.id,
   );
+  markHandled('cash:' + q.get('SELECT id FROM cash_closings WHERE shift_id = ?', s.id).id);
   res.json({ closing: closingDto(s) });
 });
 

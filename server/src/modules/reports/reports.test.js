@@ -31,6 +31,15 @@ test('nộp thiếu ảnh bị chặn, đủ ảnh thì nộp được', async (
   assert.equal(ok.status, 200);
 });
 
+test('khung đang mở: chuông báo cho đúng vai trò', async () => {
+  const { notificationTick } = await import('../notifications/events.js');
+  await notificationTick();
+  const items = (await t.api('/notifications', { token: barista })).body.items;
+  assert.ok(items.some((x) => x.title.startsWith(session.slot_name) && /Đang mở/.test(x.body)));
+  const server = await t.login('0900000003');
+  assert.ok(!(await t.api('/notifications', { token: server })).body.items.some((x) => x.title.startsWith(session.slot_name)));
+});
+
 test('chỉ quản lý được duyệt, Không đạt phải có lý do', async () => {
   const sub = (await t.api('/sessions/' + session.code, { token: manager })).body.submission;
   assert.equal((await t.api('/reviews/' + sub.id, { token: barista, method: 'POST', body: { status: 'approved' } })).status, 403);
@@ -38,6 +47,14 @@ test('chỉ quản lý được duyệt, Không đạt phải có lý do', async
   assert.equal(noNote.status, 400);
   const ok = await t.api('/reviews/' + sub.id, { token: manager, method: 'POST', body: { status: 'approved' } });
   assert.equal(ok.status, 200);
+  // Chuông: quản lý có mục "đã xử lý", người nộp nhận kết quả, phục vụ không thấy gì của pha chế
+  const n = (await t.api('/notifications', { token: manager })).body.items.find((x) => x.category === 've_sinh' && x.title.startsWith(session.slot_name));
+  assert.ok(n, 'quản lý thấy báo cáo vừa nộp');
+  assert.equal(n.handled, true);
+  const mine = (await t.api('/notifications', { token: barista })).body.items;
+  assert.ok(mine.some((x) => x.title === session.slot_name && /^Đạt/.test(x.body)));
+  const server = await t.login('0900000003');
+  assert.ok(!(await t.api('/notifications', { token: server })).body.items.some((x) => x.title.startsWith(session.slot_name)));
 });
 
 test('ca 18h-24h: đầu ca nhận 18h00–18h15, cuối ca 23h45–24h00, ngoài giờ AI đánh dấu', async () => {

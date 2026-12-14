@@ -94,6 +94,8 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 - Pha chế và phục vụ làm 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mỗi ca có khung **đầu ca** và **cuối ca**: mở trước 15 phút, hạn đúng giờ đầu/cuối ca, nhận trễ thêm 30 phút (vd đầu ca 06h: 05:45 → hạn 06:00 → nhận đến 06:30). Trang "Khung & ảnh mẫu" có nút tạo nhanh 8 khung theo ca cho chi nhánh mới.
 - Thu ngân cũng có 8 khung ảnh đầu/cuối ca như trên.
 - **Chốt ca thu ngân** là mục riêng **Thu ngân** ở menu chung (không nằm trong báo cáo ảnh). Mỗi ca có 1 lần chốt, mở cùng giờ khung "Thu ngân cuối ca":
+- **Sổ tồn bar** (pha chế) và **Sổ tồn quầy** (thu ngân): mỗi ngày 1 phiếu, nhập 23h00 – hạn 00h30 (trễ đến 01h00). Tồn đầu tự lấy tồn cuối hôm trước. Hệ thống bắt sai: tồn đầu ≠ tồn cuối hôm trước, tồn cuối ≠ đầu + nhập − xuất, bỏ trống, xuất bất thường. Có sai vẫn gửi được; quản lý nhận thông báo, AI tóm tắt nguyên nhân. Quản lý sửa danh mục món ở tab "Danh mục món".
+- **Chuông thông báo** (góc trên phải): nhân viên chỉ thấy việc của vai trò mình (khung đang mở, mời nhập sổ, kết quả báo cáo của mình, yêu cầu sửa); quản lý thấy báo cáo vừa nộp, sai sót sổ tồn, chốt ca lệch, khung bị quên.
   - Tiền: đầu ca, tiền mặt bán, chuyển khoản, app giao hàng, thu khác, chi, giảm giá, nộp/rút, két cuối ca (đếm thực tế).
   - Tiền đầu ca và tồn đầu đồ khô tự lấy từ lần chốt ca trước; nhân viên không sửa được, quản lý sửa được.
   - Két dự kiến = đầu ca + tiền mặt bán + thu khác − chi − nộp/rút. Lệch với tiền đếm thực tế thì báo đỏ.

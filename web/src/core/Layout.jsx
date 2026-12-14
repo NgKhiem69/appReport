@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, isManager } from './App.jsx';
 import { ROLE_LABEL, api } from './api.js';
 import { Icon } from './Icon.jsx';
+import Bell from './Bell.jsx';
 
 const TITLES = {
   '/': 'Việc hôm nay',
@@ -91,6 +92,7 @@ export default function Layout() {
             <Icon name="list" />
           </button>
           <h1>{TITLES[loc.pathname] || ''}</h1>
+          <Bell manager={isManager(user)} />
         </header>
         <div className="content">
           <Outlet />

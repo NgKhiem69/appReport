@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { auth, requireManager, isAdmin, canAccessBranch } from '../../core/auth.js';
 import { sessionLink } from './sessions.js';
+import { reviewNotice } from '../notifications/events.js';
 import { notifyResult } from '../zalo/notify.js';
 
 const r = Router();
@@ -60,6 +61,7 @@ r.post('/:id', (req, res) => {
       status, req.user.id, new Date().toISOString(), note, sub.id,
     );
   });
+  reviewNotice(sub.id);
   res.json({ ok: true });
   notifyResult(sub.id).catch((e) => console.error('[zalo] báo kết quả lỗi:', e?.message || e));
 });

@@ -8,6 +8,7 @@ import { PHOTO_RETENTION_DAYS } from './config.js';
 import { resumePendingAi } from '../modules/reports/checks.js';
 import { zaloTick } from '../modules/zalo/notify.js';
 import { loginSaved } from '../modules/zalo/client.js';
+import { notificationTick } from '../modules/notifications/events.js';
 
 /** Xóa file ảnh nhân viên nộp quá hạn lưu; giữ lại điểm, nhận xét, kết quả duyệt */
 export function cleanupOldPhotos() {
@@ -35,6 +36,7 @@ export function startScheduler() {
     () => {
       ensureSessionsForDate(vnDateStr());
       zaloTick();
+      notificationTick().catch((e) => console.error('[thông báo] lỗi', e?.message || e));
     },
     { timezone: TZ },
   );

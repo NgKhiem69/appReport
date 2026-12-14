@@ -9,7 +9,8 @@
     "seed": "node src/seed.js",
     "seed:reset": "node src/seed.js --reset",
     "test": "node --test",
-    "test:watch": "node --test --watch"
+    "test:watch": "node --test --watch",
+    "add-users": "node src/add-users.js"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

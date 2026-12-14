@@ -46,6 +46,7 @@ function BranchCard({ b, groups, connected, reload }) {
             zalo_notify_remind: v.zalo_notify_remind,
             zalo_notify_result: v.zalo_notify_result,
             zalo_notify_cash: v.zalo_notify_cash,
+            zalo_notify_stock: v.zalo_notify_stock,
           },
         }),
       'Đã lưu.',
@@ -88,6 +89,9 @@ function BranchCard({ b, groups, connected, reload }) {
       </label>
       <label className="check">
         <input type="checkbox" checked={v.zalo_notify_cash} onChange={() => toggle('zalo_notify_cash')} /> Báo quản lý khi chốt ca thu ngân bị lệch tiền / đồ khô, và khi yêu cầu thu ngân sửa
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={v.zalo_notify_stock} onChange={() => toggle('zalo_notify_stock')} /> Sổ tồn bar / quầy: gửi link mời nhập lúc 23h00 và báo khi sổ có sai sót
       </label>
       <Msg text={msg} />
       <div className="seg">

@@ -5,6 +5,7 @@ import { closingDto } from './service.js';
 import { MISMATCH_LABEL, recentAverages, vnd } from './checks.js';
 import { runClosingAi } from './ai.js';
 import { notifyCash } from '../zalo/notify.js';
+import { cashNotice, cashFixNotice } from '../notifications/events.js';
 
 const hhmm = (iso) =>
   new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
@@ -22,6 +23,7 @@ export function submitClosing(s, user) {
      WHERE id = ? AND status != 'confirmed'`,
     new Date().toISOString(), user.id, JSON.stringify(c.issues), resubmit ? 1 : 0, before.id,
   );
+  cashNotice(before, s, user, (resubmit && c.mismatch !== 'khop' ? 'Đã sửa · còn ' : '') + MISMATCH_LABEL[c.mismatch], c.mismatch === 'khop');
   if (c.issues.length) {
     runClosingAi(before.id, c, c.issues, recentAverages(s)).catch(() => {});
   }
@@ -47,7 +49,9 @@ export function requestFix(s, manager, note, hours) {
        confirm_note = ?, fix_deadline = ?, fix_requested_by = ? WHERE shift_id = ?`,
     note, deadline, manager.id, s.id,
   );
-  const cashier = q.get('SELECT u.name FROM cash_closings c JOIN users u ON u.id = c.user_id WHERE c.shift_id = ?', s.id)?.name;
+  const row = q.get('SELECT c.id, c.user_id, u.name FROM cash_closings c LEFT JOIN users u ON u.id = c.user_id WHERE c.shift_id = ?', s.id);
+  const cashier = row?.name;
+  cashFixNotice(row.id, s, row.user_id, manager, note, deadline);
   const text = [
     `✏️ ${shiftName(s)}: ${manager.name} yêu cầu ${cashier || 'thu ngân'} sửa chốt ca`,
     `Lý do: ${note}`,

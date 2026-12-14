@@ -10,7 +10,7 @@ import ReviewQueue from '../modules/reports/ReviewQueue.jsx';
 import ManageSlots from '../modules/manage/ManageSlots.jsx';
 import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
-import Placeholder from './Placeholder.jsx';
+import StockBook from '../modules/stock/StockBook.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
 import Cashier from '../modules/cash/Cashier.jsx';
 
@@ -66,8 +66,8 @@ export default function App() {
           <Route path="bao-cao" element={<Session />} />
           <Route path="danh-sach" element={<Reports />} />
           <Route path="tai-khoan" element={<Account />} />
-          <Route path="so-ton-bar" element={<Placeholder title="Sổ tồn bar" />} />
-          <Route path="so-ton-quay" element={<Placeholder title="Sổ tồn quầy" />} />
+          <Route path="so-ton-bar" element={<StockBook key="bar" book="bar" />} />
+          <Route path="so-ton-quay" element={<StockBook key="quay" book="quay" />} />
           <Route path="duyet" element={<RequireAuth manager><ReviewQueue /></RequireAuth>} />
           <Route path="khung-bao-cao" element={<RequireAuth manager><ManageSlots /></RequireAuth>} />
           <Route path="nhan-vien" element={<RequireAuth manager><ManageStaff /></RequireAuth>} />

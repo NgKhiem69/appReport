@@ -214,6 +214,67 @@ addColumn('cash_closings', 'cash_counts', 'TEXT'); // JSON {mệnh giá: số t�
 // Báo chốt ca lệch vào nhóm Zalo: lấy theo cài đặt "báo kết quả" hiện có
 if (addColumn('branches', 'zalo_notify_cash', 'INTEGER NOT NULL DEFAULT 1')) db.exec('UPDATE branches SET zalo_notify_cash = zalo_notify_result');
 
+// ---- Sổ tồn bar / sổ tồn quầy: mỗi chi nhánh mỗi ngày 1 phiếu cho mỗi sổ ----
+db.exec(`
+CREATE TABLE IF NOT EXISTS stock_items (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  book TEXT NOT NULL,              -- bar | quay
+  grp TEXT,                        -- nhóm, vd Đường, Sữa hạt, Ly - nắp
+  name TEXT NOT NULL,
+  brand TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS stock_sheets (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  book TEXT NOT NULL,
+  date TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  opens_at TEXT NOT NULL, deadline_at TEXT NOT NULL, closes_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft', -- draft | submitted | confirmed
+  user_id INTEGER, submitted_at TEXT, note TEXT,
+  issues_json TEXT, ai_status TEXT, ai_note TEXT,
+  confirmed_by INTEGER, confirmed_at TEXT, confirm_note TEXT,
+  fix_deadline TEXT, edit_count INTEGER NOT NULL DEFAULT 0,
+  zalo_open_at TEXT, missed_at TEXT, updated_at TEXT,
+  UNIQUE (branch_id, book, date)
+);
+CREATE TABLE IF NOT EXISTS stock_lines (
+  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
+  item_id INTEGER NOT NULL,
+  grp TEXT, item_name TEXT NOT NULL, brand TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  opening REAL, imported REAL, exported REAL, closing REAL, note TEXT,
+  PRIMARY KEY (sheet_id, item_id)
+);
+
+-- Chuông thông báo. audience: 'manager' | 'role:barista' | 'user:12'
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL,
+  audience TEXT NOT NULL,
+  branch_id INTEGER,
+  category TEXT NOT NULL,          -- ve_sinh | thu_ngan | so_ton
+  title TEXT NOT NULL,
+  body TEXT,
+  link TEXT,
+  needs_action INTEGER NOT NULL DEFAULT 0,
+  handled INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (ref, audience)
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_time ON notifications(created_at);
+CREATE TABLE IF NOT EXISTS notification_seen (
+  notification_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  seen_at TEXT NOT NULL,
+  PRIMARY KEY (notification_id, user_id)
+);
+`);
+addColumn('branches', 'zalo_notify_stock', 'INTEGER NOT NULL DEFAULT 0'); // báo sổ tồn vào nhóm Zalo
+
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),
   all: (sql, ...p) => db.prepare(sql).all(...p),

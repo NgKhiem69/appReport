@@ -11,6 +11,8 @@ import reviewRoutes from '../modules/reports/reviews.routes.js';
 import manageRoutes from '../modules/manage/routes.js';
 import zaloRoutes from '../modules/zalo/routes.js';
 import cashRoutes from '../modules/cash/routes.js';
+import stockRoutes from '../modules/stock/routes.js';
+import notificationRoutes from '../modules/notifications/routes.js';
 
 export function createApp() {
   const app = express();
@@ -22,6 +24,8 @@ export function createApp() {
   app.use('/api/reviews', reviewRoutes);
   app.use('/api/zalo', zaloRoutes);
   app.use('/api/cash', cashRoutes);
+  app.use('/api/stock', stockRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/api', manageRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không có API này' }));
 

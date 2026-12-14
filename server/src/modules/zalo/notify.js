@@ -76,6 +76,13 @@ export async function notifyCash(branchId, kind, text) {
   return send(kind, b, text, null, null);
 }
 
+/** Báo sổ tồn (mời nhập / có sai sót) vào nhóm Zalo nếu chi nhánh bật */
+export async function notifyStock(branchId, kind, text) {
+  const b = branchOf(branchId);
+  if (!b?.zalo_group_id || !b.zalo_notify_stock || !isConnected()) return false;
+  return send(kind, b, text, null, null);
+}
+
 // ---- Chạy mỗi phút: tin mở khung, nhắc trễ, báo bỏ lỡ ----
 let busy = false;
 

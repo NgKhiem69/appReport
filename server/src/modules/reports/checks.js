@@ -2,6 +2,7 @@ import { q } from '../../core/db.js';
 import { aiEnabled, comparePhotos } from './ai.js';
 import { absPath } from '../../core/images.js';
 import { parseVnDate, parseHHmm, vnAt, vnDateStr } from '../../core/time.js';
+import { submissionNotice } from '../notifications/events.js';
 import { AI_PASS_SCORE } from '../../core/config.js';
 
 // Cờ làm ảnh không đạt dù giống ảnh mẫu
@@ -97,6 +98,7 @@ async function analyze(id) {
     `UPDATE submission_photos SET ai_status = 'done', ai_score = ?, ai_verdict = ?, ai_reason = ?, stamp_json = ?, flags = ? WHERE id = ?`,
     ai.score, verdict, ai.reason, JSON.stringify(ai.stamp || {}), JSON.stringify(flags), id,
   );
+  submissionNotice(p.submission_id, { resurface: false });
 }
 
 export function resumePendingAi() {

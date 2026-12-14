@@ -5,6 +5,7 @@ import { ensureSessionsForDate, sessionState, sessionLink } from './sessions.js'
 import { vnDateStr, vnAt } from '../../core/time.js';
 import { upload, saveJpeg, sha256, fileUrl, removeFile } from '../../core/images.js';
 import { aiEnabled } from './ai.js';
+import { submissionNotice } from '../notifications/events.js';
 import { enqueueAi, computeFlags } from './checks.js';
 
 const r = Router();
@@ -200,6 +201,7 @@ r.post('/:code/submit', (req, res) => {
        reviewer_id = NULL, reviewed_at = NULL WHERE id = ?`,
     req.user.id, now.toISOString(), now <= new Date(s.deadline_at) ? 'dung_han' : 'tre', sub.id,
   );
+  submissionNotice(sub.id);
   res.json({ ok: true });
 });
 
