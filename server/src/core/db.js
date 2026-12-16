@@ -280,7 +280,17 @@ addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // ngư
 addColumn('users', 'zalo_uid', 'TEXT');            // tài khoản Zalo đã liên kết (nhắn bot trên Zalo)
 addColumn('users', 'zalo_link_code', 'TEXT');      // mã 6 số để liên kết, hết hạn sau 15 phút
 addColumn('users', 'zalo_link_until', 'TEXT');
-addColumn('users', 'email', 'TEXT');               // Gmail liên hệ
+addColumn('users', 'email', 'TEXT');
+// Checklist của khung (dùng chung theo nhóm khung) + kết quả tích khi nộp
+db.exec(`CREATE TABLE IF NOT EXISTS slot_checklist (
+  id INTEGER PRIMARY KEY,
+  list_key TEXT NOT NULL,   -- item_group của nhóm khung, hoặc 'slot:<id>'
+  position INTEGER NOT NULL DEFAULT 0,
+  text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_slot_checklist ON slot_checklist(list_key, position);`);
+addColumn('submissions', 'checks_json', 'TEXT'); // [{ id, text, done }]
+addColumn('submissions', 'incident', 'TEXT');    // sự cố nhân viên ghi khi nộp               // Gmail liên hệ
 addColumn('users', 'avatar', 'TEXT');              // ảnh đại diện (đường dẫn trong uploads/avatars)
 db.exec(`
 -- Kiến thức quản lý soạn cho AI (quy định quán, cách làm…). branch_id NULL = mọi chi nhánh

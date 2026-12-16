@@ -7,6 +7,7 @@ import { useAuth, isManager } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ItemCard from './session/ItemCard.jsx';
 import ZaloPanel from './session/ZaloPanel.jsx';
+import ChecklistCard from './session/ChecklistCard.jsx';
 
 export default function Session() {
   const { user } = useAuth();
@@ -19,12 +20,14 @@ export default function Session() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState('');
+  const [ck, setCk] = useState({ checklist: [], incident: '' });
 
   const load = useCallback(() => {
     if (!code) return;
     return api('/sessions/' + code)
       .then((d) => {
         setData(d);
+        setCk({ checklist: d.checklist || [], incident: d.incident || '' });
         setErr('');
       })
       .catch((e) => setErr(e.message));
@@ -64,7 +67,10 @@ export default function Session() {
     setBusy(true);
     setMsg('');
     try {
-      await api(`/sessions/${code}/submit`, { method: 'POST' });
+      await api(`/sessions/${code}/submit`, {
+        method: 'POST',
+        body: { done: ck.checklist.filter((c) => c.done).map((c) => c.id), incident: ck.incident },
+      });
       setMsg('Đã gửi báo cáo, chờ quản lý duyệt.');
       await load();
     } catch (e) {
@@ -130,7 +136,7 @@ export default function Session() {
         )}
       </div>
 
-      {!items.length && <div className="card muted">Khung này chưa có hạng mục nào. Quản lý cần thêm trong “Khung & ảnh mẫu”.</div>}
+      {!items.length && !ck.checklist.length && <div className="card muted">Khung này chưa có hạng mục nào. Quản lý cần thêm trong “Khung & ảnh mẫu”.</div>}
 
       {items.map((it, i) => (
         <ItemCard
@@ -146,12 +152,16 @@ export default function Session() {
         />
       ))}
 
+      <ChecklistCard code={code} value={ck} onChange={setCk} canEdit={can_edit} />
+
       <Msg text={msg} />
 
-      {can_edit && items.length > 0 && (
+      {can_edit && (items.length > 0 || ck.checklist.length > 0) && (
         <div className="card sticky-actions">
           <span className="muted">
-            Đã có {uploaded}/{items.length} ảnh
+            {[items.length ? `Đã có ${uploaded}/${items.length} ảnh` : '', ck.checklist.length ? `tích ${ck.checklist.filter((c) => c.done).length}/${ck.checklist.length} mục` : '']
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           <button className="btn primary" disabled={busy || uploaded < items.length} onClick={submit}>
             {busy ? 'Đang gửi…' : 'Gửi báo cáo'}

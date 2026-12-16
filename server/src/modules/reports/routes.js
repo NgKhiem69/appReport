@@ -7,6 +7,7 @@ import { upload, saveJpeg, sha256, fileUrl, removeFile } from '../../core/images
 import { aiEnabled } from './ai.js';
 import { submissionNotice } from '../notifications/events.js';
 import { enqueueAi, computeFlags } from './checks.js';
+import { checklistResult, getChecklist } from '../manage/checklists.js';
 
 const r = Router();
 r.use(auth);
@@ -115,8 +116,11 @@ r.get('/:code', (req, res) => {
   const byItem = Object.fromEntries(photos.map((p) => [p.item_id, p]));
   const name = (id) => (id ? q.get('SELECT name FROM users WHERE id = ?', id)?.name : null);
 
+  const slot = q.get('SELECT * FROM slots WHERE id = ?', s.slot_id);
   res.json({
     session: { ...s, state: sessionState(s), link: sessionLink(s.code) },
+    checklist: checklistResult(slot, sub),
+    incident: sub?.incident || '',
     items: items.map((it) => ({
       id: it.id,
       title: it.title,
@@ -182,19 +186,54 @@ r.post('/:code/items/:itemId/photo', upload.single('photo'), async (req, res) =>
   res.json({ photo: photoDto(q.get('SELECT * FROM submission_photos WHERE id = ?', photoId)) });
 });
 
-// Nộp báo cáo
+/** Tạo bản nháp nếu chưa có */
+function draftSubmission(s, user) {
+  const sub = getSubmission(s.id);
+  if (sub) return sub;
+  q.run("INSERT INTO submissions (session_id, user_id, status) VALUES (?, ?, 'draft')", s.id, user.id);
+  return getSubmission(s.id);
+}
+
+/** Lưu dấu tích checklist + sự cố (gọi mỗi lần nhân viên tích, để tải lại trang không mất) */
+function saveChecks(s, sub, body) {
+  const slot = q.get('SELECT * FROM slots WHERE id = ?', s.slot_id);
+  const done = new Set((Array.isArray(body?.done) ? body.done : []).map(Number));
+  const list = checklistResult(slot, { ...sub, status: 'draft' }).map((c) => ({ ...c, done: done.has(c.id) }));
+  const incident = body?.incident === undefined ? sub.incident : String(body.incident || '').trim().slice(0, 500) || null;
+  q.run('UPDATE submissions SET checks_json = ?, incident = ? WHERE id = ?', list.length ? JSON.stringify(list) : null, incident, sub.id);
+}
+
+r.put('/:code/checklist', (req, res) => {
+  const s = loadSession(req, res);
+  if (!s) return;
+  if (!canEdit(req.user, s, getSubmission(s.id))) return res.status(400).json({ error: 'Phiên này không nhận báo cáo nữa' });
+  const sub = draftSubmission(s, req.user);
+  saveChecks(s, sub, req.body);
+  const slot = q.get('SELECT * FROM slots WHERE id = ?', s.slot_id);
+  const now = getSubmission(s.id);
+  res.json({ checklist: checklistResult(slot, now), incident: now.incident || '' });
+});
+
+// Nộp báo cáo (kèm dấu tích checklist + sự cố nếu gửi lên)
 r.post('/:code/submit', (req, res) => {
   const s = loadSession(req, res);
   if (!s) return;
-  const sub = getSubmission(s.id);
-  if (!sub) return res.status(400).json({ error: 'Chưa có ảnh nào' });
+  const hasItems = q.get('SELECT 1 FROM slot_items WHERE slot_id = ?', s.slot_id);
+  let sub = getSubmission(s.id);
+  if (!sub && hasItems) return res.status(400).json({ error: 'Chưa có ảnh nào' });
+  if (!hasItems && !getChecklist(q.get('SELECT * FROM slots WHERE id = ?', s.slot_id)).length) {
+    return res.status(400).json({ error: 'Khung này chưa có hạng mục nào' });
+  }
   if (!canEdit(req.user, s, sub)) return res.status(400).json({ error: 'Phiên này không nhận báo cáo nữa' });
   const missing = q.all(
     `SELECT i.title FROM slot_items i
      WHERE i.slot_id = ? AND NOT EXISTS (SELECT 1 FROM submission_photos p WHERE p.submission_id = ? AND p.item_id = i.id)`,
-    s.slot_id, sub.id,
+    s.slot_id, sub?.id ?? -1,
   );
   if (missing.length) return res.status(400).json({ error: 'Còn thiếu ảnh: ' + missing.map((m) => m.title).join(', ') });
+  if (!sub) sub = draftSubmission(s, req.user);
+  if (req.body?.done !== undefined || req.body?.incident !== undefined) saveChecks(s, sub, req.body);
+  else saveChecks(s, sub, { done: (sub.checks_json ? JSON.parse(sub.checks_json) : []).filter((c) => c.done).map((c) => c.id) });
   const now = new Date();
   q.run(
     `UPDATE submissions SET status = 'pending', user_id = ?, submitted_at = ?, timeliness = ?,

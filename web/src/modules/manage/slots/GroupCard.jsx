@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, ROLE_LABEL } from '../../../core/api.js';
 import GroupForm from './GroupForm.jsx';
 import ItemsList from './ItemsList.jsx';
+import { GroupChecklist } from './Checklist.jsx';
 
 const addMin = (start, add) => {
   const [h, m] = start.split(':').map(Number);
@@ -12,6 +13,7 @@ const addMin = (start, add) => {
 /** 1 nhóm khung: 4 ca × (đầu / giữa / cuối ca) + hạng mục/ảnh mẫu dùng chung */
 export default function GroupCard({ group: g, reload }) {
   const [editing, setEditing] = useState(false);
+  const [ck, setCk] = useState(null); // null | 'pick' | { items }
   // Gom khung theo ca, mỗi ca xếp đầu → giữa → cuối ca
   const ORDER = { dau: 0, giua: 1, cuoi: 2 };
   const KIND = { dau: 'Đầu ca', giua: 'Giữa ca', cuoi: 'Cuối ca' };
@@ -72,8 +74,16 @@ export default function GroupCard({ group: g, reload }) {
         ))}
       </div>
 
-      <div className="muted small items-title">Hạng mục chụp + ảnh mẫu (dùng chung cho cả {g.slots.length} khung)</div>
-      <ItemsList slotId={g.item_slot_id} items={g.items} sharedCount={g.slots.length} reload={reload} />
+      <div className="muted small items-title">Hạng mục chụp ảnh + checklist (dùng chung cho cả {g.slots.length} khung)</div>
+      <ItemsList
+        slotId={g.item_slot_id}
+        items={g.items}
+        sharedCount={g.slots.length}
+        reload={reload}
+        hasChecklist={g.checklist.length > 0}
+        onChecklist={() => setCk(g.checklist.length ? { items: g.checklist.map((c) => c.text) } : 'pick')}
+      />
+      <GroupChecklist group={g} reload={reload} editing={ck} setEditing={setCk} />
     </div>
   );
 }

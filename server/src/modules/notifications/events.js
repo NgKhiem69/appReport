@@ -4,6 +4,7 @@ import { vnDateStr, vnAt } from '../../core/time.js';
 import { notify, notifyOnce, markHandled, whenVN, hhmmVN } from './service.js';
 import { ensureCashShifts } from '../cash/shifts.js';
 import { stockTick } from '../stock/workflow.js';
+import { checklistSummary } from '../manage/checklists.js';
 
 const FLAG_VI = {
   ngoai_gio: 'ngoài giờ', sai_ngay: 'sai ngày', khong_dau_thoi_gian: 'không có giờ trên ảnh', khac_vi_tri: 'khác vị trí',
@@ -44,7 +45,7 @@ export function submissionNotice(subId, { resurface = true } = {}) {
   notify({
     ref: 'sub:' + subId, audience: 'manager', branchId: s.branch_id, category: 've_sinh',
     title: `${s.slot_name} · ${s.branch_name}`,
-    body: `${late}${aiSummary(subId)} · ${whenVN(s.submitted_at)} · ${s.user_name || ''}`,
+    body: [late + aiSummary(subId), checklistSummary(s), whenVN(s.submitted_at), s.user_name || ''].filter(Boolean).join(' · '),
     link: '/duyet', needsAction: true, resurface,
   });
 }

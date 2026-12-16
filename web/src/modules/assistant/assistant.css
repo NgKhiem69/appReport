@@ -46,3 +46,5 @@
 .switch-row { display: flex; align-items: center; gap: 10px; justify-content: flex-start; text-align: left; }
 .ai-page label.switch-row { font-size: 14px; color: var(--text); }
 .switch-row input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin: 0; }
+/* Trang có thanh "Gửi" dính ở cuối màn hình: đẩy nút chat lên để không che nút Gửi */
+body:has(.sticky-actions) .chat-fab { bottom: calc(92px + env(safe-area-inset-bottom)); }

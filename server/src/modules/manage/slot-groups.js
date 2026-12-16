@@ -6,6 +6,7 @@ import { ensureSessionsForDate, syncSlotSessions } from '../reports/sessions.js'
 import { vnDateStr } from '../../core/time.js';
 import { createSlotGroup, updateSlotGroup, groupError, MOMENTS } from './shifts.js';
 import { slotWithItems } from './slots.js';
+import { CHECKLIST_TEMPLATES, getChecklist, setChecklist } from './checklists.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
@@ -31,6 +32,7 @@ function groupDto(key) {
     branch_id: slots[0].branch_id,
     item_slot_id: slots[0].id, // dùng để thêm hạng mục (áp dụng cho cả nhóm)
     items: first.items,
+    checklist: getChecklist(slots[0]),
     slots: slots.map((s) => ({
       id: s.id,
       name: s.name,
@@ -66,6 +68,19 @@ r.get('/slot-groups', requireManager, (req, res) => {
     ...(branchId ? [branchId] : []),
   );
   res.json({ groups: keys.map((k) => groupDto(k.item_group)).filter(Boolean) });
+});
+
+// Mẫu checklist có sẵn (nhà vệ sinh, pha chế, phục vụ)
+r.get('/checklist-templates', requireManager, (req, res) =>
+  res.json({ templates: Object.entries(CHECKLIST_TEMPLATES).map(([key, t]) => ({ key, ...t })) }),
+);
+
+// Checklist của nhóm khung: gửi cả danh sách (mảng chữ); mảng rỗng = bỏ checklist
+r.put('/slot-groups/:key/checklist', requireManager, (req, res) => {
+  const s = loadGroup(req, res);
+  if (!s) return;
+  if (!Array.isArray(req.body?.items)) return bad(res, 'Thiếu danh sách');
+  res.json({ checklist: setChecklist(s, req.body.items) });
 });
 
 r.post('/slot-groups', requireManager, (req, res) => {

@@ -4,8 +4,8 @@ import { Icon } from '../../../core/Icon.jsx';
 import ItemEditor from './ItemEditor.jsx';
 
 /** Danh sách hạng mục + ảnh mẫu của 1 khung (nếu khung thuộc nhóm thì sửa 1 lần áp dụng cả nhóm) */
-export default function ItemsList({ slotId, items, sharedCount = 1, reload }) {
-  const [editItem, setEditItem] = useState(null); // id | 'new'
+export default function ItemsList({ slotId, items, sharedCount = 1, reload, onChecklist, hasChecklist }) {
+  const [editItem, setEditItem] = useState(null); // id | 'new' | 'choose'
   const slot = { id: slotId, shared_count: sharedCount };
   return (
     <div className="items">
@@ -49,8 +49,25 @@ export default function ItemsList({ slotId, items, sharedCount = 1, reload }) {
             reload();
           }}
         />
+      ) : editItem === 'choose' ? (
+        <div className="add-choose">
+          <div className="muted small">Thêm loại hạng mục nào?</div>
+          <div className="ck-choices">
+            <button type="button" className="ck-choice" onClick={() => setEditItem('new')}>
+              <Icon name="camera" />
+              <b>Hạng mục ảnh</b>
+              <small>chụp ảnh, so với ảnh mẫu</small>
+            </button>
+            <button type="button" className="ck-choice" onClick={() => { setEditItem(null); onChecklist(); }}>
+              <Icon name="list-check" />
+              <b>{hasChecklist ? 'Sửa checklist' : 'Checklist'}</b>
+              <small>nhà vệ sinh, pha chế, phục vụ</small>
+            </button>
+          </div>
+          <button type="button" className="btn small ghost" onClick={() => setEditItem(null)}>Hủy</button>
+        </div>
       ) : (
-        <button className="btn small ghost" onClick={() => setEditItem('new')}>
+        <button className="btn small ghost" onClick={() => setEditItem(onChecklist ? 'choose' : 'new')}>
           + Thêm hạng mục
         </button>
       )}

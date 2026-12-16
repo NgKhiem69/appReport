@@ -303,3 +303,32 @@ html { -webkit-text-size-adjust: 100%; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .stat b { font-size: 18px; }
 }
+
+/* Checklist */
+.ck-card { display: flex; flex-direction: column; gap: 6px; }
+.ck-head { display: flex; align-items: flex-start; gap: 10px; }
+.ck-count { font-weight: 700; color: var(--orange); font-variant-numeric: tabular-nums; }
+.ck-count.full { color: var(--green); }
+.ck-list { display: flex; flex-direction: column; }
+.ck-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; line-height: 1.35; }
+.ck-row:last-child { border-bottom: 0; }
+.ck-row input[type='checkbox'] { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--green); }
+.ck-row.ro { cursor: default; }
+.ck-row.ro .bi { font-size: 18px; flex: none; }
+.ck-row.ro.on .bi { color: var(--green); }
+.ck-row.ro.miss { color: var(--red); }
+.ck-label { margin-top: 8px; font-weight: 600; }
+.ck-card textarea { margin-top: 2px; }
+.ck-incident { color: var(--orange); background: var(--orange-bg); padding: 8px 12px; border-radius: 10px; margin-top: 6px; }
+.ck-card .link { align-self: flex-start; }
+.ck-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 6px 0 8px; }
+.ck-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #222; color: var(--text); font: inherit; cursor: pointer; }
+.ck-choice:hover { border-color: var(--green); }
+.ck-choice .bi { font-size: 20px; color: var(--green); }
+.ck-choice small { color: var(--muted); font-size: 12px; }
+.ck-picker, .add-choose, .ck-editor { border: 1px dashed #3a3a3a; border-radius: 12px; padding: 10px 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.ck-picker > .btn, .add-choose > .btn { align-self: flex-start; }
+.ck-view { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.ck-view-head { display: flex; align-items: center; gap: 8px; }
+.ck-view-head .bi { color: var(--green); }
+.ck-view ol { margin: 6px 0 0; padding-left: 22px; color: var(--muted); font-size: 14px; display: grid; gap: 2px; }
