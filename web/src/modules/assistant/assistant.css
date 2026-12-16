@@ -31,8 +31,11 @@
 .chat-input textarea { flex: 1; resize: none; max-height: 110px; font: inherit; }
 .chat-input .btn { padding: 0 14px; }
 @media (max-width: 600px) {
-  .chat-fab { right: 14px; bottom: 14px; width: 50px; height: 50px; }
-  .chat-panel { right: 0; bottom: 0; width: 100vw; max-width: none; height: 100dvh; border-radius: 0; z-index: 70; }
+  .chat-fab { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
+  .chat-panel { right: 0; bottom: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; border-radius: 0; z-index: 70; border: 0; }
+  .chat-head { padding-top: calc(10px + env(safe-area-inset-top)); }
+  .chat-input { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .chat-suggest button { padding: 8px 12px; }
 }
 /* Trang Trợ lý AI (quản lý) */
 .ai-page { display: flex; flex-direction: column; gap: 12px; }

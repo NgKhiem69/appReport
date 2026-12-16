@@ -264,3 +264,42 @@ label.check input { width: auto; }
 .info-row a { color: var(--blue); word-break: break-all; }
 .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .profile-actions .btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+
+/* ================= Điện thoại ================= */
+html { -webkit-text-size-adjust: 100%; }
+.topbar h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { flex-wrap: wrap; }
+@media (max-width: 860px) {
+  /* iPhone tự phóng to trang khi chạm vào ô nhập chữ nhỏ hơn 16px → trang bị lệch: giữ ô nhập 16px */
+  input, select, textarea { font-size: 16px; }
+  /* Thanh địa chỉ trình duyệt che mất phần cuối menu (Đăng xuất) khi dùng 100vh */
+  .sidebar { height: 100vh; height: 100dvh; width: 280px; max-width: 85vw; padding-bottom: calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .topbar { height: auto; min-height: 56px; padding-top: env(safe-area-inset-top); }
+  .menu-btn { width: 40px; height: 40px; margin-left: -8px; }
+  /* Chừa chỗ cho nút chat 💬 nổi ở góc dưới để không che nội dung cuối trang */
+  .content { padding: 12px max(12px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .card { padding: 14px; }
+  /* Tab ngang: không xuống dòng, vuốt ngang nếu dài */
+  .content .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-left: -12px; margin-right: -12px; padding: 0 12px; }
+  .content .tabs::-webkit-scrollbar { display: none; }
+  .content .tabs > * { flex: none; white-space: nowrap; }
+  /* Thanh lọc: ô tìm kiếm chiếm cả dòng, các ô chọn chia đều */
+  .toolbar { gap: 8px; }
+  .toolbar > input:not([type='checkbox']):not([type='date']):first-child { flex: 1 1 100%; }
+  .toolbar > select { flex: 1 1 140px; min-width: 0; }
+  .stats { gap: 8px; }
+  .stat { padding: 12px; }
+  .stat b { font-size: 20px; }
+  .icon-btn { width: 38px; height: 38px; }
+  /* Nút chat ẩn khi mở menu */
+  .nav-open .chat-fab { display: none; }
+  /* Hồ sơ nhân viên: trượt lên từ cạnh dưới */
+  .profile-overlay { place-items: end center; padding: 0; }
+  .profile { width: 100%; border-radius: 18px 18px 0 0; max-height: 92dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .staff-grid { grid-template-columns: 1fr; gap: 8px; }
+  .staff-card { margin-bottom: 0; }
+}
+@media (max-width: 380px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat b { font-size: 18px; }
+}

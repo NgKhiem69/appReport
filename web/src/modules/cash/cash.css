@@ -112,9 +112,11 @@
 .shift-chip.on { border-color: var(--green); background: #1c2a23; }
 .closing-head h2 { margin: 0 0 4px; font-size: 22px; }
 .closing-head { margin-bottom: 12px; }
-.notice { padding: 12px 14px; border-radius: 12px; background: #202020; font-weight: 600; margin-bottom: 12px; display: flex; gap: 8px; }
-.notice { align-items: flex-start; flex-wrap: wrap; }
-.notice .badge { margin-left: auto; align-self: center; }
+/* Khung thông báo: hiển thị như đoạn văn (chữ đậm, biểu tượng nằm cùng dòng, không bị vỡ dòng trên điện thoại) */
+.notice { padding: 12px 14px; border-radius: 12px; background: #202020; font-weight: 600; margin-bottom: 12px; display: block; line-height: 1.5; }
+.notice > .bi:first-child { margin-right: 6px; }
+.notice .badge { float: right; margin-left: 8px; }
+.notice::after { content: ''; display: block; clear: both; }
 .notice.good { background: var(--green-bg); color: var(--green); }
 .notice.warn { background: var(--orange-bg); color: var(--orange); }
 .sent-by { color: var(--muted); text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 8px; }
