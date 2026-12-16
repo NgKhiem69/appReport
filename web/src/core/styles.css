@@ -312,7 +312,17 @@ html { -webkit-text-size-adjust: 100%; }
 .ck-list { display: flex; flex-direction: column; }
 .ck-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; line-height: 1.35; }
 .ck-row:last-child { border-bottom: 0; }
-.ck-row input[type='checkbox'] { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--green); }
+.ck-row input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; width: 24px; height: 24px; flex: none; margin: 0; cursor: pointer;
+  border: 2px solid #5a5a5a; border-radius: 7px; background: #141414 center / 16px no-repeat; transition: background .15s, border-color .15s;
+}
+.ck-row input[type='checkbox']:checked {
+  background-color: var(--green); border-color: var(--green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%230b0b0b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ck-row input[type='checkbox']:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.ck-row.on span { color: var(--text); }
+.ck-row:not(.on):not(.ro) span { color: #cfcfcf; }
 .ck-row.ro { cursor: default; }
 .ck-row.ro .bi { font-size: 18px; flex: none; }
 .ck-row.ro.on .bi { color: var(--green); }
@@ -332,3 +342,21 @@ html { -webkit-text-size-adjust: 100%; }
 .ck-view-head { display: flex; align-items: center; gap: 8px; }
 .ck-view-head .bi { color: var(--green); }
 .ck-view ol { margin: 6px 0 0; padding-left: 22px; color: var(--muted); font-size: 14px; display: grid; gap: 2px; }
+
+.ck-editor-head { display: flex; align-items: center; gap: 8px; }
+.ck-editor-head .bi { color: var(--green); }
+.ck-edit-row, .ck-add-row { display: flex; align-items: center; gap: 6px; }
+.ck-edit-row .num { width: 24px; height: 24px; color: var(--muted); font-size: 12px; }
+.ck-edit-row textarea, .ck-add-row input { flex: 1; min-width: 0; }
+.ck-edit-row textarea { resize: none; overflow: hidden; min-height: 0; line-height: 1.35; padding-top: 8px; padding-bottom: 8px; }
+.ck-edit-row { align-items: flex-start; }
+.ck-edit-row .num { margin-top: 9px; }
+.ck-add-row { margin-top: 4px; padding-left: 30px; }
+.ck-editor .icon-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 34px; height: 34px; flex: none; cursor: pointer; display: grid; place-items: center; }
+.ck-editor .icon-btn:disabled { opacity: .3; cursor: default; }
+.ck-editor .icon-btn.danger { color: var(--red); }
+@media (max-width: 860px) {
+  .ck-editor .icon-btn { width: 32px; height: 38px; }
+  .ck-edit-row { gap: 4px; }
+  .ck-add-row { padding-left: 0; }
+}
