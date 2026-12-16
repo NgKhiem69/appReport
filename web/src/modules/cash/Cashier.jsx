@@ -6,6 +6,7 @@ import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import Closings from './Closings.jsx';
 import DryItems from '../manage/slots/DryItems.jsx';
+import { AskEdit, ReviewRequests } from '../stock/EditRequest.jsx';
 import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
 import './cash.css';
 
@@ -151,7 +152,7 @@ function ShiftClosing({ code, manager }) {
         <div className="notice warn">
           <Icon name="pencil-square" />
           <span>
-            {c.fix_requester_name || 'Quản lý'} yêu cầu sửa: "{c.confirm_note}"
+            {c.fix_requester_name || 'Quản lý'} {c.confirm_note.startsWith('đã duyệt') ? c.confirm_note : `yêu cầu sửa: "${c.confirm_note}"`}
             {c.fix_deadline && <> · hạn {hhmm(c.fix_deadline)}</>}. Hãy sửa và gửi lại.
           </span>
         </div>
@@ -183,6 +184,17 @@ function ShiftClosing({ code, manager }) {
         }}
       />
 
+      {data.can_ask_edit && (
+        <AskEdit
+          code={code}
+          request={data.my_request}
+          onDone={load}
+          url={`/cash/${code}/edit-request`}
+          label="Xin sửa chốt ca"
+          placeholder="Lý do: vd đếm nhầm bánh quy, đúng là 12 gói"
+        />
+      )}
+      {manager && <ReviewRequests requests={data.edit_requests} onDone={load} base="/cash/edit-requests/" title="Đơn xin sửa chốt ca" />}
       {manager && <ConfirmBox code={code} closing={c} canConfirm={data.can_confirm} canReopen={data.can_reopen} onChange={() => load()} />}
     </>
   );

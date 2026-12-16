@@ -291,6 +291,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS slot_checklist (
 CREATE INDEX IF NOT EXISTS idx_slot_checklist ON slot_checklist(list_key, position);`);
 addColumn('submissions', 'checks_json', 'TEXT'); // [{ id, text, done }]
 addColumn('submissions', 'incident', 'TEXT');    // sự cố nhân viên ghi khi nộp               // Gmail liên hệ
+addColumn('users', 'birthday', 'TEXT');            // ngày sinh YYYY-MM-DD (nhân viên tự điền)
+addColumn('users', 'address', 'TEXT');             // địa chỉ liên hệ
 addColumn('users', 'avatar', 'TEXT');              // ảnh đại diện (đường dẫn trong uploads/avatars)
 db.exec(`
 -- Kiến thức quản lý soạn cho AI (quy định quán, cách làm…). branch_id NULL = mọi chi nhánh
@@ -319,6 +321,16 @@ CREATE INDEX IF NOT EXISTS idx_ai_chats_user ON ai_chats(user_id, id);
 db.exec(`
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 -- Nhân viên xin sửa sổ đã khóa (đã xác nhận / ngày cũ); quản lý duyệt thì người đó được sửa đến hết hạn
+CREATE TABLE IF NOT EXISTS cash_edit_requests (
+  id INTEGER PRIMARY KEY,
+  closing_id INTEGER NOT NULL REFERENCES cash_closings(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
+  decided_by INTEGER, decided_at TEXT, decide_note TEXT,
+  until TEXT,                               -- được sửa đến lúc này
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS stock_edit_requests (
   id INTEGER PRIMARY KEY,
   sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),

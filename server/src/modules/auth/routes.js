@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { q } from '../../core/db.js';
-import { auth, signToken, userDto } from '../../core/auth.js';
+import { auth, signToken, userDto, cleanProfile } from '../../core/auth.js';
 
 const r = Router();
 
@@ -32,6 +32,15 @@ r.post('/login', (req, res) => {
 });
 
 r.get('/me', auth, (req, res) => res.json({ user: req.user }));
+
+// Nhân viên tự sửa thông tin cá nhân cơ bản. Số điện thoại (tên đăng nhập), vai trò, chi nhánh do quản lý sửa.
+r.put('/me', auth, (req, res) => {
+  const u = q.get('SELECT * FROM users WHERE id = ?', req.user.id);
+  const p = cleanProfile(req.body || {}, u);
+  if (p.error) return res.status(400).json({ error: p.error });
+  q.run('UPDATE users SET name = ?, email = ?, birthday = ?, address = ? WHERE id = ?', p.name, p.email, p.birthday, p.address, u.id);
+  res.json({ user: userDto(q.get('SELECT * FROM users WHERE id = ?', u.id)) });
+});
 
 r.post('/pin', auth, (req, res) => {
   const current = String(req.body?.current || '');

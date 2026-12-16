@@ -124,3 +124,47 @@ test('yêu cầu sửa: bắt buộc lý do, thu ngân sửa được tới hạ
   assert.deepEqual(again.body.closing.cash_counts, { 1000: 1, 200000: 1, 500000: 14 }); // bỏ mệnh giá không hợp lệ
   assert.equal((await t.api('/cash/pending-count', { token: manager })).body.count, 0);
 });
+
+test('sổ đồ khô: báo chưa đếm, thừa, lệch tồn đầu – giống sổ tồn quầy', async () => {
+  const its = await items();
+  const r = await t.api(`/cash/${c2}/check`, {
+    token: manager, method: 'POST',
+    body: { money: MONEY, items: its.map((x, i) => (i === 0 ? { ...x, opening: 5 } : i === 2 ? { ...x, actual: null } : x)) },
+  });
+  const byCode = Object.groupBy(r.body.issues.filter((i) => i.kind === 'do_kho'), (i) => i.code);
+  assert.match(byCode.dau_lech[0].text, /tồn đầu 5 nhưng ca trước đếm còn 18/);
+  assert.ok(byCode.dau_lech[0].item_id);
+  assert.match(byCode.thieu[0].text, /1 món chưa đếm/);
+  assert.equal(byCode.thieu[0].level, 'warn');
+});
+
+test('thu ngân xin sửa phiếu đã khóa → quản lý duyệt → sửa, gửi lại, quản lý được báo chi tiết đồ khô', async () => {
+  // c1 đã xác nhận: thu ngân không sửa được, chỉ xin sửa
+  let d = (await t.api('/cash/' + c1, { token: cashier })).body;
+  assert.equal(d.can_edit, false);
+  assert.equal(d.can_ask_edit, true);
+  assert.equal((await t.api(`/cash/${c1}/edit-request`, { token: cashier, method: 'POST', body: { reason: ' ' } })).status, 400);
+  const ask = await t.api(`/cash/${c1}/edit-request`, { token: cashier, method: 'POST', body: { reason: 'Đếm nhầm bánh quy' } });
+  assert.equal(ask.status, 200, ask.body.error);
+  assert.equal((await t.api(`/cash/${c1}/edit-request`, { token: cashier, method: 'POST', body: { reason: 'lần 2' } })).status, 400);
+  assert.equal((await t.api('/cash/' + c1, { token: cashier })).body.my_request.status, 'pending');
+  const bell = (await t.api('/notifications', { token: manager })).body.items.find((n) => n.title.startsWith('Xin sửa'));
+  assert.match(bell.body, /Đếm nhầm bánh quy/);
+
+  const m = (await t.api('/cash/' + c1, { token: manager })).body;
+  assert.equal(m.edit_requests.length, 1);
+  assert.equal((await t.api('/cash/edit-requests/' + m.edit_requests[0].id, { token: cashier, method: 'POST', body: { action: 'approve' } })).status, 403);
+  const ok = await t.api('/cash/edit-requests/' + m.edit_requests[0].id, { token: manager, method: 'POST', body: { action: 'approve', hours: 2 } });
+  assert.equal(ok.status, 200, ok.body.error);
+  d = (await t.api('/cash/' + c1, { token: cashier })).body;
+  assert.equal(d.can_edit, true);
+  assert.equal(d.closing.status, 'draft');
+  assert.ok((await t.api('/notifications', { token: cashier })).body.items.some((n) => n.title.startsWith('Được sửa')));
+
+  const its = (await items()).map((x, i) => (i === 1 ? { ...x, actual: 99 } : x));
+  const again = await t.api(`/cash/${c1}/submit`, { token: cashier, method: 'POST', body: { money: MONEY, items: its, note: 'Nhập thêm chưa ghi' } });
+  assert.equal(again.status, 200, again.body.error);
+  assert.equal(again.body.closing.mismatch, 'lech_do_kho');
+  const n = (await t.api('/notifications', { token: manager })).body.items.find((x) => x.link === '/thu-ngan?s=' + c1 && !x.title.startsWith('Xin sửa'));
+  assert.match(n.body, /Đồ khô: 1 sai – .*thừa 78/);
+});

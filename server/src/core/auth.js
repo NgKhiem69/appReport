@@ -17,8 +17,36 @@ export function userDto(u) {
     branch_name: branch?.name || null,
     active: !!u.active,
     email: u.email || null,
+    birthday: u.birthday || null,
+    address: u.address || null,
     avatar: fileUrl(u.avatar),
   };
+}
+
+/** Gmail / email liên hệ: trống → null; sai định dạng → lỗi */
+export function cleanEmail(v) {
+  const e = String(v ?? '').trim().toLowerCase();
+  if (!e) return { email: null };
+  if (e.length > 120 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) return { error: 'Gmail không hợp lệ' };
+  return { email: e };
+}
+
+/** Thông tin cá nhân cơ bản (họ tên, gmail, ngày sinh, địa chỉ) – trường nào không gửi thì giữ nguyên */
+export function cleanProfile(b, u) {
+  const name = String(b.name ?? u.name).trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 60) return { error: 'Họ tên 1–60 ký tự' };
+  const em = b.email === undefined ? { email: u.email } : cleanEmail(b.email);
+  if (em.error) return em;
+  let birthday = b.birthday === undefined ? u.birthday : String(b.birthday || '').trim() || null;
+  if (birthday) {
+    const d = new Date(birthday + 'T00:00:00Z');
+    const y = d.getUTCFullYear();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday) || isNaN(d) || d.toISOString().slice(0, 10) !== birthday || y < 1940 || y > new Date().getFullYear() - 14) {
+      return { error: 'Ngày sinh không hợp lệ' };
+    }
+  }
+  const address = b.address === undefined ? u.address : String(b.address || '').trim().slice(0, 200) || null;
+  return { name, email: em.email, birthday, address };
 }
 
 export function signToken(u) {

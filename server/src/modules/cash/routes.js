@@ -9,6 +9,7 @@ import { closingDto, saveClosing, closingMissing, expectedCash, previewIssues } 
 import { mismatchOf } from './checks.js';
 import { submitClosing, requestFix } from './workflow.js';
 import { markHandled } from '../notifications/service.js';
+import { createRequest, decideRequest, myRequest, pendingRequests } from './requests.js';
 
 const r = Router();
 r.use(auth);
@@ -138,10 +139,17 @@ r.get('/:code', (req, res) => {
   const s = load(req, res);
   if (!s) return;
   const closing = closingDto(s);
+  const editable = canEdit(req.user, s);
+  const row = q.get('SELECT id FROM cash_closings WHERE shift_id = ?', s.id);
+  const manager = isManager(req.user);
   res.json({
     session: { ...s, state: sessionState(s) },
     closing,
-    can_edit: canEdit(req.user, s),
+    can_edit: editable,
+    // Thu ngân: hết quyền sửa (đã gửi / đã xác nhận / hết giờ) → xin quản lý cho sửa
+    can_ask_edit: !manager && !editable && sessionState(s) !== 'chua_mo',
+    my_request: manager ? null : myRequest(row?.id, req.user.id),
+    edit_requests: manager ? pendingRequests(row?.id) : [],
     can_confirm: isManager(req.user) && closing.status === 'submitted',
     can_reopen: isManager(req.user) && closing.status !== 'draft',
   });
@@ -186,6 +194,35 @@ r.post('/:code/submit', (req, res) => {
     return res.status(400).json({ error: 'Phiếu còn lệch – ghi lý do vào ô ghi chú trước khi gửi (hoặc sửa lại số)' });
   }
   res.json({ closing: submitClosing({ ...s }, req.user) });
+});
+
+// Thu ngân xin sửa phiếu đã khóa
+r.post('/:code/edit-request', (req, res) => {
+  const s = load(req, res);
+  if (!s) return;
+  if (isManager(req.user)) return res.status(400).json({ error: 'Quản lý sửa trực tiếp được' });
+  if (canEdit(req.user, s)) return res.status(400).json({ error: 'Phiếu này đang sửa được, không cần xin' });
+  if (sessionState(s) === 'chua_mo') return res.status(400).json({ error: 'Ca chưa mở' });
+  const reason = String(req.body?.reason || '').trim().slice(0, 300);
+  if (!reason) return res.status(400).json({ error: 'Ghi lý do cần sửa' });
+  try {
+    res.json({ id: createRequest(s, req.user, reason) });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Quản lý duyệt / từ chối đơn xin sửa
+r.post('/edit-requests/:id', (req, res) => {
+  if (!isManager(req.user)) return res.status(403).json({ error: 'Chỉ quản lý' });
+  const er = q.get('SELECT * FROM cash_edit_requests WHERE id = ?', Number(req.params.id));
+  const c = er && q.get('SELECT * FROM cash_closings WHERE id = ?', er.closing_id);
+  if (!er || !canAccessBranch(req.user, c.branch_id)) return res.status(404).json({ error: 'Không có đơn này' });
+  if (er.status !== 'pending') return res.status(400).json({ error: 'Đơn đã được xử lý' });
+  const action = req.body?.action;
+  if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'Chọn Duyệt hoặc Từ chối' });
+  decideRequest(er, req.user, action === 'approve', String(req.body?.note || '').trim().slice(0, 300) || null, req.body?.hours);
+  res.json({ ok: true });
 });
 
 // Quản lý / kế toán: xác nhận (kèm đồ khô khớp hay không) hoặc trả lại cho thu ngân sửa

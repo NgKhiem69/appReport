@@ -108,10 +108,10 @@ export default function ClosingForm({ code, closing, canEdit, isManager, onChang
           </span>
           <div>
             <b>Sổ đồ khô</b>
-            <small>Đếm từng món còn lại cuối ca – hệ thống tự tính số đã bán</small>
+            <small>Tồn đầu + Nhập − Bán = Tồn cuối · sai / thiếu sẽ báo quản lý</small>
           </div>
         </header>
-        <StockCards items={items} setItem={setItem} editable={canEdit} lockedOpening={lockedOpening} />
+        <StockCards items={items} setItem={setItem} editable={canEdit} lockedOpening={lockedOpening} issues={issues} />
         {closing.stock_match === 1 && (
           <div className="match good">
             <Icon name="check-circle-fill" /> Đồ khô KHỚP

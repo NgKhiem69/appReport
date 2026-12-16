@@ -57,11 +57,11 @@ export function closingDto(s) {
   // Ca đã gửi: giữ đúng danh sách lúc gửi; chưa gửi: theo danh mục hiện tại
   let items;
   if (Object.keys(savedStock).length && saved.status !== 'draft') {
-    items = Object.values(savedStock).sort((a, b) => a.position - b.position).map((r) => ({ id: r.item_id, name: r.item_name, opening: r.opening, imported: r.imported, actual: r.actual }));
+    items = Object.values(savedStock).sort((a, b) => a.position - b.position).map((r) => ({ id: r.item_id, name: r.item_name, opening: r.opening, imported: r.imported, actual: r.actual, prev_actual: prevStock[r.item_id] ?? null }));
   } else {
     items = q.all('SELECT * FROM dry_items WHERE branch_id = ? AND active = 1 ORDER BY position, id', s.branch_id).map((it) => {
       const sv = savedStock[it.id];
-      return { id: it.id, name: it.name, opening: sv?.opening ?? prevStock[it.id] ?? null, imported: sv?.imported ?? null, actual: sv?.actual ?? null };
+      return { id: it.id, name: it.name, opening: sv?.opening ?? prevStock[it.id] ?? null, imported: sv?.imported ?? null, actual: sv?.actual ?? null, prev_actual: prevStock[it.id] ?? null };
     });
   }
   withSold(items);

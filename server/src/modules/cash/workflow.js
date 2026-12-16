@@ -12,6 +12,15 @@ const hhmm = (iso) =>
 const shiftName = (s) => s.slot_name + ' ngày ' + s.date.slice(8, 10) + '/' + s.date.slice(5, 7);
 export const cashLink = (code) => `${PUBLIC_URL}/thu-ngan?s=${code}`;
 
+/** " · Đồ khô: 2 sai, 1 cần xem – Bánh quy: thừa 2; …" để quản lý thấy ngay trên chuông */
+function dryDetail(kho) {
+  if (!kho.length) return '';
+  const errs = kho.filter((i) => i.level === 'error').length;
+  const warns = kho.length - errs;
+  const head = [errs ? `${errs} sai` : '', warns ? `${warns} cần xem` : ''].filter(Boolean).join(', ');
+  return ` · Đồ khô: ${head} – ${kho.slice(0, 2).map((i) => i.text).join('; ')}${kho.length > 2 ? '…' : ''}`;
+}
+
 /** Thu ngân bấm Gửi: đổi trạng thái, lưu lỗi, đếm số lần sửa, chạy AI + báo Zalo (không chờ) */
 export function submitClosing(s, user) {
   const before = q.get('SELECT id, submitted_at FROM cash_closings WHERE shift_id = ?', s.id);
@@ -23,18 +32,22 @@ export function submitClosing(s, user) {
      WHERE id = ? AND status != 'confirmed'`,
     new Date().toISOString(), user.id, JSON.stringify(c.issues), resubmit ? 1 : 0, before.id,
   );
-  cashNotice(before, s, user, (resubmit && c.mismatch !== 'khop' ? 'Đã sửa · còn ' : '') + MISMATCH_LABEL[c.mismatch], c.mismatch === 'khop');
+  const kho = c.issues.filter((i) => i.kind === 'do_kho');
+  const ok = c.mismatch === 'khop' && !kho.length;
+  cashNotice(before, s, user, (resubmit && !ok ? 'Đã sửa · còn ' : '') + MISMATCH_LABEL[c.mismatch] + dryDetail(kho), ok);
   if (c.issues.length) {
     runClosingAi(before.id, c, c.issues, recentAverages(s)).catch(() => {});
   }
-  if (c.mismatch !== 'khop') {
-    const errs = c.issues.filter((i) => i.level === 'error').map((i) => '• ' + i.text);
+  if (!ok) {
+    // Lỗi tiền + mọi mục đồ khô (sai và cần xem) – giống báo sổ tồn quầy
+    const errs = c.issues.filter((i) => i.level === 'error' || i.kind === 'do_kho').map((i) => (i.level === 'error' ? '• ' : '• (xem) ') + i.text);
     const text = [
       `⚠️ ${shiftName(s)} – ${s.branch_name || ''}: ${resubmit ? 'Đã sửa · còn ' : ''}${MISMATCH_LABEL[c.mismatch].toLowerCase()}`,
       `Thu ngân: ${user.name}`,
-      ...errs.slice(0, 6),
+      ...errs.slice(0, 8),
+      errs.length > 8 ? `… và ${errs.length - 8} mục khác` : null,
       `Xem và xác nhận: ${cashLink(s.code)}`,
-    ].join('\n');
+    ].filter(Boolean).join('\n');
     notifyCash(s.branch_id, 'cash_alert', text).catch(() => {});
   }
   return closingDto(s);

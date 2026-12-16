@@ -97,7 +97,7 @@ test('không có AI: tìm trong kiến thức theo từ khóa, không thấy th�
   ai.__setAnswererForTest((s, h, q) => ({ answer: 'Trả lời: ' + q, escalate: false }));
 });
 
-test('Zalo: chỉ trả lời nhân viên đã liên kết bằng mã; nhóm chỉ khi được @nhắc', async () => {
+test('Zalo: người lạ không được trả lời; gửi đúng mã liên kết mới tự trả lời; nhóm chỉ khi được @nhắc', async () => {
   const { __useFakeApiForTest } = await import('../zalo/client.js');
   const { handleZaloMessage } = await import('./zalo-bot.js');
   const sent = [];
@@ -107,10 +107,12 @@ test('Zalo: chỉ trả lời nhân viên đã liên kết bằng mã; nhóm ch�
   assert.equal((await t.api('/assistant/settings', { token: admin, method: 'PUT', body: { zalo_bot: true } })).body.zalo.bot_enabled, true);
 
   const dm = (uid, content) => ({ type: 0, threadId: uid, isSelf: false, data: { uidFrom: uid, content } });
+  // Người lạ nhắn gì bot cũng im lặng – kể cả 6 số bất kỳ khi không ai đang chờ liên kết
   await handleZaloMessage(dm('z1', 'chào bot'));
-  assert.match(sent.at(-1).msg, /chỉ trả lời nhân viên đã liên kết/);
-  await handleZaloMessage(dm('z1', 'chào lần 2'));
-  assert.equal(sent.length, 1, 'người lạ chỉ được nhắc 1 lần/ngày');
+  await handleZaloMessage(dm('z1', 'alo, có ai không'));
+  await handleZaloMessage(dm('z1', '123456'));
+  await handleZaloMessage({ type: 1, threadId: 'g1', isSelf: false, data: { uidFrom: 'z9', content: '@Bot hỏi tí', mentions: [{ uid: 'test', pos: 0, len: 4 }] } });
+  assert.equal(sent.length, 0, 'không trả lời người chưa liên kết');
 
   const { code } = (await t.api('/assistant/zalo-link', { token: barista, method: 'POST' })).body;
   await handleZaloMessage(dm('z1', '000000'));

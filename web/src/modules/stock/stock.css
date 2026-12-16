@@ -45,3 +45,6 @@
 .month-exports { display: flex; flex-direction: column; gap: 6px; }
 .req-box .req { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .btn.danger { color: var(--red); }
+.ln.warn { border-color: #6b5a1e; }
+.ln-hint.warn { color: var(--yellow); }
+.dry-how { margin: -2px 0 10px; }

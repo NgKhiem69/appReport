@@ -7,20 +7,13 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { q } from '../../core/db.js';
 import { upload, absPath, removeFile } from '../../core/images.js';
-import { requireManager, isAdmin, isManager, canAccessBranch, userDto, ROLES } from '../../core/auth.js';
+import { requireManager, isAdmin, isManager, canAccessBranch, userDto, ROLES, cleanEmail, cleanProfile } from '../../core/auth.js';
 import { defaultPin } from './shifts.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
 
 // ---------- Nhân viên ----------
-/** Gmail / email liên hệ: trống → null; sai định dạng → lỗi */
-function cleanEmail(v) {
-  const e = String(v ?? '').trim().toLowerCase();
-  if (!e) return { email: null };
-  if (e.length > 120 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) return { error: 'Gmail không hợp lệ' };
-  return { email: e };
-}
 function cleanRoles(user, roles) {
   const list = [...new Set((Array.isArray(roles) ? roles : []).filter((x) => ROLES.includes(x)))];
   if (!isAdmin(user)) return list.filter((x) => x !== 'admin');
@@ -89,7 +82,9 @@ r.put('/users/:id', requireManager, (req, res) => {
   if (!u || !canAccessBranch(req.user, u.branch_id)) return res.status(404).json({ error: 'Không có nhân viên này' });
   if (!isAdmin(req.user) && u.roles.split(',').includes('admin')) return res.status(403).json({ error: 'Không được sửa quản trị' });
   const b = req.body || {};
-  const name = String(b.name ?? u.name).trim();
+  const prof = cleanProfile(b, u);
+  if (prof.error) return bad(res, prof.error);
+  const name = prof.name;
   const phone = String(b.phone ?? u.phone).trim();
   const roles = b.roles ? cleanRoles(req.user, b.roles) : u.roles.split(',');
   const branchId = isAdmin(req.user) && b.branch_id !== undefined ? (b.branch_id ? Number(b.branch_id) : null) : u.branch_id;
@@ -98,8 +93,6 @@ r.put('/users/:id', requireManager, (req, res) => {
   if (!roles.length) return bad(res, 'Chọn ít nhất 1 vai trò');
   if (q.get('SELECT 1 FROM users WHERE phone = ? AND id != ?', phone, u.id)) return bad(res, 'Số điện thoại đã có tài khoản');
   if (u.id === req.user.id && !active) return bad(res, 'Không thể tự khóa tài khoản của mình');
-  const em = b.email === undefined ? { email: u.email } : cleanEmail(b.email);
-  if (em.error) return bad(res, em.error);
   let pinHash = u.pin_hash;
   if (b.reset_pin) {
     pinHash = bcrypt.hashSync(defaultPin(phone), 10);
@@ -108,8 +101,8 @@ r.put('/users/:id', requireManager, (req, res) => {
     pinHash = bcrypt.hashSync(String(b.pin), 10);
   }
   q.run(
-    'UPDATE users SET name = ?, phone = ?, roles = ?, branch_id = ?, active = ?, pin_hash = ?, email = ? WHERE id = ?',
-    name, phone, roles.join(','), branchId, active, pinHash, em.email, u.id,
+    'UPDATE users SET name = ?, phone = ?, roles = ?, branch_id = ?, active = ?, pin_hash = ?, email = ?, birthday = ?, address = ? WHERE id = ?',
+    name, phone, roles.join(','), branchId, active, pinHash, prof.email, prof.birthday, prof.address, u.id,
   );
   res.json({ user: userDto(q.get('SELECT * FROM users WHERE id = ?', u.id)) });
 });

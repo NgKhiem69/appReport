@@ -27,6 +27,15 @@ export function recentAverages(s) {
     s.branch_id, s.opens_at,
   );
   const avg = {};
+  // Đồ khô: trung bình số bán mỗi ca của từng món (để bắt bán bất thường / đếm sai)
+  if (rows.length) {
+    const sold = q.all(
+      `SELECT item_id, AVG(opening + COALESCE(imported, 0) - actual) AS avg, COUNT(*) AS n FROM cash_closing_stock
+       WHERE closing_id IN (${rows.map(() => '?').join(',')}) AND opening IS NOT NULL AND actual IS NOT NULL GROUP BY item_id`,
+      ...rows.map((r) => r.id),
+    );
+    avg.sold = Object.fromEntries(sold.filter((x) => x.n >= 3).map((x) => [x.item_id, x.avg]));
+  }
   for (const k of OUTLIER_KEYS) {
     const vals = rows.map((r) => r[k]).filter((v) => v != null && v > 0);
     if (vals.length >= 3) avg[k] = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
@@ -43,10 +52,28 @@ export function checkClosing(c, avg = {}) {
   if (c.cash_diff != null && c.cash_diff !== 0) {
     add('error', 'tien', `Két ${c.cash_diff < 0 ? 'thiếu' : 'thừa'} ${vnd(Math.abs(c.cash_diff))}: đếm được ${vnd(m.closing_cash)}, phải có ${vnd(c.expected_cash)}`);
   }
+  // Sổ đồ khô – kiểm tra giống sổ tồn quầy: tồn đầu khớp ca trước, không thừa, đếm đủ, bán bất thường
+  const blank = [];
   for (const it of c.items) {
-    if (it.sold != null && it.sold < 0) {
-      add('error', 'do_kho', `${it.name}: thực tế ${it.actual} nhiều hơn tồn đầu ${it.opening} + nhập ${it.imported || 0} (thừa ${-it.sold})`);
+    const ref = { item_id: it.id };
+    if (it.opening != null && it.prev_actual != null && it.opening !== it.prev_actual) {
+      out.push({ level: 'error', kind: 'do_kho', code: 'dau_lech', ...ref, text: `${it.name}: tồn đầu ${it.opening} nhưng ca trước đếm còn ${it.prev_actual}` });
     }
+    if (it.sold != null && it.sold < 0) {
+      out.push({
+        level: 'error', kind: 'do_kho', code: 'thua', ...ref,
+        text: `${it.name}: thực tế ${it.actual} nhiều hơn tồn đầu ${it.opening} + nhập ${it.imported || 0} (thừa ${-it.sold}) – quên ghi nhập hoặc đếm sai`,
+      });
+    }
+    if (it.opening == null || it.actual == null) blank.push(it);
+    const a = avg.sold?.[it.id];
+    if (it.sold != null && a > 0 && it.sold >= 3 && it.sold >= a * 3) {
+      out.push({ level: 'warn', kind: 'do_kho', code: 'bat_thuong', ...ref, text: `${it.name}: bán ${it.sold}, gấp ${Math.round(it.sold / a)} lần bình thường (~${Math.round(a * 10) / 10}/ca) – kiểm tra lại số đếm` });
+    }
+  }
+  if (blank.length && blank.length < c.items.length) {
+    const names = blank.slice(0, 5).map((it) => it.name).join(', ') + (blank.length > 5 ? '…' : '');
+    out.push({ level: 'warn', kind: 'do_kho', code: 'thieu', items: blank.map((it) => it.id), text: `${blank.length} món chưa đếm đủ tồn đầu / thực tế: ${names}` });
   }
   for (const [k, label] of Object.entries(LABEL)) {
     const v = m[k];

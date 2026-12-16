@@ -7,6 +7,9 @@ import { Avatar, AvatarEditor } from '../../core/Avatar.jsx';
 const last4 = (phone) => String(phone || '').replace(/\D/g, '').slice(-4);
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
 
+/** 2001-05-20 → 20/05/2001 */
+export const fmtBirthday = (d) => (d ? d.split('-').reverse().join('/') : '');
+
 function UserForm({ initial, branches, admin, onSave, onCancel }) {
   const [v, setV] = useState(initial);
   const [err, setErr] = useState('');
@@ -40,6 +43,18 @@ function UserForm({ initial, branches, admin, onSave, onCancel }) {
         <label>Gmail (không bắt buộc)</label>
         <input type="email" inputMode="email" placeholder="vd ten@gmail.com" value={v.email || ''} onChange={(e) => setV({ ...v, email: e.target.value })} />
       </div>
+      {initial.id && (
+        <>
+          <div>
+            <label>Ngày sinh</label>
+            <input type="date" value={v.birthday || ''} onChange={(e) => setV({ ...v, birthday: e.target.value })} />
+          </div>
+          <div>
+            <label>Địa chỉ</label>
+            <input value={v.address || ''} maxLength={200} onChange={(e) => setV({ ...v, address: e.target.value })} />
+          </div>
+        </>
+      )}
       {admin && (
         <div>
           <label>Chi nhánh</label>
@@ -54,14 +69,19 @@ function UserForm({ initial, branches, admin, onSave, onCancel }) {
         </div>
       )}
       <div className="span2">
-        <label>Vai trò</label>
-        <div className="days">
+        <label>Vai trò <span className="muted small">– chọn được nhiều, vd vừa Pha chế vừa Thu ngân</span></label>
+        <div className="days role-pick">
           {roleList.map((r) => (
-            <button type="button" key={r} className={'chip' + (v.roles.includes(r) ? ' on' : '')} onClick={() => toggle(r)}>
-              {ROLE_LABEL[r]}
+            <button type="button" key={r} className={'chip' + (v.roles.includes(r) ? ' on' : '')} aria-pressed={v.roles.includes(r)} onClick={() => toggle(r)}>
+              <Icon name={v.roles.includes(r) ? 'check-square-fill' : 'square'} /> {ROLE_LABEL[r]}
             </button>
           ))}
         </div>
+        {v.roles.length > 1 && (
+          <div className="muted small">
+            Nhận báo cáo, sổ và thông báo của cả {v.roles.length} vai trò: {v.roles.map((r) => ROLE_LABEL[r]).join(', ')}.
+          </div>
+        )}
       </div>
       {initial.id && (
         <label className="check span2">
@@ -141,6 +161,14 @@ function Profile({ u, me, branches, admin, onClose, onSaved }) {
               <div className="info-row">
                 <Icon name="envelope" />
                 <div className="grow"><small>Gmail</small>{u.email ? <a href={'mailto:' + u.email}>{u.email}</a> : <span className="muted">Chưa có</span>}</div>
+              </div>
+              <div className="info-row">
+                <Icon name="cake2" />
+                <div className="grow"><small>Ngày sinh</small>{u.birthday ? fmtBirthday(u.birthday) : <span className="muted">Chưa có</span>}</div>
+              </div>
+              <div className="info-row">
+                <Icon name="geo-alt" />
+                <div className="grow"><small>Địa chỉ</small>{u.address || <span className="muted">Chưa có</span>}</div>
               </div>
               <div className="info-row">
                 <Icon name="shop" />

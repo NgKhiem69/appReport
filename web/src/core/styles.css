@@ -360,3 +360,10 @@ html { -webkit-text-size-adjust: 100%; }
   .ck-edit-row { gap: 4px; }
   .ck-add-row { padding-left: 0; }
 }
+
+/* Tài khoản: tự sửa thông tin */
+.me-form { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.me-form label { margin-top: 6px; }
+.me-form .seg { margin-top: 10px; }
+.me-edit { margin-top: 12px; }
+.role-pick .chip { display: inline-flex; align-items: center; gap: 6px; }
