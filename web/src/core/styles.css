@@ -230,3 +230,37 @@ label.check input { width: auto; }
 .bell-x { flex: none; width: 40px; background: none; border: 0; color: #777; cursor: pointer; font-size: 13px; }
 .bell-x:hover { color: var(--red); background: #222; }
 .bell-foot { border: 0; border-top: 1px solid var(--line); background: #1a1a1a; color: var(--green); padding: 13px; cursor: pointer; font: inherit; font-weight: 600; }
+
+/* Ảnh đại diện */
+.avatar-img { object-fit: cover; padding: 0; background: #222; }
+.avatar-edit { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.avatar-btn { position: relative; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.avatar-cam { position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: #0d1f16; display: grid; place-items: center; font-size: 14px; border: 3px solid var(--card); }
+.avatar-actions { display: flex; gap: 12px; font-size: 13px; }
+.link.danger { color: var(--red); }
+
+/* Trang nhân viên */
+.staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.staff-card { display: flex; gap: 12px; align-items: center; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+.staff-card:hover { border-color: #3a3a3a; }
+.staff-card .grow { min-width: 0; }
+.staff-card .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.role-chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #262626; color: var(--text); }
+.role-chip.admin, .role-chip.manager { background: var(--blue-bg); color: var(--blue); }
+.role-chip.barista { background: var(--green-bg); color: var(--green); }
+.role-chip.server { background: var(--yellow-bg); color: var(--yellow); }
+.role-chip.cashier { background: var(--orange-bg); color: var(--orange); }
+.profile-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }
+.profile { width: 440px; max-width: 100%; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; position: relative; }
+.profile .close { position: absolute; top: 10px; right: 10px; }
+.profile-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-bottom: 14px; }
+.profile-head h2 { font-size: 20px; margin-top: 4px; }
+.profile-head .role-chips { justify-content: center; }
+.info-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.info-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.info-row > .bi { color: var(--muted); font-size: 17px; width: 20px; text-align: center; }
+.info-row small { display: block; color: var(--muted); font-size: 12px; }
+.info-row a { color: var(--blue); word-break: break-all; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.profile-actions .btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }

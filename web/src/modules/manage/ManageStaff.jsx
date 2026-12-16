@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
+import { Icon } from '../../core/Icon.jsx';
+import { Avatar, AvatarEditor } from '../../core/Avatar.jsx';
 
 const last4 = (phone) => String(phone || '').replace(/\D/g, '').slice(-4);
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
@@ -33,6 +35,10 @@ function UserForm({ initial, branches, admin, onSave, onCancel }) {
         <label>Số điện thoại (đăng nhập)</label>
         <input inputMode="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value.trim() })} />
         <div className="muted small">Mật khẩu mặc định: {last4(v.phone) || '4 số cuối SĐT'}</div>
+      </div>
+      <div>
+        <label>Gmail (không bắt buộc)</label>
+        <input type="email" inputMode="email" placeholder="vd ten@gmail.com" value={v.email || ''} onChange={(e) => setV({ ...v, email: e.target.value })} />
       </div>
       {admin && (
         <div>
@@ -86,26 +92,92 @@ function UserForm({ initial, branches, admin, onSave, onCancel }) {
   );
 }
 
-function Stats({ s }) {
-  if (!s.total) return <span className="muted small">Chưa nộp báo cáo trong 30 ngày</span>;
+const RoleChips = ({ roles }) => (
+  <div className="role-chips">
+    {roles.map((r) => (
+      <span key={r} className={'role-chip ' + r}>{ROLE_LABEL[r]}</span>
+    ))}
+  </div>
+);
+
+/** Hồ sơ nhân viên: ảnh, liên hệ, chi nhánh, sửa thông tin */
+function Profile({ u, me, branches, admin, onClose, onSaved }) {
+  const [editing, setEditing] = useState(false);
+  const canAvatar = u.can_edit || u.id === me.id;
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
   return (
-    <span className="badges">
-      <span className="badge gray">{s.total} báo cáo</span>
-      <span className="badge green">{s.approved} đạt</span>
-      {s.rejected > 0 && <span className="badge red">{s.rejected} không đạt</span>}
-      {s.pending > 0 && <span className="badge yellow">{s.pending} chờ duyệt</span>}
-      {s.late > 0 && <span className="badge orange">{s.late} trễ</span>}
-    </span>
+    <div className="profile-overlay" onClick={onClose}>
+      <div className="profile" role="dialog" aria-label={'Hồ sơ ' + u.name} onClick={(e) => e.stopPropagation()}>
+        <button className="icon-btn close" title="Đóng" onClick={onClose}><Icon name="x-lg" /></button>
+        <div className="profile-head">
+          {canAvatar ? <AvatarEditor user={u} onChange={(nu) => onSaved({ ...u, ...nu })} /> : <Avatar user={u} size={96} />}
+          <h2>{u.name}</h2>
+          {!u.active && <span className="badge gray">Đã nghỉ</span>}
+          <RoleChips roles={u.roles} />
+        </div>
+        {editing ? (
+          <UserForm
+            initial={u}
+            branches={branches}
+            admin={admin}
+            onCancel={() => setEditing(false)}
+            onSave={async (body) => {
+              const d = await api('/users/' + u.id, { method: 'PUT', body });
+              setEditing(false);
+              onSaved({ ...u, ...d.user });
+            }}
+          />
+        ) : (
+          <>
+            <div className="info-list">
+              <div className="info-row">
+                <Icon name="telephone" />
+                <div className="grow"><small>Số điện thoại (đăng nhập)</small><a href={'tel:' + u.phone}>{u.phone}</a></div>
+              </div>
+              <div className="info-row">
+                <Icon name="envelope" />
+                <div className="grow"><small>Gmail</small>{u.email ? <a href={'mailto:' + u.email}>{u.email}</a> : <span className="muted">Chưa có</span>}</div>
+              </div>
+              <div className="info-row">
+                <Icon name="shop" />
+                <div className="grow"><small>Chi nhánh</small>{u.branch_name || 'Mọi chi nhánh'}</div>
+              </div>
+              <div className="info-row">
+                <Icon name="chat-dots" />
+                <div className="grow"><small>Zalo (hỏi trợ lý AI)</small>{u.zalo_linked ? 'Đã liên kết' : <span className="muted">Chưa liên kết</span>}</div>
+              </div>
+              <div className="info-row">
+                <Icon name="calendar3" />
+                <div className="grow"><small>Ngày tạo tài khoản</small>{fmtDate(u.created_at && u.created_at.replace(' ', 'T') + 'Z')}</div>
+              </div>
+            </div>
+            <div className="profile-actions">
+              <a className="btn ghost" href={'tel:' + u.phone}><Icon name="telephone" /> Gọi</a>
+              {u.email && <a className="btn ghost" href={'mailto:' + u.email}><Icon name="envelope" /> Gửi mail</a>}
+              {u.can_edit ? (
+                <button className="btn primary" onClick={() => setEditing(true)}><Icon name="pencil" /> Sửa thông tin</button>
+              ) : (
+                <div className="muted small">Nhân viên chi nhánh khác – chỉ xem.</div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
 export default function ManageStaff() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const admin = isAdmin(user);
   const [users, setUsers] = useState([]);
   const [branches, setBranches] = useState([]);
-  const [edit, setEdit] = useState(null); // user | 'new'
-  const [open, setOpen] = useState(null); // id đang xem chi tiết
+  const [edit, setEdit] = useState(null); // 'new' = đang thêm
+  const [open, setOpen] = useState(null); // id đang xem hồ sơ
   const [bName, setBName] = useState('');
   const [search, setSearch] = useState('');
   const [fBranch, setFBranch] = useState('');
@@ -126,9 +198,10 @@ export default function ManageStaff() {
         (showInactive || u.active) &&
         (!fBranch || String(u.branch_id) === fBranch) &&
         (!fRole || u.roles.includes(fRole)) &&
-        (!s || u.name.toLowerCase().includes(s) || u.phone.includes(s)),
+        (!s || u.name.toLowerCase().includes(s) || u.phone.includes(s) || (u.email || '').includes(s)),
     );
   }, [users, search, fBranch, fRole, showInactive]);
+  const openUser = users.find((u) => u.id === open);
 
   const addBranch = async (e) => {
     e.preventDefault();
@@ -163,7 +236,7 @@ export default function ManageStaff() {
       )}
 
       <div className="toolbar">
-        <input placeholder="Tìm tên hoặc SĐT" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input placeholder="Tìm tên, SĐT hoặc Gmail" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={fBranch} onChange={(e) => setFBranch(e.target.value)}>
           <option value="">Mọi chi nhánh</option>
           {branches.map((b) => (
@@ -188,7 +261,7 @@ export default function ManageStaff() {
         </button>
       </div>
       <p className="muted small">
-        {list.length} nhân viên · Thống kê báo cáo tính trong 30 ngày gần nhất · Mật khẩu mặc định là 4 số cuối SĐT
+        {list.length} nhân viên · Bấm vào một người để xem hồ sơ · Mật khẩu mặc định là 4 số cuối SĐT
       </p>
       {err && <div className="error">{err}</div>}
       {edit === 'new' && (
@@ -207,62 +280,32 @@ export default function ManageStaff() {
         </div>
       )}
 
-      <div className="list">
-        {list.map((u) =>
-          edit?.id === u.id ? (
-            <div key={u.id} className="card">
-              <UserForm
-                initial={u}
-                branches={branches}
-                admin={admin}
-                onCancel={() => setEdit(null)}
-                onSave={async (body) => {
-                  await api('/users/' + u.id, { method: 'PUT', body });
-                  setEdit(null);
-                  reload();
-                }}
-              />
+      <div className="staff-grid">
+        {list.map((u) => (
+          <button key={u.id} className={'card staff-card' + (u.active ? '' : ' dim')} onClick={() => setOpen(u.id)}>
+            <Avatar user={u} size={48} />
+            <div className="grow">
+              <b>{u.name}</b> {!u.active && <span className="badge gray">Đã nghỉ</span>}
+              <div className="sub">{u.phone} · {u.branch_name || 'Mọi chi nhánh'}</div>
+              <RoleChips roles={u.roles} />
             </div>
-          ) : (
-            <div key={u.id} className={'card' + (u.active ? '' : ' dim')}>
-              <div className="row-card" onClick={() => setOpen(open === u.id ? null : u.id)}>
-                <span className="avatar">{u.name.trim().split(' ').pop()[0]}</span>
-                <div className="grow">
-                  <b>{u.name}</b> {!u.active && <span className="badge gray">Đã nghỉ</span>}
-                  <div className="muted small">
-                    {u.phone} · {u.roles.map((r) => ROLE_LABEL[r]).join(', ')} · {u.branch_name || 'Mọi chi nhánh'}
-                  </div>
-                  <Stats s={u.stats} />
-                </div>
-                <span className="muted small">{open === u.id ? '▲' : '▼'}</span>
-              </div>
-              {open === u.id && (
-                <div className="detail">
-                  <table className="kv">
-                    <tbody>
-                      <tr><td>Họ tên</td><td>{u.name}</td></tr>
-                      <tr><td>Số điện thoại</td><td><a href={'tel:' + u.phone}>{u.phone}</a></td></tr>
-                      <tr><td>Vai trò</td><td>{u.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
-                      <tr><td>Chi nhánh</td><td>{u.branch_name || 'Mọi chi nhánh'}</td></tr>
-                      <tr><td>Trạng thái</td><td>{u.active ? 'Đang làm việc' : 'Đã nghỉ'}</td></tr>
-                      <tr><td>Ngày tạo tài khoản</td><td>{fmtDate(u.created_at && u.created_at.replace(' ', 'T') + 'Z')}</td></tr>
-                      <tr><td>Báo cáo 30 ngày</td><td>{u.stats.total} (đạt {u.stats.approved}, không đạt {u.stats.rejected}, trễ {u.stats.late})</td></tr>
-                      <tr><td>Nộp gần nhất</td><td>{fmtDate(u.stats.last_at)}</td></tr>
-                    </tbody>
-                  </table>
-                  {u.can_edit ? (
-                    <button className="btn small ghost" onClick={() => setEdit(u)}>
-                      Sửa thông tin
-                    </button>
-                  ) : (
-                    <div className="muted small">Nhân viên chi nhánh khác – chỉ xem.</div>
-                  )}
-                </div>
-              )}
-            </div>
-          ),
-        )}
+            <Icon name="chevron-right" />
+          </button>
+        ))}
       </div>
+      {openUser && (
+        <Profile
+          u={openUser}
+          me={user}
+          branches={branches}
+          admin={admin}
+          onClose={() => setOpen(null)}
+          onSaved={(nu) => {
+            setUsers((all) => all.map((x) => (x.id === nu.id ? nu : x)));
+            if (nu.id === user.id) setUser({ ...user, name: nu.name, avatar: nu.avatar, email: nu.email });
+          }}
+        />
+      )}
     </>
   );
 }

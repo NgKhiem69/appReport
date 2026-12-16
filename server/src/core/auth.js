@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from './config.js';
 import { q } from './db.js';
+import { fileUrl } from './images.js';
 
 export const ROLES = ['admin', 'manager', 'barista', 'server', 'cashier'];
 export const STAFF_ROLES = ['barista', 'server', 'cashier'];
@@ -15,6 +16,8 @@ export function userDto(u) {
     branch_id: u.branch_id,
     branch_name: branch?.name || null,
     active: !!u.active,
+    email: u.email || null,
+    avatar: fileUrl(u.avatar),
   };
 }
 

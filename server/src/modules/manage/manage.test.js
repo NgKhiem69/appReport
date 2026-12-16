@@ -122,3 +122,44 @@ test('ảnh mẫu tải ở 1 khung → dùng chung cho cả 8 khung pha chế (
   assert.equal(items('Quầy bar').length, 0);
   assert.ok(!fs.existsSync(file), 'file ảnh mẫu bị xóa khi không còn khung nào dùng');
 });
+
+test('nhân viên: Gmail + ảnh đại diện (quản lý đổi cho nhân viên, ai cũng đổi ảnh của mình)', async () => {
+  const branch = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000001'").branch_id;
+  const bad = await t.api('/users', { token: manager, method: 'POST', body: { name: 'Gmail Sai', phone: '0911222333', roles: ['barista'], email: 'abc' } });
+  assert.match(bad.body.error, /Gmail không hợp lệ/);
+  const add = await t.api('/users', { token: manager, method: 'POST', body: { name: 'Có Gmail', phone: '0911222333', roles: ['barista'], email: ' Co.Gmail@Gmail.com ' } });
+  assert.equal(add.status, 200, add.body.error);
+  assert.equal(add.body.user.email, 'co.gmail@gmail.com');
+  assert.equal(add.body.user.branch_id, branch);
+  const id = add.body.user.id;
+  const up = await t.api('/users/' + id, { token: manager, method: 'PUT', body: { email: '' } });
+  assert.equal(up.body.user.email, null);
+
+  const photo = async () => {
+    const form = new FormData();
+    form.append('photo', new Blob([await fakeJpeg()], { type: 'image/jpeg' }), 'a.jpg');
+    return form;
+  };
+  const a = await t.api(`/users/${id}/avatar`, { token: manager, method: 'POST', form: await photo() });
+  assert.equal(a.status, 200, a.body.error);
+  assert.match(a.body.user.avatar, /^\/uploads\/avatars\/\d+-[0-9a-f]+\.jpg$/);
+  const file = path.join(t.dir, 'uploads', a.body.user.avatar.slice('/uploads/'.length));
+  assert.ok(fs.existsSync(file));
+  const listed = (await t.api('/users', { token: manager })).body.users.find((u) => u.id === id);
+  assert.equal(listed.avatar, a.body.user.avatar);
+  assert.equal(listed.zalo_linked, false);
+
+  // Nhân viên tự đổi ảnh của mình được, ảnh người khác thì không
+  const me = await t.login('0911222333');
+  const mine = await t.api(`/users/${id}/avatar`, { token: me, method: 'POST', form: await photo() });
+  assert.equal(mine.status, 200);
+  assert.ok(!fs.existsSync(file), 'ảnh cũ đã xóa');
+  const managerId = t.q.get("SELECT id FROM users WHERE phone = '0900000001'").id;
+  assert.equal((await t.api(`/users/${managerId}/avatar`, { token: me, method: 'POST', form: await photo() })).status, 404);
+  assert.ok((await t.api('/auth/me', { token: me })).body.user.avatar);
+  // Quản lý không đổi ảnh quản trị
+  const adminId = t.q.get("SELECT id FROM users WHERE phone = '0900000000'").id;
+  assert.equal((await t.api(`/users/${adminId}/avatar`, { token: manager, method: 'POST', form: await photo() })).status, 404);
+  const del = await t.api(`/users/${id}/avatar`, { token: me, method: 'DELETE' });
+  assert.equal(del.body.user.avatar, null);
+});

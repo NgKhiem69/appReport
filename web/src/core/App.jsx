@@ -54,7 +54,7 @@ export default function App() {
   if (!ready) return <div className="center muted">Đang tải…</div>;
 
   return (
-    <AuthCtx.Provider value={{ user, login, logout }}>
+    <AuthCtx.Provider value={{ user, login, logout, setUser }}>
       <Routes>
         <Route path="/dang-nhap" element={<Login />} />
         <Route path="/so-ton/in/:code" element={<RequireAuth><StockPrint /></RequireAuth>} />

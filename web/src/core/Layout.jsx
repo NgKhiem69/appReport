@@ -4,6 +4,7 @@ import { useAuth, isManager } from './App.jsx';
 import { ROLE_LABEL, api } from './api.js';
 import { Icon } from './Icon.jsx';
 import Bell from './Bell.jsx';
+import { Avatar } from './Avatar.jsx';
 import ChatBox from '../modules/assistant/ChatBox.jsx';
 
 const TITLES = {
@@ -78,7 +79,7 @@ export default function Layout() {
           )}
         </nav>
         <div className="me" onClick={() => nav('/tai-khoan')}>
-          <span className="avatar">{user.name.trim().split(' ').pop()[0]}</span>
+          <Avatar user={user} />
           <div>
             <b>{user.name}</b>
             <small>{roles}</small>

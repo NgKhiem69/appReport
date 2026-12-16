@@ -2,7 +2,12 @@
 // Cách dùng: sửa danh sách NHAN_VIEN bên dưới rồi chạy trong thư mục server:
 //   npm.cmd run add-users
 // Chạy lại nhiều lần không sao: số điện thoại đã có sẽ được bỏ qua.
+// Hoặc để danh sách trong file data/nhan-vien.json (không đưa lên git) – cùng dạng như NHAN_VIEN bên dưới.
+// Trên máy chủ: chép file lên /opt/shiftreport/server/data/ rồi chạy: sudo -u shiftreport npm run add-users
+import fs from 'node:fs';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
+import { DATA_DIR } from './core/config.js';
 import { q } from './core/db.js';
 import { ROLES } from './core/auth.js';
 import { defaultPin } from './modules/manage/shifts.js';
@@ -15,6 +20,28 @@ const NHAN_VIEN = [
   // { ten: 'Nguyễn Văn A', sdt: '0912345678', vai_tro: ['barista'], chi_nhanh: 'Moonlight' },
   // { ten: 'Trần Thị B', sdt: '0987654321', vai_tro: ['server', 'cashier'], chi_nhanh: 'Moonlight', mat_khau: '1234' },
 ];
+
+const FILE = path.join(DATA_DIR, 'nhan-vien.json');
+if (fs.existsSync(FILE)) {
+  NHAN_VIEN.push(...JSON.parse(fs.readFileSync(FILE, 'utf8').replace(/^\uFEFF/, '')));
+  console.log('Đọc danh sách từ', FILE);
+}
+
+/** Tìm chi nhánh theo tên. Chưa có chi nhánh nào thì tạo; chỉ có đúng 1 chi nhánh thì dùng luôn chi nhánh đó. */
+function findBranch(name) {
+  const hit = q.get('SELECT id FROM branches WHERE name = ?', name);
+  if (hit) return hit.id;
+  const all = q.all('SELECT id, name FROM branches');
+  if (all.length === 1) {
+    console.log(`• Không có chi nhánh "${name}" – dùng chi nhánh duy nhất hiện có: ${all[0].name}`);
+    return all[0].id;
+  }
+  if (!all.length && name) {
+    console.log('+ Tạo chi nhánh:', name);
+    return Number(q.run('INSERT INTO branches (name) VALUES (?)', name).lastInsertRowid);
+  }
+  return null;
+}
 
 let added = 0;
 for (const nv of NHAN_VIEN) {
@@ -32,7 +59,7 @@ for (const nv of NHAN_VIEN) {
   }
   let branchId = null;
   if (!roles.includes('admin')) {
-    branchId = q.get('SELECT id FROM branches WHERE name = ?', nv.chi_nhanh)?.id;
+    branchId = findBranch(nv.chi_nhanh);
     if (!branchId) {
       const names = q.all('SELECT name FROM branches').map((b) => b.name).join(', ');
       console.log(`✖ Bỏ qua ${label} – không có chi nhánh "${nv.chi_nhanh}". Chi nhánh hiện có: ${names}`);

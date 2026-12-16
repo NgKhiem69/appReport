@@ -280,6 +280,8 @@ addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // ngư
 addColumn('users', 'zalo_uid', 'TEXT');            // tài khoản Zalo đã liên kết (nhắn bot trên Zalo)
 addColumn('users', 'zalo_link_code', 'TEXT');      // mã 6 số để liên kết, hết hạn sau 15 phút
 addColumn('users', 'zalo_link_until', 'TEXT');
+addColumn('users', 'email', 'TEXT');               // Gmail liên hệ
+addColumn('users', 'avatar', 'TEXT');              // ảnh đại diện (đường dẫn trong uploads/avatars)
 db.exec(`
 -- Kiến thức quản lý soạn cho AI (quy định quán, cách làm…). branch_id NULL = mọi chi nhánh
 CREATE TABLE IF NOT EXISTS ai_knowledge (

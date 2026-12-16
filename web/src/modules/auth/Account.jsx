@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth } from '../../core/App.jsx';
 import { ERR, Msg } from '../../core/Icon.jsx';
+import { AvatarEditor } from '../../core/Avatar.jsx';
 
 export default function Account() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [msg, setMsg] = useState('');
@@ -27,10 +28,12 @@ export default function Account() {
   return (
     <div className="grid2">
       <div className="card">
+        <AvatarEditor user={user} onChange={(nu) => setUser({ ...user, avatar: nu.avatar })} />
         <table className="kv">
           <tbody>
             <tr><td>Họ tên</td><td>{user.name}</td></tr>
             <tr><td>Đăng nhập</td><td>{user.phone}</td></tr>
+            <tr><td>Gmail</td><td>{user.email || '—'}</td></tr>
             <tr><td>Vai trò</td><td>{user.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
             <tr><td>Phạm vi</td><td>{user.branch_name || 'Tất cả chi nhánh'}</td></tr>
           </tbody>
