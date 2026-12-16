@@ -61,6 +61,15 @@ systemctl enable --now shiftreport
 
 echo "== 8. Caddy: HTTPS cho $DOMAIN"
 sed "s/__DOMAIN__/$DOMAIN/" "$APP_DIR/deploy/Caddyfile" > /etc/caddy/Caddyfile
+# www.<tên miền> (nếu đã trỏ về VPS này) → chuyển về tên miền chính, cũng có HTTPS
+MY_IP=$(curl -fs4 https://api.ipify.org || true)
+WWW_IP=$(getent ahostsv4 "www.$DOMAIN" | awk 'NR==1{print $1}' || true)
+if [ -n "$MY_IP" ] && [ "$WWW_IP" = "$MY_IP" ]; then
+  printf '\nwww.%s {\n\tredir https://%s{uri} permanent\n}\n' "$DOMAIN" "$DOMAIN" >> /etc/caddy/Caddyfile
+  echo "   + www.$DOMAIN chuyển về $DOMAIN"
+else
+  echo "   (bỏ qua www.$DOMAIN: chưa trỏ về VPS này – tạo bản ghi A 'www' rồi chạy lại setup.sh nếu cần)"
+fi
 systemctl reload caddy || systemctl restart caddy
 
 echo "== 9. Sao lưu database mỗi đêm 3h00 (giữ 14 ngày)"

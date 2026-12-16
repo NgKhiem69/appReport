@@ -32,6 +32,9 @@ Vào trang quản lý DNS của tên miền và tạo **bản ghi A**:
 | Loại | Tên | Giá trị |
 |---|---|---|
 | A | `@` (hoặc `baocao` nếu dùng tên miền con) | IP của VPS |
+| A | `www` (không bắt buộc, chỉ khi dùng tên miền chính `@`) | IP của VPS |
+
+Có bản ghi `www` thì `setup.sh` tự cấp HTTPS cho `www.tên-miền` và chuyển về tên miền chính. Tạo `www` sau cũng được: chạy lại `setup.sh` (an toàn, không mất dữ liệu).
 
 Đợi 5–30 phút cho DNS cập nhật. Kiểm tra trên máy tính: `nslookup tên-miền-của-bạn` phải ra đúng IP VPS.
 
