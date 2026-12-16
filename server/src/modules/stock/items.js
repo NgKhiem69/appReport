@@ -36,16 +36,12 @@ const QUAY = [
   ['Bao tay', [['Bao tay pha chế S'], ['Bao tay pha chế M']]],
   ['Hỗn hợp', [['Nước rửa tay'], ['Nước lau sàn'], ['Nước rửa chén'], ['Lau kính'], ['Javel'], ['Xịt phòng'], ['Sáp thơm'], ['Vim']]],
 ];
-// Sổ bar thêm đồ ăn, nước từ trang sau của sổ giấy (ly, giấy, túi… đã nằm ở sổ quầy)
-BAR.push(
-  ['Đồ ăn vặt', [['Hạt dưa'], ['Hạt hướng dương'], ['Bánh tráng'], ['Bánh mì Love'], ['Bắp rang bơ'], ['Snack']]],
-  ['Đồ chiên', [['Đùi gà rán'], ['Mực vòng'], ['Khoai tây cọng lớn'], ['Mandu bibigo', 'bibigo'], ['Nem chua rán'], ['Xúc xích', 'Gourmet'], ['Dầu ăn', 'Happi koki']]],
-  ['Nước - bia', [['Nước ngọt Redbull'], ['Nước ngọt Coca cola'], ['Sting dâu'], ['Bia corona'], ['Bia heineken bạc'], ['Bia tiger bạc']]],
-);
+// Đồ ăn vặt, đồ chiên, nước - bia (từ Hạt dưa trở xuống) đã bỏ khỏi sổ bar từ danh mục bản 4
+const DROPPED_BAR_GROUPS = ['Đồ ăn vặt', 'Đồ chiên', 'Nước - bia'];
 export const DEFAULT_STOCK_ITEMS = { bar: BAR, quay: QUAY };
 
 // Tăng số này khi đổi danh mục mặc định: chi nhánh chưa gửi sổ nào sẽ được nạp lại danh mục mới
-const CATALOG_VERSION = 3;
+const CATALOG_VERSION = 4;
 
 /** Nạp lại danh mục mặc định cho sổ chưa từng gửi (giữ nguyên sổ đã có dữ liệu thật). Gọi lúc khởi động. */
 export function migrateStockCatalog() {
@@ -58,6 +54,13 @@ export function migrateStockCatalog() {
     q.run('DELETE FROM stock_items WHERE branch_id = ? AND book = ?', branch_id, book);
     ensureStockItems(branch_id, book);
     redone.push(`${branch_id}:${book}`);
+  }
+  // Bản 4: sổ bar đã có dữ liệu thật → tắt các nhóm đã bỏ (sổ đã gửi vẫn giữ nguyên dòng cũ)
+  if (cur < 4) {
+    q.run(
+      `UPDATE stock_items SET active = 0 WHERE book = 'bar' AND active = 1 AND grp IN (${DROPPED_BAR_GROUPS.map(() => '?').join(', ')})`,
+      ...DROPPED_BAR_GROUPS,
+    );
   }
   q.run("INSERT OR REPLACE INTO meta (key, value) VALUES ('stock_catalog', ?)", String(CATALOG_VERSION));
   return redone;

@@ -3,6 +3,7 @@
 //   GET  /api/stock/:book/history?from=&to=        lịch sử (quản lý + nhân viên phụ trách)
 //   GET  /api/stock/:book/items  POST …/items      danh mục món (quản lý sửa)
 //   PUT  /api/stock/items/:id  DELETE …            sửa / tắt món
+//   PUT|DELETE /api/stock/:book/groups             đổi tên / xóa nhóm
 //   GET  /api/stock/sheets/:code                   mở phiếu theo mã (link Zalo, chuông)
 //   PUT  /api/stock/sheets/:code                   lưu nháp
 //   POST /api/stock/sheets/:code/check|submit|confirm
@@ -156,6 +157,21 @@ r.put('/:book/groups', (req, res) => {
   ).changes;
   if (!n) return bad(res, 'Không có nhóm này', 404);
   res.json({ changed: n, items: activeItems(branchId, book) });
+});
+
+// Xóa nhóm: tắt mọi món trong nhóm (sổ đã gửi vẫn giữ nguyên dòng cũ trong lịch sử)
+r.delete('/:book/groups', (req, res) => {
+  const book = bookParam(req, res);
+  if (!book) return;
+  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
+  const branchId = pickBranch(req);
+  const name = String(req.body?.name ?? req.query.name ?? '').trim();
+  const n = q.run(
+    "UPDATE stock_items SET active = 0 WHERE branch_id = ? AND book = ? AND active = 1 AND COALESCE(grp, 'Khác') = ?",
+    branchId, book, name || 'Khác',
+  ).changes;
+  if (!n) return bad(res, 'Không có nhóm này', 404);
+  res.json({ removed: n, items: activeItems(branchId, book) });
 });
 
 r.post('/:book/items', (req, res) => {

@@ -79,6 +79,17 @@ export default function StockItems({ book, branchId }) {
               <button className="icon-btn" title="Sửa tên nhóm" onClick={() => setGrpEdit({ from: g, to: g === 'Khác' ? '' : g })}>
                 <Icon name="pencil" />
               </button>
+              <button
+                className="icon-btn danger"
+                title="Xóa nhóm"
+                onClick={() => {
+                  const n = items.filter((it) => (it.grp || 'Khác') === g).length;
+                  if (!confirm(`Xóa nhóm "${g}" và ${n} món trong nhóm khỏi sổ?\n\nSổ từ hôm nay sẽ không còn các món này. Sổ đã gửi trước đây vẫn giữ nguyên.`)) return;
+                  run(() => api(`/stock/${book}/groups`, { method: 'DELETE', body: { name: g, branch_id: branchId } }));
+                }}
+              >
+                <Icon name="trash" />
+              </button>
             </h4>
           )}
           {items.map((it, i) =>

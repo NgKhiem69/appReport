@@ -27,7 +27,10 @@ test('sổ bar: pha chế; sổ quầy: mọi nhân viên; danh mục theo sổ 
   assert.equal(quay.length, 27);
   assert.deepEqual([quay[0], quay.at(-1)], ['Ly tím 700ml', 'Vim']);
   const bar = d.sheet.lines.map((l) => l.name);
-  assert.ok(bar.includes('Mandu bibigo'));
+  // Sổ bar dừng ở dòng 46 (Trà olong Shan Lài): đồ ăn vặt, đồ chiên, nước - bia đã bỏ
+  assert.equal(bar.length, 46);
+  assert.equal(bar.at(-1), 'Trà olong Shan Lài');
+  assert.ok(!bar.includes('Hạt dưa') && !bar.includes('Mandu bibigo') && !bar.includes('Bia corona'));
   assert.ok(!bar.some((n) => quay.includes(n)), 'không trùng món');
 });
 
@@ -149,6 +152,33 @@ test('quản lý đổi tên nhóm gõ nhầm → mọi món trong nhóm đổi 
   assert.equal((await t.api('/stock/quay/groups', { token: cashier, method: 'PUT', body: { from: 'Túi', to: 'X' } })).status, 403);
   assert.equal((await t.api('/stock/quay/groups', { token: manager, method: 'PUT', body: { from: 'Không có', to: 'X' } })).status, 404);
   assert.equal((await t.api('/stock/quay/groups', { token: manager, method: 'PUT', body: { from: 'Túi', to: ' ' } })).status, 400);
+});
+
+test('quản lý xóa nhóm → mọi món trong nhóm biến khỏi sổ mới, sổ đã gửi giữ nguyên; nhân viên không xóa được', async () => {
+  const before = (await t.api('/stock/quay/items', { token: manager })).body.items;
+  const n = before.filter((i) => i.grp === 'Giấy').length;
+  assert.ok(n > 0);
+  assert.equal((await t.api('/stock/quay/groups', { token: cashier, method: 'DELETE', body: { name: 'Giấy' } })).status, 403);
+  const r = await t.api('/stock/quay/groups', { token: manager, method: 'DELETE', body: { name: 'Giấy' } });
+  assert.equal(r.status, 200, r.body.error);
+  assert.equal(r.body.removed, n);
+  assert.ok(!r.body.items.some((i) => i.grp === 'Giấy'));
+  assert.equal(r.body.items.length, before.length - n);
+  assert.equal((await t.api('/stock/quay/groups', { token: manager, method: 'DELETE', body: { name: 'Giấy' } })).status, 404);
+  // Sổ đã gửi trước đó vẫn còn các món nhóm Giấy
+  const sent = t.q.get("SELECT COUNT(*) n FROM stock_lines l JOIN stock_sheets s ON s.id = l.sheet_id WHERE s.book = 'quay' AND s.status != 'draft' AND l.grp = 'Giấy'").n;
+  const hadSent = t.q.get("SELECT COUNT(*) n FROM stock_sheets WHERE book = 'quay' AND status != 'draft'").n;
+  if (hadSent) assert.ok(sent > 0);
+});
+
+test('nâng danh mục bản 4: sổ bar đã có dữ liệu → tắt đồ ăn vặt, đồ chiên, nước - bia', async () => {
+  const { migrateStockCatalog } = await import('./items.js');
+  const branch = t.q.get('SELECT branch_id FROM stock_items LIMIT 1').branch_id;
+  t.q.run("INSERT INTO stock_items (branch_id, book, grp, name, position) VALUES (?, 'bar', 'Đồ chiên', 'Mực vòng', 999)", branch);
+  t.q.run("INSERT OR REPLACE INTO meta (key, value) VALUES ('stock_catalog', '3')");
+  migrateStockCatalog();
+  assert.equal(t.q.get("SELECT COUNT(*) n FROM stock_items WHERE book = 'bar' AND active = 1 AND grp = 'Đồ chiên'").n, 0);
+  assert.equal(t.q.get("SELECT value FROM meta WHERE key = 'stock_catalog'").value, '4');
 });
 
 test('cuối ngày: báo quản lý các món còn ≤ 3', async () => {
