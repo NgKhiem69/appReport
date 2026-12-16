@@ -49,7 +49,8 @@ server/src/
     reports/            phiên báo cáo ảnh, nộp ảnh, AI chấm, cờ cảnh báo, duyệt
     cash/               chốt ca thu ngân (mục Thu ngân)
     manage/             chi nhánh, nhân viên, khung & ảnh mẫu, sổ đồ khô, tạo khung theo ca
-    zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
+    zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ, nghe tin nhắn đến
+    assistant/          trợ lý AI hỏi đáp (app + Zalo), kiến thức cho AI, câu hỏi chuyển quản lý
 web/src/
   main.jsx
   core/                 App (đăng nhập, định tuyến), Layout, api.js, Icon, styles.css
@@ -73,6 +74,12 @@ cd server; npm.cmd test
 - **Ctrl+Shift+B**: chạy API + Web.
 - **Ctrl+Shift+P → "Tasks: Run Test Task"**: chạy tất cả test. Menu **Terminal → Run Task…** còn có "Test: file đang mở", "Test: tự chạy lại khi sửa code", "Kiểm tra build giao diện".
 - **Debug** (Ctrl+Shift+D, rồi F5): "Debug API server", "Debug test: file đang mở", "Debug test: tất cả". Bấm vào lề trái số dòng để đặt điểm dừng.
+
+## Trợ lý AI hỏi đáp
+
+- Nút 💬 góc dưới phải (mọi người): hỏi về ca làm, báo cáo ảnh, sổ tồn, chốt ca… AI dùng Gemini (`GEMINI_API_KEY`) và chỉ trả lời theo hướng dẫn app, **Kiến thức cho AI** và dữ liệu thật mà người hỏi được xem. Tối đa 30 câu/người/giờ.
+- Câu AI không trả lời được → chuông của quản lý (Hỏi đáp) → trang **Trợ lý AI**: trả lời (vào hộp chat của nhân viên, và Zalo nếu hỏi qua Zalo), tích "lưu vào kiến thức" để lần sau AI tự trả lời. Không có khóa Gemini thì app tìm theo từ khóa trong kiến thức.
+- **AI trả lời trên Zalo 24/7** (quản trị bật ở trang Trợ lý AI, mặc định tắt): nhân viên bấm "Liên kết Zalo" trong hộp chat, nhắn mã 6 số cho tài khoản bot; sau đó nhắn riêng cho bot, hoặc @nhắc bot trong nhóm. Lưu ý: đây là tài khoản cá nhân (không chính thức), trả lời tự động nhiều có thể bị Zalo hạn chế; mở Zalo Web bằng tài khoản bot sẽ ngắt phần nghe tin nhắn.
 
 ## Kết nối Zalo (giai đoạn 2)
 
@@ -109,7 +116,7 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 - Trạng thái phiên: **Đang mở** (đến hạn) → **Đang trễ** (đến hết thời gian nhận trễ) → **Hết giờ**.
 - Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
 - **Chốt ca thu ngân** nhập theo 4 bước (két đầu ca → doanh thu → thu/chi → đếm két, có đếm theo mệnh giá) + sổ đồ khô dạng thẻ. Hệ thống tự kiểm tra lỗi khi gõ (két lệch, đồ khô thực tế nhiều hơn tồn + nhập, số lẻ dưới 1.000đ, giảm giá thiếu số bill/số tiền, chi không ghi lý do, số gấp ≥5 lần trung bình 7 ca). Phiếu lệch phải ghi lý do mới gửi được; khi gửi, AI Gemini viết phần "Vì sao lệch", quản lý thấy số đỏ trên menu Thu ngân và (nếu bật) nhận tin ở nhóm Zalo. Quản lý "Yêu cầu sửa" kèm lý do + hạn (1–24 giờ) – thu ngân sửa được tới hạn dù đã hết giờ ca.
-- Ảnh nhân viên nộp **tự xóa sau 1 ngày** (`PHOTO_RETENTION_DAYS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
+- Ảnh nhân viên nộp **tự xóa sau 48 giờ** (`PHOTO_RETENTION_HOURS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
 - **Khung ảnh vệ sinh** (pha chế, phục vụ, thu ngân): quản lý nhập tên + vai trò, chọn khung xuất hiện **đầu ca / giữa ca / cuối ca** → hệ thống tự tạo khung cho 4 ca 00h–06h, 06h–12h, 12h–18h, 18h–24h, ngày nào cũng có. Mỗi khung nhận ảnh 15 phút rồi khóa, vd ca 18h–24h: đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00. AI đọc giờ in trên ảnh để kiểm tra.
 - Các khung trong một nhóm **dùng chung hạng mục và ảnh mẫu**: nhập 1 lần là áp dụng cho cả nhóm.
 - **Chốt ca thu ngân** là mục riêng, không gắn với khung ảnh: 4 ca chốt mỗi ngày, mở 30 phút trước hết ca, hạn gửi 30 phút sau hết ca, trễ thêm 30 phút vẫn gửi được. Sổ đồ khô quản lý ở Thu ngân → Sổ đồ khô.

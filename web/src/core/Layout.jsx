@@ -4,6 +4,7 @@ import { useAuth, isManager } from './App.jsx';
 import { ROLE_LABEL, api } from './api.js';
 import { Icon } from './Icon.jsx';
 import Bell from './Bell.jsx';
+import ChatBox from '../modules/assistant/ChatBox.jsx';
 
 const TITLES = {
   '/': 'Việc hôm nay',
@@ -17,6 +18,7 @@ const TITLES = {
   '/zalo': 'Kết nối Zalo',
   '/thu-ngan': 'Thu ngân',
   '/so-ton-quay': 'Sổ tồn quầy',
+  '/tro-ly-ai': 'Trợ lý AI',
 };
 
 export default function Layout() {
@@ -62,7 +64,7 @@ export default function Layout() {
             </Item>
           )}
           <div className="nav-group">Sổ sách</div>
-          <Item to="/so-ton-bar"><Icon name="cup-straw" /> Sổ tồn bar</Item>
+          {(isManager(user) || user.roles.includes('barista')) && <Item to="/so-ton-bar"><Icon name="cup-straw" /> Sổ tồn bar</Item>}
           <Item to="/so-ton-quay"><Icon name="receipt" /> Sổ tồn quầy</Item>
           {isManager(user) && (
             <>
@@ -71,6 +73,7 @@ export default function Layout() {
               <Item to="/khung-bao-cao"><Icon name="images" /> Khung & ảnh mẫu</Item>
               <Item to="/nhan-vien"><Icon name="people" /> Nhân viên</Item>
               <Item to="/zalo"><Icon name="chat-dots" /> Kết nối Zalo</Item>
+              <Item to="/tro-ly-ai"><Icon name="robot" /> Trợ lý AI</Item>
             </>
           )}
         </nav>
@@ -98,6 +101,7 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
+      <ChatBox />
     </div>
   );
 }

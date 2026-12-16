@@ -7,8 +7,9 @@ const CATS = {
   ve_sinh: ['Vệ sinh', 'brush'],
   thu_ngan: ['Thu ngân', 'cash-coin'],
   so_ton: ['Sổ tồn', 'journal-text'],
+  hoi_dap: ['Hỏi đáp', 'chat-dots'],
 };
-const ORDER = ['ve_sinh', 'so_ton', 'thu_ngan'];
+const ORDER = ['hoi_dap', 've_sinh', 'so_ton', 'thu_ngan'];
 
 function ago(iso) {
   const m = Math.floor((Date.now() - new Date(iso)) / 60000);
@@ -48,6 +49,10 @@ export default function Bell({ manager }) {
   }, [open]);
 
   const seen = (ids) => api('/notifications/seen', { method: 'POST', body: ids ? { ids } : {} }).then(setData).catch(() => {});
+  const clear = (ids) => {
+    if (!ids && !confirm('Xóa hết thông báo khỏi chuông của bạn?')) return;
+    api('/notifications/clear', { method: 'POST', body: ids ? { ids } : {} }).then(setData).catch(() => {});
+  };
   const go = (n) => {
     if (!n.seen) seen([n.id]);
     setOpen(false);
@@ -75,6 +80,11 @@ export default function Bell({ manager }) {
             <button className={'pill' + (unseenOnly ? ' on' : '')} onClick={() => setUnseenOnly(!unseenOnly)}>
               {unseenOnly ? 'Tất cả' : 'Chưa xem'}
             </button>
+            {data.items.length > 0 && (
+              <button className="pill icon" onClick={() => clear(null)} title="Xóa hết thông báo" aria-label="Xóa hết thông báo">
+                <Icon name="trash" />
+              </button>
+            )}
           </div>
           <div className="bell-body">
             {!groups.length && <div className="muted bell-empty">{unseenOnly ? 'Không có thông báo chưa xem.' : 'Chưa có thông báo nào.'}</div>}
@@ -82,18 +92,24 @@ export default function Bell({ manager }) {
               <section key={c}>
                 <div className="bell-group">
                   <span>{CATS[c][0]} ({list.length})</span>
+                  <button className="link" onClick={() => clear(list.map((n) => n.id))}>Xóa nhóm</button>
                   <button className="link" onClick={() => setFolded({ ...folded, [c]: !folded[c] })}>{folded[c] ? 'Mở' : 'Thu gọn'}</button>
                 </div>
                 {!folded[c] &&
                   list.map((n) => (
-                    <button key={n.id} className={'bell-item' + (n.seen ? '' : ' unseen') + (n.needs_action && !n.handled ? ' todo' : '')} onClick={() => go(n)}>
-                      <Icon name={CATS[c][1]} />
-                      <span className="grow">
-                        <b>{n.title}</b>
-                        {n.body && <span className="bell-text">{n.body}</span>}
-                        <small>{CATS[c][0]} · {state(n)} · {ago(n.created_at)}</small>
-                      </span>
-                    </button>
+                    <div key={n.id} className="bell-row">
+                      <button className={'bell-item' + (n.seen ? '' : ' unseen') + (n.needs_action && !n.handled ? ' todo' : '')} onClick={() => go(n)}>
+                        <Icon name={CATS[c][1]} />
+                        <span className="grow">
+                          <b>{n.title}</b>
+                          {n.body && <span className="bell-text">{n.body}</span>}
+                          <small>{CATS[c][0]} · {state(n)} · {ago(n.created_at)}</small>
+                        </span>
+                      </button>
+                      <button className="bell-x" title="Xóa thông báo này" aria-label="Xóa thông báo" onClick={() => clear([n.id])}>
+                        <Icon name="x-lg" />
+                      </button>
+                    </div>
                   ))}
               </section>
             ))}

@@ -11,8 +11,10 @@ import ManageSlots from '../modules/manage/ManageSlots.jsx';
 import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
 import StockBook from '../modules/stock/StockBook.jsx';
+import StockPrint from '../modules/stock/StockPrint.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
 import Cashier from '../modules/cash/Cashier.jsx';
+import AiPage from '../modules/assistant/AiPage.jsx';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -55,6 +57,7 @@ export default function App() {
     <AuthCtx.Provider value={{ user, login, logout }}>
       <Routes>
         <Route path="/dang-nhap" element={<Login />} />
+        <Route path="/so-ton/in/:code" element={<RequireAuth><StockPrint /></RequireAuth>} />
         <Route
           element={
             <RequireAuth>
@@ -73,6 +76,7 @@ export default function App() {
           <Route path="nhan-vien" element={<RequireAuth manager><ManageStaff /></RequireAuth>} />
           <Route path="thu-ngan" element={<Cashier />} />
           <Route path="zalo" element={<RequireAuth manager><ZaloPage /></RequireAuth>} />
+          <Route path="tro-ly-ai" element={<RequireAuth manager><AiPage /></RequireAuth>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

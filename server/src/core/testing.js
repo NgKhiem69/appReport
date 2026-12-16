@@ -58,7 +58,7 @@ export async function startTestServer() {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
-  return { api, login, q, openSession, close, dir };
+  return { api, login, q, openSession, close, dir, base };
 }
 
 /** Ảnh JPEG nhỏ, mỗi lần gọi khác nhau (tránh cờ "ảnh trùng") */

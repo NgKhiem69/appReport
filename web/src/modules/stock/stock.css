@@ -34,3 +34,14 @@
 }
 .grp-head { display: flex; align-items: center; gap: 4px; }
 .grp-edit { margin-top: 14px; }
+.ln-auto .ln-val { color: var(--muted); }
+.ln-auto .ln-val.bad { color: var(--red); }
+.notice.how { font-size: 13.5px; }
+.change-log { display: flex; flex-direction: column; gap: 8px; }
+.change-log .change { border-top: 1px solid var(--line); padding-top: 6px; }
+.change-log ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.change-log s { color: var(--muted); }
+.closing-row .plain { color: inherit; text-decoration: none; }
+.month-exports { display: flex; flex-direction: column; gap: 6px; }
+.req-box .req { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.btn.danger { color: var(--red); }

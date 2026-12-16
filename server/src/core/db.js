@@ -274,6 +274,69 @@ CREATE TABLE IF NOT EXISTS notification_seen (
 );
 `);
 addColumn('branches', 'zalo_notify_stock', 'INTEGER NOT NULL DEFAULT 0'); // báo sổ tồn vào nhóm Zalo
+addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // người dùng bấm xóa khỏi chuông của mình
+
+// Trợ lý AI hỏi đáp (trong app + Zalo)
+addColumn('users', 'zalo_uid', 'TEXT');            // tài khoản Zalo đã liên kết (nhắn bot trên Zalo)
+addColumn('users', 'zalo_link_code', 'TEXT');      // mã 6 số để liên kết, hết hạn sau 15 phút
+addColumn('users', 'zalo_link_until', 'TEXT');
+db.exec(`
+-- Kiến thức quản lý soạn cho AI (quy định quán, cách làm…). branch_id NULL = mọi chi nhánh
+CREATE TABLE IF NOT EXISTS ai_knowledge (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  updated_by INTEGER, updated_at TEXT NOT NULL
+);
+-- Lịch sử hỏi đáp. role: user | assistant | manager (quản lý trả lời câu AI chuyển lên)
+CREATE TABLE IF NOT EXISTS ai_chats (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  channel TEXT NOT NULL DEFAULT 'web',   -- web | zalo
+  role TEXT NOT NULL,
+  text TEXT NOT NULL,
+  escalated INTEGER NOT NULL DEFAULT 0,  -- câu hỏi AI chưa trả lời được → chuyển quản lý
+  answered INTEGER NOT NULL DEFAULT 0,   -- quản lý đã trả lời
+  zalo_thread TEXT, zalo_group INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,     -- người dùng bấm xóa lịch sử (quản lý vẫn thấy câu chuyển lên)
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_chats_user ON ai_chats(user_id, id);
+`);
+db.exec(`
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+-- Nhân viên xin sửa sổ đã khóa (đã xác nhận / ngày cũ); quản lý duyệt thì người đó được sửa đến hết hạn
+CREATE TABLE IF NOT EXISTS stock_edit_requests (
+  id INTEGER PRIMARY KEY,
+  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
+  decided_by INTEGER, decided_at TEXT, decide_note TEXT,
+  until TEXT,                               -- được sửa đến lúc này
+  created_at TEXT NOT NULL
+);
+-- File Excel tổng hợp sổ tồn mỗi tháng (sau khi tổng hợp, dữ liệu tháng đó được dọn)
+CREATE TABLE IF NOT EXISTS stock_exports (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  month TEXT NOT NULL,             -- YYYY-MM
+  file TEXT NOT NULL,              -- tên file trong data/exports
+  sheet_count INTEGER NOT NULL DEFAULT 0,
+  removed_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (branch_id, month)
+);
+-- Lịch sử chỉnh sửa sổ tồn sau khi gửi (ai sửa, sửa gì)
+CREATE TABLE IF NOT EXISTS stock_changes (
+  id INTEGER PRIMARY KEY,
+  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
+  user_id INTEGER, user_name TEXT, is_manager INTEGER NOT NULL DEFAULT 0,
+  changes_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+`);
 
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),

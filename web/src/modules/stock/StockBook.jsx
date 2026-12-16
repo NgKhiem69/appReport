@@ -5,31 +5,41 @@ import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import StockSheet from './StockSheet.jsx';
 import StockItems from './StockItems.jsx';
+import MonthExports from './MonthExports.jsx';
 import '../cash/cash.css';
 import './stock.css';
 
 const META = {
-  bar: { role: 'barista', who: 'pha chế', path: '/so-ton-bar' },
-  quay: { role: 'cashier', who: 'thu ngân', path: '/so-ton-quay' },
+  bar: { roles: ['barista'], who: 'pha chế', path: '/so-ton-bar' },
+  quay: { roles: ['barista', 'server', 'cashier'], who: 'nhân viên', path: '/so-ton-quay' },
 };
 
-function History({ book }) {
+function History({ book, manager, admin }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
-  useEffect(() => {
-    api(`/stock/${book}/history`).then((d) => setRows(d.sheets)).catch((e) => setErr(e.message));
-  }, [book]);
-  if (err) return <div className="error">{err}</div>;
-  if (!rows) return <div className="muted">Đang tải…</div>;
-  if (!rows.length) return <div className="card muted">Chưa có sổ nào trong 14 ngày qua.</div>;
+  const load = () => api(`/stock/${book}/history`).then((d) => setRows(d.sheets)).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
+  const remove = async (r) => {
+    if (!confirm(`Xóa hẳn sổ ngày ${dateVN(r.date)} (${r.branch_name})? Không khôi phục được.\nSổ ngày sau sẽ lấy tồn đầu từ sổ gần nhất còn lại.`)) return;
+    try {
+      await api('/stock/sheets/' + r.code, { method: 'DELETE' });
+      load();
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  if (!rows) return err ? <div className="error">{err}</div> : <div className="muted">Đang tải…</div>;
   return (
     <div className="history">
+      {manager && <MonthExports admin={admin} onDone={load} />}
+      {err && <div className="error">{err}</div>}
+      {!rows.length && <div className="card muted">Chưa có sổ nào trong 30 ngày qua.</div>}
       {rows.map((r) => (
-        <Link key={r.code} to={`${META[book].path}?s=${r.code}`} className="card closing-row">
-          <div className="grow">
+        <div key={r.code} className="card closing-row">
+          <Link to={`${META[book].path}?s=${r.code}`} className="grow plain">
             <b>{dateVN(r.date)}</b> <span className="muted">· {r.branch_name}</span>
             <div className="muted small">{r.user_name || 'Chưa ai nhập'}{r.edit_count ? ` · sửa ${r.edit_count} lần` : ''}</div>
-          </div>
+          </Link>
           {r.status === 'draft' ? (
             <span className="badge red">Không gửi</span>
           ) : r.errors ? (
@@ -40,7 +50,9 @@ function History({ book }) {
             <span className="badge green">Khớp</span>
           )}
           {r.status === 'confirmed' && <span className="badge green"><Icon name="check2" /></span>}
-        </Link>
+          <Link className="icon-btn" title="Xem / tải PDF, sao chép ảnh" to={`/so-ton/in/${r.code}`}><Icon name="file-earmark-pdf" /></Link>
+          {admin && <button className="icon-btn danger" title="Xóa sổ này" onClick={() => remove(r)}><Icon name="trash" /></button>}
+        </div>
       ))}
     </div>
   );
@@ -52,13 +64,13 @@ export default function StockBook({ book }) {
   const manager = isManager(user);
   const [params, setParams] = useSearchParams();
   const code = params.get('s');
-  const tab = manager ? params.get('tab') || 'sheet' : 'sheet';
+  const tab = params.get('tab') === 'items' && !manager ? 'sheet' : params.get('tab') || 'sheet';
   const [date, setDate] = useState('');
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(user.branch_id || '');
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  const allowed = manager || user.roles.includes(META[book].role);
+  const allowed = manager || META[book].roles.some((r) => user.roles.includes(r));
 
   useEffect(() => {
     if (!isAdmin(user)) return;
@@ -85,13 +97,11 @@ export default function StockBook({ book }) {
 
   return (
     <>
-      {manager && (
-        <div className="tabs">
-          <button className={tab === 'sheet' ? 'on' : ''} onClick={() => setParams({})}><Icon name="journal-text" /> Sổ theo ngày</button>
-          <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'history' })}><Icon name="clock-history" /> Lịch sử</button>
-          <button className={tab === 'items' ? 'on' : ''} onClick={() => setParams({ tab: 'items' })}><Icon name="list-ul" /> Danh mục món</button>
-        </div>
-      )}
+      <div className="tabs">
+        <button className={tab === 'sheet' ? 'on' : ''} onClick={() => setParams({})}><Icon name="journal-text" /> Sổ theo ngày</button>
+        <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'history' })}><Icon name="clock-history" /> Lịch sử</button>
+        {manager && <button className={tab === 'items' ? 'on' : ''} onClick={() => setParams({ tab: 'items' })}><Icon name="list-ul" /> Danh mục món</button>}
+      </div>
       {(tab === 'sheet' || tab === 'items') && (
         <div className="toolbar">
           {branches.length > 1 && (
@@ -106,7 +116,7 @@ export default function StockBook({ book }) {
       )}
       {err && <div className="error">{err}</div>}
       {tab === 'history' ? (
-        <History book={book} />
+        <History book={book} manager={manager} admin={isAdmin(user)} />
       ) : tab === 'items' ? (
         <StockItems book={book} branchId={branchId} />
       ) : !data ? (

@@ -18,6 +18,10 @@ const state = {
 let api = null;
 let qrActions = null;
 let groupsCache = null;
+// Nghe tin nhắn đến (cho trợ lý AI trả lời trên Zalo). Chỉ bật khi quản trị bật "AI trả lời trên Zalo".
+let listenWanted = false;
+let listening = false;
+let messageHandler = null;
 
 const set = (patch) => Object.assign(state, patch, { since: new Date().toISOString() });
 
@@ -38,7 +42,49 @@ async function afterLogin(a) {
   }
   set({ status: 'connected', qrImage: null, scannedBy: null, account, error: null });
   console.log(`[zalo] đã kết nối: ${account.name || account.id}`);
+  listening = false;
+  if (listenWanted) startListener();
 }
+
+/** Đăng ký hàm xử lý tin nhắn đến (trợ lý AI) */
+export const onIncomingMessage = (fn) => {
+  messageHandler = fn;
+};
+
+function startListener() {
+  if (!api?.listener || listening) return;
+  try {
+    api.listener.on('message', (m) => Promise.resolve(messageHandler?.(m)).catch((e) => console.error('[zalo] lỗi xử lý tin nhắn', e?.message || e)));
+    api.listener.on('closed', (code, reason) => {
+      listening = false;
+      console.warn('[zalo] ngừng nghe tin nhắn:', code, reason || '', '(mở Zalo Web trên trình duyệt sẽ làm ngắt kết nối này)');
+    });
+    api.listener.on('error', (e) => console.error('[zalo] lỗi nghe tin nhắn', e?.message || e));
+    api.listener.start();
+    listening = true;
+    console.log('[zalo] AI đang nghe tin nhắn để trả lời');
+  } catch (e) {
+    console.error('[zalo] không bật được nghe tin nhắn', e?.message || e);
+  }
+}
+
+/** Bật / tắt nghe tin nhắn đến */
+export function setListening(on) {
+  listenWanted = !!on;
+  if (!api) return;
+  if (on) startListener();
+  else if (listening) {
+    try {
+      api.listener.stop();
+    } catch {
+      /* bỏ qua */
+    }
+    listening = false;
+  }
+}
+
+export const isListening = () => listening;
+export const ownId = () => state.account?.id || String(api?.getOwnId?.() || '');
 
 /** Đăng nhập lại bằng phiên đã lưu (khi khởi động server) */
 export async function loginSaved() {
@@ -134,6 +180,20 @@ export async function listGroups(force = false) {
   out.sort((x, y) => x.name.localeCompare(y.name, 'vi'));
   groupsCache = out;
   return out;
+}
+
+/** Gửi tin trả lời: vào nhóm (isGroup) hoặc nhắn riêng; quote = tin nhắn gốc để trích dẫn */
+export async function sendText(threadId, isGroup, text, quote) {
+  const a = requireApi();
+  const type = isGroup ? ThreadType.Group : ThreadType.User;
+  if (quote) {
+    try {
+      return await a.sendMessage({ msg: text, quote }, String(threadId), type);
+    } catch {
+      /* trích dẫn lỗi thì gửi thường */
+    }
+  }
+  return a.sendMessage({ msg: text }, String(threadId), type);
 }
 
 /** Gửi tin vào nhóm, kèm ảnh (Buffer PNG/JPG) nếu có */

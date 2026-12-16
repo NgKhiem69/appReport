@@ -54,7 +54,7 @@ export function listFor(user, { unseenOnly = false, limit = 80 } = {}) {
   const rows = q.all(
     `SELECT n.*, s.seen_at FROM notifications n
      LEFT JOIN notification_seen s ON s.notification_id = n.id AND s.user_id = ?
-     WHERE ${visibleWhere(user)} ${unseenOnly ? 'AND s.seen_at IS NULL' : ''}
+     WHERE ${visibleWhere(user)} AND COALESCE(s.cleared, 0) = 0 ${unseenOnly ? 'AND s.seen_at IS NULL' : ''}
      ORDER BY n.created_at DESC, n.id DESC LIMIT ?`,
     user.id, since, limit,
   );
@@ -78,6 +78,23 @@ export function listFor(user, { unseenOnly = false, limit = 80 } = {}) {
       created_at: n.created_at,
     })),
   };
+}
+
+/**
+ * Xóa khỏi chuông của riêng người này (người khác vẫn thấy). ids cụ thể, hoặc tất cả.
+ * Nếu sau đó thông báo có cập nhật quan trọng (notify resurface) thì hiện lại.
+ */
+export function clearFor(user, ids) {
+  const now = new Date().toISOString();
+  const list = ids ? ids.map(Number).filter(Boolean) : listFor(user, { limit: 1000 }).items.map((n) => n.id);
+  for (const id of list) {
+    q.run(
+      `INSERT INTO notification_seen (notification_id, user_id, seen_at, cleared) VALUES (?, ?, ?, 1)
+       ON CONFLICT (notification_id, user_id) DO UPDATE SET cleared = 1`,
+      id, user.id, now,
+    );
+  }
+  return list.length;
 }
 
 /** Đánh dấu đã xem: ids cụ thể, hoặc tất cả thông báo đang thấy */

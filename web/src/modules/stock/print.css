@@ -1,0 +1,34 @@
+/* Trang sổ tồn dạng giấy (xem / in / tải PDF) */
+.print-page { min-height: 100vh; background: #e9e9ec; padding: 12px; }
+.print-bar { display: flex; gap: 8px; flex-wrap: wrap; max-width: 794px; margin: 0 auto 12px; }
+.print-bar .btn.ghost { color: #222; border-color: #999; background: #fff; }
+.paper { background: #fff; color: #111; max-width: 794px; margin: 0 auto; padding: 22px 24px; font-family: 'Times New Roman', serif; font-size: 13px; }
+.paper h1 { text-align: center; font-size: 17px; margin: 0 0 10px; letter-spacing: .3px; }
+.paper-head { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin-bottom: 10px; }
+.paper table { width: 100%; border-collapse: collapse; }
+.paper th, .paper td { border: 1px solid #333; padding: 3px 5px; vertical-align: middle; }
+.paper th { background: #f1f1f1; font-size: 12px; }
+.paper tr { break-inside: avoid; }
+.paper tr.bad td { background: #fde3e0; }
+.paper .c-stt { width: 32px; text-align: center; }
+.paper .c-grp { width: 82px; text-align: center; font-weight: 700; font-size: 11.5px; text-transform: uppercase; background: #fff; }
+.paper .c-brand { width: 90px; }
+.paper .c-n { width: 58px; text-align: center; font-variant-numeric: tabular-nums; }
+.paper-note { margin: 8px 0 0; }
+.paper-box { margin-top: 10px; border: 1px solid #999; padding: 6px 10px; break-inside: avoid; }
+.paper-box ul { margin: 4px 0 0; padding-left: 18px; }
+.paper-foot { margin-top: 12px; color: #666; font-size: 11px; text-align: center; }
+@media (max-width: 600px) {
+  .print-page { padding: 6px; }
+  .paper { padding: 12px 8px; font-size: 11.5px; }
+  .paper-head { grid-template-columns: 1fr; }
+  .paper .c-brand { display: none; }
+  .paper .c-grp { width: 60px; font-size: 10px; }
+  .paper .c-n { width: 42px; }
+}
+@media print {
+  .no-print { display: none !important; }
+  .print-page { background: #fff; padding: 0; }
+  .paper { max-width: none; padding: 0; }
+  .paper .c-brand { display: table-cell; }
+}

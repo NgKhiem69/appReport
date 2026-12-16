@@ -29,7 +29,7 @@ export function recentExport(sheet) {
 }
 
 /**
- * lines: [{ item_id, name, opening, imported, exported, closing }]
+ * lines: [{ item_id, name, opening, imported, exported, closing }] (exported đã tự tính = đầu + nhập − cuối)
  * Trả về danh sách lỗi: { level: 'error'|'warn', code, item_id, text }
  */
 export function checkSheet(lines, prev, avgExport = {}) {
@@ -41,7 +41,12 @@ export function checkSheet(lines, prev, avgExport = {}) {
     if (o != null && p != null && !near(o, p)) {
       out.push({ level: 'error', code: 'dau_lech', item_id: l.item_id, text: `${l.name}: tồn đầu ${fmtN(o)} nhưng tồn cuối hôm trước ${fmtN(p)}` });
     }
-    if ([o, i, x, c].some((v) => v != null && v < 0)) {
+    if (x != null && x < 0 && [o, i, c].every((v) => v == null || v >= 0)) {
+      out.push({
+        level: 'error', code: 'xuat_am', item_id: l.item_id,
+        text: `${l.name}: tồn cuối ${fmtN(c)} nhiều hơn tồn đầu ${fmtN(o)} + nhập ${fmtN(i || 0)} – quên ghi nhập hoặc đếm sai`,
+      });
+    } else if ([o, i, x, c].some((v) => v != null && v < 0)) {
       out.push({ level: 'error', code: 'am', item_id: l.item_id, text: `${l.name}: có số âm` });
     }
     if (o != null && c != null) {

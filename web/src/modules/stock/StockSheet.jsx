@@ -1,13 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, dateVN, hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import LineCard from './LineCard.jsx';
-import { hasError, isDone } from './calc.js';
+import { AskEdit, ReviewRequests } from './EditRequest.jsx';
+import { fmt, hasError, isDone } from './calc.js';
 
 const STATUS = { draft: ['Chưa gửi', 'gray'], submitted: ['Đã gửi', 'blue'], confirmed: ['Đã xác nhận', 'green'] };
 const toForm = (lines) =>
   lines.map((l) => ({ ...l, ...Object.fromEntries(['opening', 'imported', 'exported', 'closing'].map((k) => [k, l[k] == null ? '' : String(l[k]).replace('.', ',')])) }));
-const payload = (lines) => lines.map(({ item_id, opening, imported, exported, closing, note }) => ({ item_id, opening, imported, exported, closing, note }));
+const payload = (lines) => lines.map(({ item_id, opening, imported, closing, note }) => ({ item_id, opening, imported, closing, note }));
+
+/** Lịch sử sửa sổ sau khi gửi: ai sửa, lúc nào, sửa số nào */
+export function ChangeLog({ changes }) {
+  if (!changes?.length) return null;
+  return (
+    <div className="card change-log">
+      <b><Icon name="clock-history" /> Lịch sử sửa ({changes.length})</b>
+      {changes.map((c, i) => (
+        <div key={i} className="change">
+          <div className="muted small">
+            {hhmm(c.created_at)} {dateVN(c.created_at.slice(0, 10)).slice(0, 5)} · {c.is_manager && !/^quản lý/i.test(c.user_name) ? 'Quản lý ' : ''}<b>{c.user_name}</b>
+          </div>
+          <ul>
+            {c.changes.filter((x) => x.field !== 'exported').map((x, j) => (
+              <li key={j}>{x.name}: {x.label} <s>{fmt(x.from)}</s> → <b>{fmt(x.to)}</b></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Issues({ issues, ai, aiStatus }) {
   if (!issues?.length) return <div className="issues good"><Icon name="shield-check" /> Không thấy sai sót.</div>;
@@ -85,6 +109,8 @@ export default function StockSheet({ data, reload, manager }) {
   const [busy, setBusy] = useState(false);
   const [managerEdit, setManagerEdit] = useState(false);
   const editable = data.can_edit && (!manager || s.status === 'draft' || managerEdit);
+  // Tồn đầu tự lấy từ sổ hôm trước; chỉ ghi tay khi chưa có sổ trước (ngày đầu) hoặc quản lý sửa
+  const editOpening = manager || !s.prev_date;
   const dirty = useRef(false);
 
   useEffect(() => {
@@ -130,8 +156,11 @@ export default function StockSheet({ data, reload, manager }) {
     }
     setBusy(true);
     try {
-      await api(`/stock/sheets/${s.code}${submit ? '/submit' : ''}`, { method: submit ? 'POST' : 'PUT', body: { lines: payload(lines), note } });
-      setMsg({ ok: true, text: submit ? 'Đã gửi sổ.' : 'Đã lưu nháp.' });
+      const r = await api(`/stock/sheets/${s.code}${submit ? '/submit' : ''}`, { method: submit ? 'POST' : 'PUT', body: { lines: payload(lines), note } });
+      setMsg({
+        ok: true,
+        text: submit ? 'Đã gửi sổ.' : s.status === 'draft' ? 'Đã lưu nháp.' : r.changed ? 'Đã lưu thay đổi – đã báo cho quản lý và nhân viên.' : 'Không có số nào thay đổi.',
+      });
       setManagerEdit(false);
       reload();
     } catch (e) {
@@ -166,14 +195,35 @@ export default function StockSheet({ data, reload, manager }) {
           <Icon name="check2-circle" /> {s.confirmer_name} đã xác nhận{s.confirm_note ? `: ${s.confirm_note}` : ''}
         </div>
       )}
-      {!data.can_edit && s.status === 'draft' && !manager && (
-        <div className="notice"><Icon name="clock" /> Sổ chỉ nhập được từ {hhmm(s.opens_at)} đến {hhmm(s.closes_at)}.</div>
+      {!data.can_edit && !manager && (
+        <>
+          <div className="notice">
+            <Icon name="lock" /> {s.status === 'confirmed' ? 'Sổ đã được quản lý xác nhận nên đã khóa.' : 'Sổ ngày cũ đã khóa.'} Cần sửa thì bấm “Xin sửa sổ”, quản lý duyệt là sửa được.
+          </div>
+          <AskEdit code={s.code} request={data.my_request} onDone={reload} />
+        </>
+      )}
+      {data.can_edit && !manager && data.my_request?.status === 'approved' && (
+        <div className="notice good"><Icon name="unlock" /> {data.my_request.decider_name} đã duyệt cho bạn sửa đến {hhmm(data.my_request.until)}. Mỗi số sửa đều được ghi lại.</div>
+      )}
+      {manager && <ReviewRequests requests={data.requests} onDone={reload} />}
+      {editable && (
+        <div className="notice how">
+          <Icon name="info-circle" /> Chỉ cần ghi <b>Nhập</b> (không nhập hàng thì để trống) và <b>Tồn cuối</b>.
+          {s.prev_date ? ' Tồn đầu lấy từ tồn cuối hôm trước,' : ' Ngày đầu chưa có sổ trước: ghi thêm tồn đầu,'} Xuất app tự tính.
+        </div>
       )}
 
       {(manager || s.status !== 'draft' || issues.some((i) => i.level === 'error')) && <Issues issues={issues} ai={s.ai_note} aiStatus={s.ai_status} />}
       {manager && (data.can_confirm || data.can_reopen) && <ManagerBox data={data} reload={reload} code={s.code} />}
-      {manager && s.status === 'submitted' && !managerEdit && (
-        <button className="btn ghost small" onClick={() => setManagerEdit(true)}><Icon name="pencil" /> Sửa số liệu (quản lý)</button>
+      <div className="seg">
+        <Link className="btn ghost small" to={`/so-ton/in/${s.code}`}><Icon name="file-earmark-pdf" /> Xem / tải PDF</Link>
+        {manager && s.status !== 'draft' && !managerEdit && (
+          <button className="btn ghost small" onClick={() => setManagerEdit(true)}><Icon name="pencil" /> Sửa số liệu (quản lý)</button>
+        )}
+      </div>
+      {manager && managerEdit && (
+        <div className="notice warn"><Icon name="megaphone" /> Mọi số quản lý sửa sẽ được báo chung: chuông của quản lý và nhân viên, và nhóm Zalo (nếu bật).</div>
       )}
 
       <div className="progress">
@@ -192,7 +242,7 @@ export default function StockSheet({ data, reload, manager }) {
           <h3>{g.name}</h3>
           <div className="ln-list">
             {g.lines.map((l) => (
-              <LineCard key={l.item_id} line={l} set={setLine(l.item_id)} editable={editable} flagged={!dirty.current && flagged.has(l.item_id)} />
+              <LineCard key={l.item_id} line={l} set={setLine(l.item_id)} editable={editable} editOpening={editOpening} flagged={!dirty.current && flagged.has(l.item_id)} />
             ))}
           </div>
         </section>
@@ -209,9 +259,13 @@ export default function StockSheet({ data, reload, manager }) {
             {s.status === 'draft' && (
               <button className="btn primary" disabled={busy} onClick={() => save(true)}><Icon name="send" /> Gửi sổ</button>
             )}
+            {manager && managerEdit && (
+              <button className="btn ghost" disabled={busy} onClick={() => { setManagerEdit(false); setLines(toForm(s.lines)); setIssues(s.issues); dirty.current = false; }}>Hủy sửa</button>
+            )}
           </div>
         </div>
       )}
+      <ChangeLog changes={s.changes} />
       {!editable && msg && <div className={msg.ok ? 'ok-msg' : 'error'}>{msg.text}</div>}
     </div>
   );

@@ -221,4 +221,12 @@ label.check input { width: auto; }
 .bell-item.todo .bell-text { color: var(--orange); }
 .bell-item small { color: #777; font-size: 12px; }
 .bell-empty { padding: 24px 14px; text-align: center; }
+.bell-head .pill + .pill { margin-left: 0; padding: 5px 10px; }
+.bell-head b, .bell-head .link, .bell-head .pill { white-space: nowrap; }
+.bell-group span { margin-right: auto; }
+.bell-group .link { margin-left: 12px; }
+.bell-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.bell-row .bell-item { border-bottom: 0; }
+.bell-x { flex: none; width: 40px; background: none; border: 0; color: #777; cursor: pointer; font-size: 13px; }
+.bell-x:hover { color: var(--red); background: #222; }
 .bell-foot { border: 0; border-top: 1px solid var(--line); background: #1a1a1a; color: var(--green); padding: 13px; cursor: pointer; font: inherit; font-weight: 600; }
