@@ -1,4 +1,4 @@
-# Bản đồ code – Heritage Quản trị (ShiftReport)
+# Bản đồ code – Hệ thống quản trị (ShiftReport)
 
 Tài liệu này dùng để trả lời nhanh câu hỏi **"phần này nằm ở đâu?"**. Đường dẫn tính từ thư mục `ShiftReport/`.
 Mọi file code đều có **1 dòng chú thích ở đầu** nói file đó làm gì.

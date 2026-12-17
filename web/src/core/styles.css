@@ -173,10 +173,10 @@ label.check input { width: auto; }
 .kv td { padding: 10px 6px; border-bottom: 1px solid var(--line); }
 .kv td:last-child { text-align: right; }
 
-/* ---- Thương hiệu Heritage & icon Bootstrap ---- */
+/* ---- Logo & icon Bootstrap ---- */
 .logo-img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 6px; text-align: center; }
-.login-brand img { width: 150px; height: auto; }
+.login-brand img { width: 84px; height: 84px; }
 .login-brand b { font-size: 18px; letter-spacing: 0.3px; }
 .bi { line-height: 1; vertical-align: -0.125em; }
 .nav-item .bi { width: 22px; display: inline-block; font-size: 16px; color: var(--muted); }

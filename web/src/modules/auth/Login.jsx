@@ -37,8 +37,8 @@ export default function Login() {
     <div className="login-page">
       <form className="card login-card" onSubmit={submit}>
         <div className="login-brand">
-          <img src="/logo-full.png" alt="Heritage Group" />
-          <b>Heritage Quản trị</b>
+          <img src="/logo.svg" alt="" />
+          <b>Hệ thống quản trị</b>
         </div>
         <p className="muted">Đăng nhập bằng số điện thoại</p>
         <label>Số điện thoại</label>

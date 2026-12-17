@@ -10,7 +10,7 @@
       "options": { "cwd": "${workspaceFolder}/server" },
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "group": "heritage", "panel": "dedicated" }
+      "presentation": { "group": "shiftreport", "panel": "dedicated" }
     },
     {
       "label": "Web (giao diện :5173)",
@@ -19,10 +19,10 @@
       "options": { "cwd": "${workspaceFolder}/web" },
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "group": "heritage", "panel": "dedicated" }
+      "presentation": { "group": "shiftreport", "panel": "dedicated" }
     },
     {
-      "label": "Chạy Heritage (API + Web)",
+      "label": "Chạy Hệ thống quản trị (API + Web)",
       "dependsOn": ["API (server :4000)", "Web (giao diện :5173)"],
       "dependsOrder": "parallel",
       "problemMatcher": [],

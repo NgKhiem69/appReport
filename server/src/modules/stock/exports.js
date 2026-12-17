@@ -34,7 +34,7 @@ const head = (ws, cols) => {
 export async function buildMonthWorkbook(branchId, month) {
   const branch = q.get('SELECT name FROM branches WHERE id = ?', branchId);
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Heritage Quản trị';
+  wb.creator = 'Hệ thống quản trị';
   let sheetCount = 0;
   for (const [book, meta] of Object.entries(BOOKS)) {
     const sheets = q.all(

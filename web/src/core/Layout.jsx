@@ -50,7 +50,7 @@ export default function Layout() {
     <div className={'shell' + (open ? ' nav-open' : '')}>
       <aside className="sidebar">
         <div className="brand">
-          <img src="/logo-mark.png" alt="" className="logo-img" /> Heritage Quản trị
+          <img src="/logo.svg" alt="" className="logo-img" /> Hệ thống quản trị
         </div>
         <div className="scope">
           <small>Phạm vi</small>

@@ -1,4 +1,4 @@
-# Heritage Quản trị – báo cáo ca (ShiftReport)
+# Hệ thống quản trị – báo cáo ca (ShiftReport)
 
 Website giám sát báo cáo ca của pha chế, phục vụ và thu ngân. Nhân viên nộp ảnh (đã chụp bằng app Timemark), AI so ảnh nộp với **ảnh mẫu của quản lý** và đọc dấu thời gian trên ảnh, rồi quản lý duyệt.
 
