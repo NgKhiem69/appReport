@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
 import { useAuth, isManager } from '../../core/App.jsx';
@@ -107,7 +107,7 @@ function ConfirmBox({ code, closing, onChange, canConfirm, canReopen }) {
   );
 }
 
-function ShiftClosing({ code, manager }) {
+function ShiftClosing({ code, manager, onBranch }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [managerEdit, setManagerEdit] = useState(false);
@@ -115,6 +115,7 @@ function ShiftClosing({ code, manager }) {
     api('/cash/' + code)
       .then((d) => {
         setData(d);
+        onBranch?.(d.session.branch_id);
         setErr('');
       })
       .catch((e) => setErr(e.message));
@@ -202,33 +203,29 @@ function ShiftClosing({ code, manager }) {
 
 // Mục "Thu ngân": chốt ca theo từng ca trong ngày
 /** Quản lý: danh sách món đồ khô thu ngân đếm khi chốt ca */
-function DryTab() {
-  const { user } = useAuth();
+function DryTab({ branchId }) {
+  return branchId ? <DryItems key={branchId} branchId={branchId} defaultOpen /> : null;
+}
+
+/**
+ * Quản trị (không gắn chi nhánh): chọn chi nhánh để xem chốt ca / lịch sử / sổ đồ khô.
+ * Nhân viên, quản lý chi nhánh: luôn là chi nhánh của mình.
+ */
+function useCashBranch(user) {
   const [branches, setBranches] = useState([]);
-  const [branchId, setBranchId] = useState(user.branch_id || '');
+  const [branchId, setBranchIdState] = useState(user.branch_id || Number(localStorage.getItem('cash_branch')) || '');
   useEffect(() => {
     if (user.branch_id) return;
     api('/branches').then((d) => {
       setBranches(d.branches);
-      if (d.branches[0]) setBranchId(d.branches[0].id);
+      setBranchIdState((cur) => (d.branches.some((x) => x.id === cur) ? cur : d.branches[0]?.id || ''));
     });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <>
-      {branches.length > 1 && (
-        <div className="toolbar">
-          <select value={branchId} onChange={(e) => setBranchId(Number(e.target.value))}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      {branchId && <DryItems key={branchId} branchId={branchId} defaultOpen />}
-    </>
-  );
+  }, [user.branch_id]);
+  const setBranchId = (id) => {
+    localStorage.setItem('cash_branch', id);
+    setBranchIdState(id);
+  };
+  return { branches, branchId, setBranchId, canPick: !user.branch_id };
 }
 
 export default function Cashier() {
@@ -240,17 +237,28 @@ export default function Cashier() {
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
   const code = params.get('s');
+  const { branches, branchId, setBranchId, canPick } = useCashBranch(user);
+  const ready = !canPick || branchId;
+  const repick = useRef(false);
 
   useEffect(() => {
-    if (tab !== 'shift') return;
+    if (tab !== 'shift' || !ready) return;
     setList(null);
-    api('/cash?date=' + date)
+    let alive = true; // đổi chi nhánh / ngày liên tục: bỏ kết quả cũ về muộn
+    api('/cash?date=' + date + (canPick ? '&branch_id=' + branchId : ''))
       .then((d) => {
+        if (!alive) return;
         setList(d.shifts);
-        if (!code && d.shifts.length) setParams({ s: pickDefault(d.shifts).code }, { replace: true });
+        // Chưa chọn ca, hoặc vừa đổi chi nhánh / ngày → chọn ca mặc định. Mở từ link thông báo (?s=) thì giữ đúng ca đó.
+        const cur = new URLSearchParams(window.location.search).get('s');
+        if (d.shifts.length && (!cur || repick.current)) setParams({ s: pickDefault(d.shifts).code }, { replace: true });
+        repick.current = false;
       })
-      .catch((e) => setErr(e.message));
-  }, [date, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+      .catch((e) => alive && setErr(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [date, tab, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -268,10 +276,33 @@ export default function Cashier() {
         </div>
       )}
 
-      {tab === 'history' ? (
-        <Closings />
+      {canPick && branches.length > 0 && (
+        <div className="toolbar branch-pick">
+          <Icon name="shop" />
+          <label className="muted small">Chi nhánh</label>
+          <select
+            value={branchId}
+            onChange={(e) => {
+              repick.current = true;
+              setBranchId(Number(e.target.value));
+              setParams(tab === 'shift' ? {} : { tab: params.get('tab') });
+            }}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {!ready ? (
+        <div className="muted">Đang tải…</div>
+      ) : tab === 'history' ? (
+        <Closings branchId={canPick ? branchId : null} />
       ) : tab === 'dry' ? (
-        <DryTab />
+        <DryTab branchId={branchId} />
       ) : (
         <>
           <div className="toolbar">
@@ -280,6 +311,7 @@ export default function Cashier() {
               value={date}
               max={todayVN()}
               onChange={(e) => {
+                repick.current = true;
                 setDate(e.target.value);
                 setParams({});
               }}
@@ -307,7 +339,7 @@ export default function Cashier() {
                   );
                 })}
               </div>
-              {code && <ShiftClosing key={code} code={code} manager={manager} />}
+              {code && <ShiftClosing key={code} code={code} manager={manager} onBranch={(id) => canPick && id !== branchId && setBranchId(id)} />}
             </>
           )}
         </>

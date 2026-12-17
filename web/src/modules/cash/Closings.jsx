@@ -13,7 +13,7 @@ const daysAgo = (n) => {
 };
 
 // Lịch sử chốt ca thu ngân (quản lý / kế toán đối chiếu)
-export default function Closings() {
+export default function Closings({ branchId }) {
   const [from, setFrom] = useState(daysAgo(6));
   const [to, setTo] = useState(todayVN());
   const [data, setData] = useState(null);
@@ -21,10 +21,10 @@ export default function Closings() {
 
   useEffect(() => {
     setData(null);
-    api(`/cash/history?from=${from}&to=${to}`)
+    api(`/cash/history?from=${from}&to=${to}${branchId ? '&branch_id=' + branchId : ''}`)
       .then(setData)
       .catch((e) => setErr(e.message));
-  }, [from, to]);
+  }, [from, to, branchId]);
 
   const rows = data?.closings || [];
   const sum = (k) => rows.reduce((a, c) => a + (c[k] || 0), 0);

@@ -168,3 +168,19 @@ test('thu ngân xin sửa phiếu đã khóa → quản lý duyệt → sửa, g
   const n = (await t.api('/notifications', { token: manager })).body.items.find((x) => x.link === '/thu-ngan?s=' + c1 && !x.title.startsWith('Xin sửa'));
   assert.match(n.body, /Đồ khô: 1 sai – .*thừa 78/);
 });
+
+test('quản trị chọn chi nhánh: chỉ thấy ca chốt của chi nhánh đó', async () => {
+  const admin = await t.login('0900000000');
+  const b2 = (await t.api('/branches', { token: admin, method: 'POST', body: { name: 'Chi nhánh thu ngân 2' } })).body.branch.id;
+  const main = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000004'").branch_id;
+  const all = (await t.api('/cash', { token: admin })).body.shifts;
+  const one = (await t.api('/cash?branch_id=' + b2, { token: admin })).body.shifts;
+  const mine = (await t.api('/cash?branch_id=' + main, { token: admin })).body.shifts;
+  assert.ok(one.length >= 4 && mine.length >= 4);
+  assert.equal(all.length, one.length + mine.length);
+  assert.ok(one.every((x) => x.branch_name === 'Chi nhánh thu ngân 2'));
+  // Thu ngân chi nhánh chính không xem được chi nhánh khác dù gửi branch_id
+  const c = (await t.api('/cash?branch_id=' + b2, { token: cashier })).body.shifts;
+  assert.ok(c.every((x) => x.branch_name !== 'Chi nhánh thu ngân 2'));
+  assert.equal((await t.api('/cash/history?branch_id=' + b2, { token: admin })).status, 200);
+});
