@@ -79,16 +79,21 @@ test('sổ đồ khô: thêm, đổi tên, xóa', async () => {
   assert.equal((await list()).length, before);
 });
 
-test('quản lý xem được nhân viên chi nhánh khác nhưng không sửa được', async () => {
+test('quản lý không xem, không sửa được nhân viên chi nhánh khác', async () => {
   const b = await t.api('/branches', { token: admin, method: 'POST', body: { name: 'Chi nhánh 2' } });
   assert.equal(b.status, 200);
   const branchId = b.body.branch?.id ?? t.q.get("SELECT id FROM branches WHERE name = 'Chi nhánh 2'").id;
   const u = await t.api('/users', { token: admin, method: 'POST', body: { name: 'NV khác', phone: '0911111111', roles: ['server'], branch_id: branchId } });
   assert.equal(u.status, 200);
   const users = (await t.api('/users', { token: manager })).body.users;
-  const other = users.find((x) => x.phone === '0911111111');
-  assert.ok(other, 'quản lý thấy nhân viên chi nhánh khác');
-  assert.equal(other.can_edit, false);
+  const mine = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000001'").branch_id;
+  assert.ok(users.length > 0 && users.every((x) => x.branch_id === mine), 'chỉ thấy nhân viên chi nhánh mình');
+  assert.ok(!users.some((x) => x.roles.includes('admin')), 'không thấy tài khoản quản trị');
+  // Chi nhánh: quản lý chỉ thấy chi nhánh mình, quản trị thấy cả 2
+  assert.deepEqual((await t.api('/branches', { token: manager })).body.branches.map((x) => x.id), [mine]);
+  assert.ok((await t.api('/branches', { token: admin })).body.branches.length >= 2);
+  assert.ok((await t.api('/users', { token: admin })).body.users.some((x) => x.phone === '0911111111'));
+  const other = { id: u.body.user.id };
   // Chặn sửa: trả 404 như thể không có nhân viên này, và tên không đổi
   assert.equal((await t.api('/users/' + other.id, { token: manager, method: 'PUT', body: { name: 'Đổi' } })).status, 404);
   assert.equal(t.q.get('SELECT name FROM users WHERE id = ?', other.id).name, 'NV khác');

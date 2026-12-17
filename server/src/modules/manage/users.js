@@ -20,7 +20,8 @@ function cleanRoles(user, roles) {
   return list;
 }
 
-// Quản lý xem được toàn bộ nhân viên (mọi chi nhánh) kèm thống kê báo cáo 30 ngày
+// Danh sách nhân viên kèm thống kê báo cáo 30 ngày.
+// Quản trị xem mọi chi nhánh; quản lý chỉ xem nhân viên chi nhánh mình (bảo vệ thông tin cá nhân).
 r.get('/users', requireManager, (req, res) => {
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
   const stats = Object.fromEntries(
@@ -34,7 +35,9 @@ r.get('/users', requireManager, (req, res) => {
       )
       .map((s) => [s.user_id, s]),
   );
-  const rows = q.all('SELECT * FROM users ORDER BY branch_id IS NULL, branch_id, name');
+  const rows = isAdmin(req.user)
+    ? q.all('SELECT * FROM users ORDER BY branch_id IS NULL, branch_id, name')
+    : q.all('SELECT * FROM users WHERE branch_id = ? ORDER BY name', req.user.branch_id ?? -1);
   res.json({
     users: rows.map((u) => {
       const s = stats[u.id] || {};

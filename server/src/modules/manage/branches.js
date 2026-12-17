@@ -1,14 +1,15 @@
 // Chi nhánh
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
-import { requireAdmin, isManager } from '../../core/auth.js';
+import { requireAdmin, isAdmin } from '../../core/auth.js';
 
 const r = Router();
 const bad = (res, msg) => res.status(400).json({ error: msg });
 
 // ---------- Chi nhánh ----------
 r.get('/branches', (req, res) => {
-  const rows = isManager(req.user)
+  // Quản trị thấy mọi chi nhánh; quản lý và nhân viên chỉ thấy chi nhánh của mình
+  const rows = isAdmin(req.user)
     ? q.all('SELECT * FROM branches ORDER BY name')
     : q.all('SELECT * FROM branches WHERE id = ?', req.user.branch_id ?? -1);
   res.json({ branches: rows });
