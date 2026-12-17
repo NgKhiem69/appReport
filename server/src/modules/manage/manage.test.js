@@ -163,3 +163,44 @@ test('nhân viên: Gmail + ảnh đại diện (quản lý đổi cho nhân viê
   const del = await t.api(`/users/${id}/avatar`, { token: me, method: 'DELETE' });
   assert.equal(del.body.user.avatar, null);
 });
+
+test('quản trị thêm / sửa / xóa chi nhánh (phạm vi); quản lý không được', async () => {
+  const add = await t.api('/branches', { token: admin, method: 'POST', body: { name: '  Chi   nhánh  Thử ' } });
+  assert.equal(add.status, 200, add.body.error);
+  const id = add.body.branch.id;
+  assert.equal(add.body.branch.name, 'Chi nhánh Thử');
+  assert.equal((await t.api('/branches', { token: admin, method: 'POST', body: { name: 'chi nhánh thử' } })).status, 400, 'trùng tên');
+  assert.equal((await t.api('/branches/' + id, { token: manager, method: 'PUT', body: { name: 'X' } })).status, 403);
+  assert.equal((await t.api('/branches/' + id, { token: manager, method: 'DELETE' })).status, 403);
+
+  const put = await t.api('/branches/' + id, { token: admin, method: 'PUT', body: { name: 'Chi nhánh Quận 3', address: '5 Võ Văn Tần' } });
+  assert.equal(put.status, 200, put.body.error);
+  assert.equal(put.body.branch.name, 'Chi nhánh Quận 3');
+  assert.equal(put.body.branch.address, '5 Võ Văn Tần');
+
+  // Có khung, dữ liệu tự sinh và 1 nhân viên → phải chọn nơi chuyển nhân viên
+  await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Vệ sinh', role: 'server', moments: ['dau'], branch_id: id } });
+  await t.api('/dry-items?branch_id=' + id, { token: admin });
+  const u = await t.api('/users', { token: admin, method: 'POST', body: { name: 'NV Q3', phone: '0911555666', roles: ['server'], branch_id: id } });
+  assert.equal(u.status, 200, u.body.error);
+  const noMove = await t.api('/branches/' + id, { token: admin, method: 'DELETE' });
+  assert.equal(noMove.status, 400);
+  assert.match(noMove.body.error, /Còn 1 nhân viên/);
+  const main = t.q.get('SELECT id FROM branches WHERE id != ? ORDER BY id LIMIT 1', id).id;
+  const del = await t.api('/branches/' + id, { token: admin, method: 'DELETE', body: { move_to: main } });
+  assert.equal(del.status, 200, del.body.error);
+  assert.equal(t.q.get('SELECT 1 AS x FROM branches WHERE id = ?', id), undefined);
+  assert.equal(t.q.get("SELECT branch_id FROM users WHERE phone = '0911555666'").branch_id, main);
+  assert.equal(t.q.get('SELECT COUNT(*) AS n FROM slots WHERE branch_id = ?', id).n, 0);
+});
+
+test('không xóa chi nhánh đã có báo cáo (giữ lịch sử)', async () => {
+  const main = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000001'").branch_id;
+  const s = t.q.get('SELECT id FROM sessions WHERE branch_id = ? LIMIT 1', main) ||
+    (await t.api('/sessions', { token: manager }), t.q.get('SELECT id FROM sessions WHERE branch_id = ? LIMIT 1', main));
+  const uid = t.q.get("SELECT id FROM users WHERE phone = '0900000002'").id;
+  t.q.run("INSERT INTO submissions (session_id, user_id, status) VALUES (?, ?, 'pending')", s.id, uid);
+  const r = await t.api('/branches/' + main, { token: admin, method: 'DELETE', body: { move_to: 999 } });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /báo cáo ảnh – không xóa được/);
+});

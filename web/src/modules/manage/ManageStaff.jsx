@@ -3,6 +3,7 @@ import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { Avatar, AvatarEditor } from '../../core/Avatar.jsx';
+import Branches from './Branches.jsx';
 
 const last4 = (phone) => String(phone || '').replace(/\D/g, '').slice(-4);
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
@@ -206,7 +207,6 @@ export default function ManageStaff() {
   const [branches, setBranches] = useState([]);
   const [edit, setEdit] = useState(null); // 'new' = đang thêm
   const [open, setOpen] = useState(null); // id đang xem hồ sơ
-  const [bName, setBName] = useState('');
   const [search, setSearch] = useState('');
   const [fBranch, setFBranch] = useState('');
   const [fRole, setFRole] = useState('');
@@ -231,37 +231,9 @@ export default function ManageStaff() {
   }, [users, search, fBranch, fRole, showInactive]);
   const openUser = users.find((u) => u.id === open);
 
-  const addBranch = async (e) => {
-    e.preventDefault();
-    try {
-      await api('/branches', { method: 'POST', body: { name: bName } });
-      setBName('');
-      reload();
-    } catch (e) {
-      setErr(e.message);
-    }
-  };
-
   return (
     <>
-      {admin && (
-        <div className="card">
-          <h3>Chi nhánh</h3>
-          <div className="badges">
-            {branches.map((b) => (
-              <span key={b.id} className="badge gray">
-                {b.name}
-              </span>
-            ))}
-          </div>
-          <form className="toolbar" onSubmit={addBranch}>
-            <input placeholder="Tên chi nhánh mới" value={bName} onChange={(e) => setBName(e.target.value)} />
-            <button className="btn small primary" disabled={!bName.trim()}>
-              + Thêm
-            </button>
-          </form>
-        </div>
-      )}
+      {admin && <Branches branches={branches} users={users} reload={reload} />}
 
       <div className="toolbar">
         <input placeholder="Tìm tên, SĐT hoặc Gmail" value={search} onChange={(e) => setSearch(e.target.value)} />

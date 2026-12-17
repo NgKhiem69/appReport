@@ -367,3 +367,18 @@ html { -webkit-text-size-adjust: 100%; }
 .me-form .seg { margin-top: 10px; }
 .me-edit { margin-top: 12px; }
 .role-pick .chip { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Quản trị: chi nhánh */
+.branches h3 { display: flex; align-items: center; gap: 8px; margin-top: 0; }
+.branch-list { display: flex; flex-direction: column; }
+.branch-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.branch-row:first-child { border-top: 0; }
+.branch-row.editing { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.branch-row .icon-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
+.branch-row .icon-btn.danger { color: var(--red); }
+.branch-row .icon-btn:disabled { opacity: .3; cursor: default; }
+.branch-move { flex-basis: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--red-bg); padding: 8px 10px; border-radius: 10px; }
+.branch-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin: 10px 0 6px; }
+@media (max-width: 860px) {
+  .branch-row.editing, .branch-add { grid-template-columns: 1fr; }
+}
