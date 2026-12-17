@@ -1,3 +1,4 @@
+// Xem trước và gửi tin Zalo của phiên báo cáo (quản lý)
 import { useState } from 'react';
 import { api, hhmm } from '../../../core/api.js';
 import { ERR, Msg } from '../../../core/Icon.jsx';

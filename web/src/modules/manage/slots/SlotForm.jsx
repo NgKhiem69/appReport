@@ -1,3 +1,4 @@
+// Form tạo / sửa khung lẻ: giờ mở, hạn gửi, thời gian trễ, vai trò
 import { useState } from 'react';
 import { ROLE_LABEL, STAFF_ROLES, WEEKDAYS } from '../../../core/api.js';
 

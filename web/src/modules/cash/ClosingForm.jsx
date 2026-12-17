@@ -1,3 +1,4 @@
+// Form chốt ca thu ngân: nhập tiền theo bước, đếm két, sổ đồ khô, kiểm tra lỗi ngay khi gõ, gửi
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';

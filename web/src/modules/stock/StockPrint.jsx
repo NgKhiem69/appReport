@@ -1,3 +1,4 @@
+// Bản in / PDF của 1 sổ tồn (giống sổ giấy)
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, dateVN, hhmm } from '../../core/api.js';

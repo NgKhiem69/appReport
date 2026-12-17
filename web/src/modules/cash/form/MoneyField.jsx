@@ -1,3 +1,4 @@
+// Ô nhập số tiền có định dạng 1.000.000
 import { Icon } from '../../../core/Icon.jsx';
 import { digits, money } from './fmt.js';
 

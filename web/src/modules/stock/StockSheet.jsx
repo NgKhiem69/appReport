@@ -1,3 +1,4 @@
+// Phiếu sổ tồn 1 ngày: nhập số, kiểm tra lỗi, gửi; quản lý xác nhận / yêu cầu sửa
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, dateVN, hhmm } from '../../core/api.js';

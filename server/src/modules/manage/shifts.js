@@ -1,3 +1,4 @@
+// 4 ca trong ngày, hạng mục ảnh mặc định, tạo nhóm khung (đầu ca + cuối ca cho cả 4 ca), danh mục đồ khô mặc định
 import { q } from '../../core/db.js';
 import crypto from 'node:crypto';
 

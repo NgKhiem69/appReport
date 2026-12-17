@@ -1,3 +1,4 @@
+// Trang Kết nối Zalo: đăng nhập bằng QR, chọn nhóm Zalo cho chi nhánh, bật các loại tin
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';

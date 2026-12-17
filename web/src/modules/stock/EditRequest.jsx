@@ -1,3 +1,4 @@
+// Nhân viên xin sửa sổ đã khóa / quản lý duyệt hoặc từ chối (dùng chung cho sổ tồn và chốt ca)
 import { useState } from 'react';
 import { api, dateVN, hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';

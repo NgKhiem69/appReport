@@ -1,3 +1,4 @@
+// Trang Duyệt báo cáo (quản lý): báo cáo chờ duyệt, xem ảnh + kết quả AI, Đạt / Không đạt
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ROLE_LABEL, hhmm, dateVN } from '../../core/api.js';

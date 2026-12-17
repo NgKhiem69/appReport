@@ -1,3 +1,4 @@
+// Đăng nhập bằng JWT + phân quyền: auth (bắt buộc đăng nhập), requireManager, requireAdmin, canAccessBranch
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from './config.js';
 import { q } from './db.js';

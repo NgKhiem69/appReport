@@ -1,3 +1,4 @@
+// Trang Thu ngân: chọn chi nhánh / ngày / ca, form chốt ca, xin sửa, quản lý xác nhận; tab Lịch sử và Sổ đồ khô
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';

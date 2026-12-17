@@ -1,3 +1,4 @@
+// Ảnh đại diện: hiện chữ cái đầu hoặc ảnh, cho đổi / xóa ảnh
 import { useRef, useState } from 'react';
 import { api } from './api.js';
 import { Icon } from './Icon.jsx';

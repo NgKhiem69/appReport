@@ -1,3 +1,4 @@
+// Lưu ảnh tải lên: nén JPEG bằng sharp, tính mã băm (phát hiện ảnh trùng), đường dẫn /uploads, xóa file
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

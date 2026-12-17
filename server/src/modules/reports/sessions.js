@@ -1,3 +1,4 @@
+// Phiên báo cáo: tạo phiên mỗi ngày từ khung (giờ mở, hạn gửi, trễ), trạng thái chưa mở / đang mở / hết giờ
 import crypto from 'node:crypto';
 import { q } from '../../core/db.js';
 import { PUBLIC_URL } from '../../core/config.js';

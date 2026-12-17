@@ -1,3 +1,4 @@
+// Checklist của khung: chọn mẫu (vệ sinh, pha chế, phục vụ), quản lý thêm / sửa / sắp xếp / xóa việc
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

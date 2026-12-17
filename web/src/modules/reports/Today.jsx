@@ -1,3 +1,4 @@
+// Trang Việc hôm nay: các khung đang mở và hạn còn lại của người đăng nhập
 import { useEffect, useState } from 'react';
 import { api, dateVN, todayVN } from '../../core/api.js';
 import { useAuth, isManager } from '../../core/App.jsx';

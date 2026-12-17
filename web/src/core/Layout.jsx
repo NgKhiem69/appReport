@@ -1,3 +1,4 @@
+// Bố cục chung: menu bên trái (theo vai trò), thanh trên cùng, chọn chi nhánh, nút trợ lý AI
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, isManager } from './App.jsx';

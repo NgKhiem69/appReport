@@ -1,3 +1,4 @@
+// Hộp kết quả AI của 1 ảnh: điểm giống mẫu, nhận xét, cờ cảnh báo
 import { FLAG_LABEL } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
 

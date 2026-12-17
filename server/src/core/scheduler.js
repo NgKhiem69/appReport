@@ -1,3 +1,4 @@
+// Việc chạy tự động (node-cron): mỗi phút tạo phiên + gửi Zalo + thông báo; 6h30 tổng hợp Excel tháng; mỗi giờ dọn ảnh cũ
 import cron from 'node-cron';
 import { q } from './db.js';
 import { TZ, vnDateStr } from './time.js';

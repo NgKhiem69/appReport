@@ -1,3 +1,4 @@
+// 1 món trong sổ tồn: tồn đầu + nhập − xuất (tự tính) = tồn cuối, báo lỗi
 import { Icon } from '../../core/Icon.jsx';
 import { cleanNum, exportNegative, exportOf, fmt, isDone, openingWrong, toNum } from './calc.js';
 

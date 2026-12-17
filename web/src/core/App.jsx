@@ -1,3 +1,4 @@
+// Khung ứng dụng: lưu người đăng nhập (useAuth), định tuyến các trang, chặn trang theo quyền (RequireAuth)
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { api, getToken, setToken } from './api.js';

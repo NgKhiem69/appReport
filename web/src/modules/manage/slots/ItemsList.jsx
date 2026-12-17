@@ -1,3 +1,4 @@
+// Danh sách hạng mục của khung + chọn thêm loại hạng mục (ảnh hoặc checklist)
 import { useState } from 'react';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

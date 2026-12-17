@@ -1,3 +1,4 @@
+// Cơ sở dữ liệu SQLite (node:sqlite): tạo bảng, thêm cột khi nâng cấp (addColumn), hàm q.get/all/run và tx (transaction)
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { DATA_DIR } from './config.js';

@@ -1,3 +1,4 @@
+// Trang Sổ tồn bar / Sổ tồn quầy: tab Sổ theo ngày, Lịch sử, Danh mục món
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, dateVN, todayVN } from '../../core/api.js';

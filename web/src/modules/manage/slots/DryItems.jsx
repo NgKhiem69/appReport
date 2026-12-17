@@ -1,3 +1,4 @@
+// Danh mục đồ khô thu ngân đếm khi chốt ca: thêm, đổi tên, sắp xếp, xóa
 import { useEffect, useState } from 'react';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

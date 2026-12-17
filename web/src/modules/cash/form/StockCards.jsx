@@ -1,3 +1,4 @@
+// Sổ đồ khô trong form chốt ca: tồn đầu + nhập − bán = tồn cuối, báo lỗi từng món
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../core/Icon.jsx';
 import { digits, toNum } from './fmt.js';

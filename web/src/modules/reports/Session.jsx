@@ -1,3 +1,4 @@
+// Trang 1 phiên báo cáo (/bao-cao?s=mã): nộp ảnh, tích checklist, gửi; quản lý xem kết quả
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';

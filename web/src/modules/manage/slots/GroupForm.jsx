@@ -1,3 +1,4 @@
+// Form tạo / sửa nhóm khung: tên, vai trò, đầu ca / cuối ca
 import { useState } from 'react';
 import { ROLE_LABEL, STAFF_ROLES } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

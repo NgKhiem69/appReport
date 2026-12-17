@@ -1,3 +1,4 @@
+// API /api/sessions: danh sách phiên báo cáo, xem 1 phiên, nộp ảnh từng hạng mục, tích checklist, gửi báo cáo
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';

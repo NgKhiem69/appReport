@@ -1,3 +1,4 @@
+// Đếm két theo mệnh giá tiền (500k, 200k…) → tự cộng tổng
 import { Icon } from '../../../core/Icon.jsx';
 import { money } from './fmt.js';
 

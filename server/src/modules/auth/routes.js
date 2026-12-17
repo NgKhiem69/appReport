@@ -1,3 +1,4 @@
+// API /api/auth: đăng nhập, xem / sửa thông tin cá nhân, đổi mật khẩu
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { q } from '../../core/db.js';

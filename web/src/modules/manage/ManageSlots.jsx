@@ -1,3 +1,4 @@
+// Trang Khung & ảnh mẫu: danh sách nhóm khung báo cáo theo chi nhánh
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';

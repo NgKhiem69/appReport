@@ -1,3 +1,4 @@
+// Gọi API (tự gắn token đăng nhập), định dạng ngày giờ theo giờ Việt Nam, nhãn cờ cảnh báo
 const KEY = 'sr_token';
 
 export const getToken = () => localStorage.getItem(KEY);

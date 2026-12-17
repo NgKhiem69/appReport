@@ -1,3 +1,4 @@
+// Checklist nhân viên tích khi nộp báo cáo + ô ghi sự cố
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

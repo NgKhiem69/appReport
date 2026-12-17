@@ -1,3 +1,4 @@
+// Gửi tin vào nhóm Zalo của chi nhánh: mời nộp khi khung mở, kết quả duyệt, cảnh báo thu ngân / sổ tồn
 import { q } from '../../core/db.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
 import { sessionLink, sessionState } from '../reports/sessions.js';

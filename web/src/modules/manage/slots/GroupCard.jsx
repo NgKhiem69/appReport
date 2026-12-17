@@ -1,3 +1,4 @@
+// Thẻ 1 nhóm khung: giờ các ca, hạng mục ảnh, checklist, sửa / xóa nhóm
 import { useState } from 'react';
 import { api, ROLE_LABEL } from '../../../core/api.js';
 import GroupForm from './GroupForm.jsx';

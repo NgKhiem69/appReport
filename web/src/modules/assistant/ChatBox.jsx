@@ -1,3 +1,4 @@
+// Hộp chat hỏi đáp với trợ lý AI (nút tròn góc phải màn hình)
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, hhmm } from '../../core/api.js';

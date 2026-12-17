@@ -36,29 +36,30 @@ Nếu không có khóa, hệ thống vẫn chạy bình thường và quản lý
 
 ## Cấu trúc code
 
+Xem **[docs/BAN_DO_CODE.md](docs/BAN_DO_CODE.md)**: chức năng nào nằm ở file nào, danh sách API, các bảng dữ liệu, cách xem dữ liệu SQLite, và bảng "giám khảo hỏi → mở file nào".
+
 Code chia theo **module nghiệp vụ**: mỗi thư mục chứa đủ route, xử lý, test và giao diện của một việc. Phần dùng chung nằm trong `core/`.
 
 ```
 server/src/
-  index.js              mở cổng + bật lịch (Zalo, dọn ảnh)
-  seed.js               npm run seed
+  index.js              mở cổng + bật lịch chạy tự động
+  seed.js, seed-history.js, db-view.js   dữ liệu mẫu, dữ liệu lịch sử, xem SQLite
   core/                 config, db (SQLite), time (giờ VN), auth, images, scheduler,
                         app.js (tạo Express app), demo-data.js, testing.js (hỗ trợ test)
   modules/
-    auth/               đăng nhập, đổi mật khẩu
+    auth/               đăng nhập, tài khoản
     reports/            phiên báo cáo ảnh, nộp ảnh, AI chấm, cờ cảnh báo, duyệt
-    cash/               chốt ca thu ngân (mục Thu ngân)
-    manage/             chi nhánh, nhân viên, khung & ảnh mẫu, sổ đồ khô, tạo khung theo ca
-    zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ, nghe tin nhắn đến
-    assistant/          trợ lý AI hỏi đáp (app + Zalo), kiến thức cho AI, câu hỏi chuyển quản lý
+    cash/               chốt ca thu ngân + sổ đồ khô
+    stock/              sổ tồn bar / quầy, xuất Excel tháng
+    manage/             chi nhánh, nhân viên, khung & ảnh mẫu, checklist, đồ khô
+    notifications/      chuông thông báo
+    zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
+    assistant/          trợ lý AI hỏi đáp (app + Zalo)
 web/src/
   main.jsx
-  core/                 App (đăng nhập, định tuyến), Layout, api.js, Icon, styles.css
-  modules/
-    auth/  reports/ (session/…)  cash/  manage/ (slots/…)  zalo/
+  core/                 App (đăng nhập, định tuyến), Layout (menu), api.js, Bell, Icon, styles.css
+  modules/              auth/  reports/  cash/  stock/  manage/  zalo/  assistant/
 ```
-
-Quy tắc: file quá ~250 dòng thì tách nhỏ vào thư mục con của module. Test đặt cạnh code, tên `*.test.js`.
 
 ## Test
 
@@ -125,7 +126,8 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 
 ## Lộ trình
 
-1. ✅ Lõi: tài khoản/PIN, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt
-2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ, nhắc người chưa nộp
-3. Bảng điểm chi nhánh, checklist tuần, thông báo, **Sổ tồn bar**, **Sổ tồn quầy** (đã có trang trống, chờ thông tin)
-4. Thu ngân, đưa lên server
+1. ✅ Lõi: tài khoản, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt, checklist
+2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ
+3. ✅ Thu ngân (chốt ca + sổ đồ khô), sổ tồn bar / quầy, xuất Excel tháng, chuông thông báo
+4. ✅ Trợ lý AI hỏi đáp (app + Zalo), nhiều chi nhánh, chạy thật tại https://moonlightchill.id.vn
+5. Bảng điểm chi nhánh, thống kê doanh thu theo tháng

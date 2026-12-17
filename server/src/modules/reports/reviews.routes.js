@@ -1,3 +1,4 @@
+// API /api/reviews: hàng chờ duyệt của quản lý, bấm Đạt / Không đạt
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { auth, requireManager, isAdmin, canAccessBranch } from '../../core/auth.js';

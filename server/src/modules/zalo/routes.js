@@ -1,3 +1,4 @@
+// API /api/zalo: đăng nhập Zalo bằng QR, chọn nhóm cho chi nhánh, gửi thử, gửi tin thủ công
 import { Router } from 'express';
 import { q } from '../../core/db.js';
 import { auth, requireManager, requireAdmin, isAdmin, canAccessBranch } from '../../core/auth.js';

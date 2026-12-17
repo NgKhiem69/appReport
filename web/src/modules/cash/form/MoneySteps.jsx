@@ -1,3 +1,4 @@
+// Các bước nhập tiền: két đầu ca → doanh thu → chi / nộp → két cuối ca
 import { Icon } from '../../../core/Icon.jsx';
 import MoneyField from './MoneyField.jsx';
 import CashCounter from './CashCounter.jsx';

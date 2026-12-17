@@ -1,3 +1,4 @@
+// Danh mục món của sổ tồn: thêm, đổi tên, sắp xếp, tắt món, đổi nhóm
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';

@@ -1,3 +1,4 @@
+// Trang Nhân viên: thêm / sửa nhân viên, vai trò (nhiều vai trò), khóa tài khoản, quản lý chi nhánh
 import { useEffect, useMemo, useState } from 'react';
 import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';

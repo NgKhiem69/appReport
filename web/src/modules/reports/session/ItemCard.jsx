@@ -1,3 +1,4 @@
+// 1 hạng mục ảnh: ảnh mẫu bên cạnh ảnh nộp, chụp / chọn ảnh để nộp
 import { useRef, useState } from 'react';
 import { Icon } from '../../../core/Icon.jsx';
 import AiBox from './AiBox.jsx';

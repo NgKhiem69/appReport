@@ -1,3 +1,4 @@
+// Sửa 1 hạng mục ảnh: tên, tiêu chí cho AI, ảnh mẫu
 import { useRef, useState } from 'react';
 
 export default function ItemEditor({ item, onSave, onDelete, onCancel }) {

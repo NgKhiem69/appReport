@@ -1,3 +1,4 @@
+// Tóm tắt chốt ca: két dự kiến, két đếm được, chênh lệch
 import { Icon } from '../../../core/Icon.jsx';
 import { money, toNum } from './fmt.js';
 

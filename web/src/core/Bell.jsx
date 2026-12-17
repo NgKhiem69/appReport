@@ -1,3 +1,4 @@
+// Chuông thông báo trên thanh trên cùng: đếm chưa xem, danh sách, đánh dấu đã xem / xóa
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from './api.js';

@@ -1,3 +1,4 @@
+// Hộp liệt kê lỗi chốt ca (lệch két, đồ khô sai…) và nhãn trạng thái lệch
 import { Icon } from '../../../core/Icon.jsx';
 
 export const MISMATCH = {

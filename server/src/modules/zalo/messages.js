@@ -1,3 +1,4 @@
+// Soạn nội dung tin Zalo (mời nộp báo cáo, kết quả) và mã QR dẫn tới trang nộp
 import QRCode from 'qrcode';
 import sharp from 'sharp';
 import { TZ } from '../../core/time.js';

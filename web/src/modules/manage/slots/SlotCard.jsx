@@ -1,3 +1,4 @@
+// Thẻ 1 khung lẻ (không thuộc nhóm)
 import { useState } from 'react';
 import { api, ROLE_LABEL, WEEKDAYS } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

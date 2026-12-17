@@ -1,3 +1,4 @@
+// Lịch sử chốt ca: lọc theo ngày, tổng tiền mặt / chuyển khoản / app, số ca lệch két
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';

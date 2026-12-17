@@ -1,3 +1,4 @@
+// Danh sách thẻ phiên báo cáo (dùng ở Việc hôm nay và Danh sách báo cáo)
 import { Link } from 'react-router-dom';
 import { ROLE_LABEL, STATE_LABEL, SUB_LABEL, hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';

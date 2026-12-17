@@ -1,3 +1,4 @@
+// Gọi Gemini so ảnh nhân viên nộp với ảnh mẫu của quản lý + đọc giờ trên ảnh Timemark → điểm giống (%), nhận xét
 import fs from 'node:fs';
 import { GoogleGenAI, Type } from '@google/genai';
 import { GEMINI_API_KEY, GEMINI_MODEL } from '../../core/config.js';

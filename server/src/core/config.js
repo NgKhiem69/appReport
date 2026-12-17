@@ -1,3 +1,4 @@
+// Cấu hình đọc từ .env: thư mục dữ liệu, cổng, khóa Gemini, số giờ giữ ảnh, khóa ký JWT
 import 'dotenv/config';
 import path from 'node:path';
 import fs from 'node:fs';

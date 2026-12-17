@@ -1,3 +1,4 @@
+// Trang Tài khoản: sửa thông tin cá nhân, đổi mật khẩu, liên kết Zalo với trợ lý AI
 import { useState } from 'react';
 import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth } from '../../core/App.jsx';

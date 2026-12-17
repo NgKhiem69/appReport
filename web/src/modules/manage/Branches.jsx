@@ -1,3 +1,4 @@
+// Quản trị chi nhánh: thêm, sửa, xóa (chuyển nhân viên sang chi nhánh khác)
 import { useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';

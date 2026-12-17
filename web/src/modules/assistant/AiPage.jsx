@@ -1,3 +1,4 @@
+// Trang Trợ lý AI (quản lý): kiến thức cho AI, câu hỏi AI chuyển lên quản lý, bật bot Zalo
 import { useEffect, useState } from 'react';
 import { api, dateVN, hhmm } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';

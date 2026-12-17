@@ -1,3 +1,4 @@
+// Cờ cảnh báo ảnh nộp (ngoài giờ, trùng ảnh cũ, không giống mẫu…), hàng đợi chạy AI, kết luận đạt / không đạt
 import { q } from '../../core/db.js';
 import { aiEnabled, comparePhotos } from './ai.js';
 import { absPath } from '../../core/images.js';
