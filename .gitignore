@@ -11,3 +11,7 @@ web/dist/
 *.db-shm
 zalo-session.json
 jwt-secret
+
+# Tài liệu nội bộ của quán (nội quy, lương) và database tải từ VPS
+ND-chatboxAI/
+db-vps/

@@ -13,7 +13,8 @@
     "db": "node src/db-view.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "add-users": "node src/add-users.js"
+    "add-users": "node src/add-users.js",
+    "import:knowledge": "node src/import-knowledge.js"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",
