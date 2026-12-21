@@ -20,6 +20,9 @@ export function StatusBadges({ state, subStatus, timeliness }) {
 }
 
 export default function SessionList({ sessions, showBranch }) {
+  // Hiện tên chi nhánh khi danh sách gồm nhiều chi nhánh (kể cả quản trị có gắn chi nhánh riêng)
+  const many = new Set(sessions.map((s) => s.branch_id)).size > 1;
+  showBranch = showBranch || many;
   if (!sessions.length) return <div className="card muted">Không có khung báo cáo nào.</div>;
   return (
     <div className="list">

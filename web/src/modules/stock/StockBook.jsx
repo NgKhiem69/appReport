@@ -9,6 +9,7 @@ import StockItems from './StockItems.jsx';
 import MonthExports from './MonthExports.jsx';
 import '../cash/cash.css';
 import './stock.css';
+import DateInput from '../../core/DateInput.jsx';
 
 const META = {
   bar: { roles: ['barista'], who: 'pha chế', path: '/so-ton-bar' },
@@ -111,7 +112,7 @@ export default function StockBook({ book }) {
             </select>
           )}
           {tab === 'sheet' && (
-            <input type="date" value={date} max={todayVN()} onChange={(e) => { setDate(e.target.value); setParams({}); }} />
+            <DateInput value={date} max={todayVN()} onChange={(e) => { setDate(e.target.value); setParams({}); }} />
           )}
         </div>
       )}

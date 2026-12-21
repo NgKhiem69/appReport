@@ -5,6 +5,7 @@ import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import { money } from './ClosingForm.jsx';
 import { mismatchLabel } from './form/IssuesBox.jsx';
+import DateInput from '../../core/DateInput.jsx';
 
 const SUB = { submitted: ['Chờ xác nhận', 'yellow'], confirmed: ['Đã xác nhận', 'green'] };
 const daysAgo = (n) => {
@@ -34,9 +35,9 @@ export default function Closings({ branchId }) {
     <>
       <div className="toolbar">
         <label className="muted small">Từ</label>
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <DateInput value={from} onChange={(e) => setFrom(e.target.value)} />
         <label className="muted small">đến</label>
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateInput value={to} onChange={(e) => setTo(e.target.value)} />
       </div>
       {err && <div className="error">{err}</div>}
       {!data ? (

@@ -4,6 +4,7 @@ import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth } from '../../core/App.jsx';
 import { ERR, Msg, Icon } from '../../core/Icon.jsx';
 import { AvatarEditor } from '../../core/Avatar.jsx';
+import DateInput from '../../core/DateInput.jsx';
 
 export default function Account() {
   const { user, setUser } = useAuth();
@@ -84,9 +85,9 @@ function ProfileInfo({ user, setUser }) {
         <label>Họ tên</label>
         <input value={v.name} maxLength={60} onChange={(e) => setV({ ...v, name: e.target.value })} autoFocus />
         <label>Gmail</label>
-        <input type="email" inputMode="email" placeholder="vd ten@gmail.com" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
+        <input type="email" inputMode="email" onInvalid={(e) => e.currentTarget.setCustomValidity('Gmail chưa đúng định dạng, vd ten@gmail.com')} onInput={(e) => e.currentTarget.setCustomValidity('')} placeholder="vd ten@gmail.com" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
         <label>Ngày sinh</label>
-        <input type="date" value={v.birthday} onChange={(e) => setV({ ...v, birthday: e.target.value })} />
+        <DateInput value={v.birthday} onChange={(e) => setV({ ...v, birthday: e.target.value })} />
         <label>Địa chỉ</label>
         <input value={v.address} maxLength={200} placeholder="vd 12 Lê Lợi, Quận 1" onChange={(e) => setV({ ...v, address: e.target.value })} />
         <Msg text={msg} />

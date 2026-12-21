@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, todayVN } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
 import SessionList from './SessionList.jsx';
+import DateInput from '../../core/DateInput.jsx';
 
 export default function Reports() {
   const { user } = useAuth();
@@ -34,7 +35,7 @@ export default function Reports() {
   return (
     <>
       <div className="toolbar">
-        <input type="date" value={date} max={todayVN()} onChange={(e) => set('date', e.target.value)} />
+        <DateInput value={date} max={todayVN()} onChange={(e) => set('date', e.target.value)} />
         {isAdmin(user) && (
           <select value={branch} onChange={(e) => set('branch', e.target.value)}>
             <option value="">Tất cả chi nhánh</option>

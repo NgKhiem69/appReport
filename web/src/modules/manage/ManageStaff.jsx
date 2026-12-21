@@ -5,6 +5,7 @@ import { useAuth, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { Avatar, AvatarEditor } from '../../core/Avatar.jsx';
 import Branches from './Branches.jsx';
+import DateInput from '../../core/DateInput.jsx';
 
 const last4 = (phone) => String(phone || '').replace(/\D/g, '').slice(-4);
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—');
@@ -43,13 +44,13 @@ function UserForm({ initial, branches, admin, onSave, onCancel }) {
       </div>
       <div>
         <label>Gmail (không bắt buộc)</label>
-        <input type="email" inputMode="email" placeholder="vd ten@gmail.com" value={v.email || ''} onChange={(e) => setV({ ...v, email: e.target.value })} />
+        <input type="email" inputMode="email" onInvalid={(e) => e.currentTarget.setCustomValidity('Gmail chưa đúng định dạng, vd ten@gmail.com')} onInput={(e) => e.currentTarget.setCustomValidity('')} placeholder="vd ten@gmail.com" value={v.email || ''} onChange={(e) => setV({ ...v, email: e.target.value })} />
       </div>
       {initial.id && (
         <>
           <div>
             <label>Ngày sinh</label>
-            <input type="date" value={v.birthday || ''} onChange={(e) => setV({ ...v, birthday: e.target.value })} />
+            <DateInput value={v.birthday || ''} onChange={(e) => setV({ ...v, birthday: e.target.value })} />
           </div>
           <div>
             <label>Địa chỉ</label>

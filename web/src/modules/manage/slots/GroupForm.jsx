@@ -23,7 +23,7 @@ export default function GroupForm({ initial, onSave, onCancel, isNew }) {
     setErr('');
     setBusy(true);
     try {
-      await onSave(v);
+      await onSave({ ...v, name: v.name.trim() });
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -70,7 +70,7 @@ export default function GroupForm({ initial, onSave, onCancel, isNew }) {
       </div>
       {err && <div className="error span2">{err}</div>}
       <div className="span2 seg">
-        <button className="btn primary" disabled={busy}>
+        <button className="btn primary" disabled={busy || !v.name.trim()}>
           {isNew ? 'Tạo khung' : 'Lưu'}
         </button>
         {onCancel && (

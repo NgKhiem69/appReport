@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
-import { useAuth, isManager } from '../../core/App.jsx';
+import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import Closings from './Closings.jsx';
@@ -10,6 +10,7 @@ import DryItems from '../manage/slots/DryItems.jsx';
 import { AskEdit, ReviewRequests } from '../stock/EditRequest.jsx';
 import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
 import './cash.css';
+import DateInput from '../../core/DateInput.jsx';
 
 const shiftName = (n) => n;
 const STATUS = {
@@ -214,19 +215,21 @@ function DryTab({ branchId }) {
  */
 function useCashBranch(user) {
   const [branches, setBranches] = useState([]);
-  const [branchId, setBranchIdState] = useState(user.branch_id || Number(localStorage.getItem('cash_branch')) || '');
+  // Quản trị luôn được chọn chi nhánh (kể cả khi tài khoản có gắn chi nhánh riêng)
+  const pick = isAdmin(user);
+  const [branchId, setBranchIdState] = useState((pick && Number(localStorage.getItem('cash_branch'))) || user.branch_id || '');
   useEffect(() => {
-    if (user.branch_id) return;
+    if (!pick) return;
     api('/branches').then((d) => {
       setBranches(d.branches);
       setBranchIdState((cur) => (d.branches.some((x) => x.id === cur) ? cur : d.branches[0]?.id || ''));
     });
-  }, [user.branch_id]);
+  }, [pick]);
   const setBranchId = (id) => {
     localStorage.setItem('cash_branch', id);
     setBranchIdState(id);
   };
-  return { branches, branchId, setBranchId, canPick: !user.branch_id };
+  return { branches, branchId, setBranchId, canPick: pick };
 }
 
 export default function Cashier() {
@@ -307,8 +310,7 @@ export default function Cashier() {
       ) : (
         <>
           <div className="toolbar">
-            <input
-              type="date"
+            <DateInput
               value={date}
               max={todayVN()}
               onChange={(e) => {
@@ -328,10 +330,11 @@ export default function Cashier() {
               <div className="shift-chips">
                 {list.map((x) => {
                   const [label, color] = STATUS[x.status] || STATUS.draft;
+                  const manyBranches = new Set(list.map((y) => y.branch_name)).size > 1;
                   return (
                     <button key={x.code} className={'shift-chip' + (x.code === code ? ' on' : '')} onClick={() => setParams({ s: x.code })}>
                       <b>{shiftName(x.slot_name)}</b>
-                      <small>{x.date !== date ? dateVN(x.date).slice(0, 5) + ' · ' : ''}{STATE[x.state]}</small>
+                      <small>{manyBranches ? x.branch_name + ' · ' : ''}{x.date !== date ? dateVN(x.date).slice(0, 5) + ' · ' : ''}{STATE[x.state]}</small>
                       <span className={'badge ' + color}>{label}</span>
                       {x.mismatch && x.status !== 'draft' && (
                         <span className={'badge ' + MISMATCH[x.mismatch][1]}>{mismatchLabel(x.mismatch, x.edit_count)}</span>

@@ -125,3 +125,4 @@
 .branch-pick { align-items: center; gap: 8px; }
 .branch-pick .bi { color: var(--green); }
 .branch-pick select { flex: 1; max-width: 320px; }
+.issues.none { background: #222; color: var(--muted); font-weight: 600; display: flex; gap: 8px; }

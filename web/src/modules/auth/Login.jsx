@@ -40,10 +40,10 @@ export default function Login() {
           <img src="/logo.svg" alt="" />
           <b>Hệ thống quản trị</b>
         </div>
-        <p className="muted">Đăng nhập bằng số điện thoại</p>
+        <p className="muted login-sub">Đăng nhập bằng số điện thoại</p>
         <label>Số điện thoại</label>
-        <input inputMode="tel" autoComplete="username" value={phone} onChange={(e) => setPhone(e.target.value.trim())} />
-        <label>Mật khẩu (4 số cuối số điện thoại)</label>
+        <input type="tel" inputMode="numeric" autoComplete="username" placeholder="vd 0901234567" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} />
+        <label>Mã PIN (mặc định là 4 số cuối số điện thoại)</label>
         <input
           type="password"
           inputMode="numeric"
@@ -53,7 +53,7 @@ export default function Login() {
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
         />
         {err && <div className="error">{err}</div>}
-        <button className="btn primary block" disabled={busy || !phone || pin.length < 4}>
+        <button className="btn primary block" disabled={busy || phone.length < 9 || pin.length < 4}>
           {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
       </form>

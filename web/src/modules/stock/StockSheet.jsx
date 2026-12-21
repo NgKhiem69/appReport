@@ -34,7 +34,8 @@ export function ChangeLog({ changes }) {
   );
 }
 
-function Issues({ issues, ai, aiStatus }) {
+function Issues({ issues, ai, aiStatus, empty }) {
+  if (empty && !issues?.length) return <div className="issues none"><Icon name="info-circle" /> Chưa nhập dữ liệu.</div>;
   if (!issues?.length) return <div className="issues good"><Icon name="shield-check" /> Không thấy sai sót.</div>;
   const errs = issues.filter((i) => i.level === 'error');
   return (
@@ -140,7 +141,7 @@ export default function StockSheet({ data, reload, manager }) {
   const shown = lines.filter(
     (l) =>
       (filter === 'all' || (filter === 'todo' && !isDone(l)) || (filter === 'bad' && errs.includes(l))) &&
-      (!q || l.name.toLowerCase().includes(q.toLowerCase())),
+      (!q.trim() || l.name.toLowerCase().includes(q.trim().toLowerCase())),
   );
   const groups = [];
   for (const l of shown) {
@@ -215,7 +216,7 @@ export default function StockSheet({ data, reload, manager }) {
         </div>
       )}
 
-      {(manager || s.status !== 'draft' || issues.some((i) => i.level === 'error')) && <Issues issues={issues} ai={s.ai_note} aiStatus={s.ai_status} />}
+      {(manager || s.status !== 'draft' || issues.some((i) => i.level === 'error')) && <Issues issues={issues} ai={s.ai_note} aiStatus={s.ai_status} empty={done === 0} />}
       {manager && (data.can_confirm || data.can_reopen) && <ManagerBox data={data} reload={reload} code={s.code} />}
       <div className="seg">
         <Link className="btn ghost small" to={`/so-ton/in/${s.code}`}><Icon name="file-earmark-pdf" /> Xem / tải PDF</Link>
