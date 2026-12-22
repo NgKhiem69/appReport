@@ -126,3 +126,10 @@
 .branch-pick .bi { color: var(--green); }
 .branch-pick select { flex: 1; max-width: 320px; }
 .issues.none { background: #222; color: var(--muted); font-weight: 600; display: flex; gap: 8px; }
+
+/* Tab "Theo tháng": mỗi ngày 1 thẻ, 4 ca xếp lưới */
+.month-day { margin-bottom: 10px; }
+.month-day-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.month-day-shifts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.month-day-shifts .shift-chip { padding: 8px; }
+@media (max-width: 700px) { .month-day-shifts { grid-template-columns: repeat(2, 1fr); } }

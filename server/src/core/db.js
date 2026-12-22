@@ -353,6 +353,16 @@ CREATE TABLE IF NOT EXISTS stock_exports (
   created_at TEXT NOT NULL,
   UNIQUE (branch_id, month)
 );
+-- File Excel tổng hợp chốt ca thu ngân mỗi tháng (dữ liệu phiếu vẫn giữ nguyên)
+CREATE TABLE IF NOT EXISTS cash_exports (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  month TEXT NOT NULL,             -- YYYY-MM
+  file TEXT NOT NULL,              -- tên file trong data/exports
+  closing_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (branch_id, month)
+);
 -- Lịch sử chỉnh sửa sổ tồn sau khi gửi (ai sửa, sửa gì)
 CREATE TABLE IF NOT EXISTS stock_changes (
   id INTEGER PRIMARY KEY,

@@ -1,4 +1,4 @@
-// Trang Thu ngân: chọn chi nhánh / ngày / ca, form chốt ca, xin sửa, quản lý xác nhận; tab Lịch sử và Sổ đồ khô
+// Trang Thu ngân: chọn chi nhánh / ngày / ca, form chốt ca, xin sửa, quản lý xác nhận; tab Theo tháng, Lịch sử (+ file Excel tháng) và Sổ đồ khô
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
@@ -6,6 +6,8 @@ import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import Closings from './Closings.jsx';
+import CashExports from './CashExports.jsx';
+import MonthView from './MonthView.jsx';
 import DryItems from '../manage/slots/DryItems.jsx';
 import { AskEdit, ReviewRequests } from '../stock/EditRequest.jsx';
 import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
@@ -236,8 +238,9 @@ export default function Cashier() {
   const { user } = useAuth();
   const manager = isManager(user);
   const [params, setParams] = useSearchParams();
-  const tab = !manager ? 'shift' : params.get('tab') === 'lich-su' ? 'history' : params.get('tab') === 'do-kho' ? 'dry' : 'shift';
-  const [date, setDate] = useState(todayVN());
+  const TABS = { thang: 'month', ...(manager ? { 'lich-su': 'history', 'do-kho': 'dry' } : {}) };
+  const tab = TABS[params.get('tab')] || 'shift';
+  const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : todayVN()));
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
   const code = params.get('s');
@@ -266,19 +269,24 @@ export default function Cashier() {
 
   return (
     <>
-      {manager && (
-        <div className="tabs">
-          <button className={tab === 'shift' ? 'on' : ''} onClick={() => setParams({})}>
-            <Icon name="cash-stack" /> Chốt ca
-          </button>
-          <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'lich-su' })}>
-            <Icon name="clock-history" /> Lịch sử
-          </button>
-          <button className={tab === 'dry' ? 'on' : ''} onClick={() => setParams({ tab: 'do-kho' })}>
-            <Icon name="box-seam" /> Sổ đồ khô
-          </button>
-        </div>
-      )}
+      <div className="tabs">
+        <button className={tab === 'shift' ? 'on' : ''} onClick={() => setParams({})}>
+          <Icon name="cash-stack" /> Chốt ca
+        </button>
+        <button className={tab === 'month' ? 'on' : ''} onClick={() => setParams({ tab: 'thang' })}>
+          <Icon name="calendar3" /> Theo tháng
+        </button>
+        {manager && (
+          <>
+            <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'lich-su' })}>
+              <Icon name="clock-history" /> Lịch sử
+            </button>
+            <button className={tab === 'dry' ? 'on' : ''} onClick={() => setParams({ tab: 'do-kho' })}>
+              <Icon name="box-seam" /> Sổ đồ khô
+            </button>
+          </>
+        )}
+      </div>
 
       {canPick && branches.length > 0 && (
         <div className="toolbar branch-pick">
@@ -303,8 +311,19 @@ export default function Cashier() {
 
       {!ready ? (
         <div className="muted">Đang tải…</div>
+      ) : tab === 'month' ? (
+        <MonthView
+          branchId={canPick ? branchId : null}
+          onOpen={(d, s) => {
+            setDate(d);
+            setParams({ s });
+          }}
+        />
       ) : tab === 'history' ? (
-        <Closings branchId={canPick ? branchId : null} />
+        <>
+          <CashExports admin={isAdmin(user)} branchId={canPick ? branchId : null} />
+          <Closings branchId={canPick ? branchId : null} />
+        </>
       ) : tab === 'dry' ? (
         <DryTab branchId={branchId} />
       ) : (

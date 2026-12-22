@@ -10,6 +10,9 @@ import { mismatchOf } from './checks.js';
 import { submitClosing, requestFix } from './workflow.js';
 import { markHandled } from '../notifications/service.js';
 import { createRequest, decideRequest, myRequest, pendingRequests } from './requests.js';
+import path from 'node:path';
+import { exportCashMonth, listCashExports } from './exports.js';
+import { EXPORT_DIR, prevMonth } from '../stock/exports.js';
 
 const r = Router();
 r.use(auth);
@@ -104,6 +107,69 @@ r.get('/pending-count', (req, res) => {
     ...params,
   );
   res.json({ count: rows.filter((x) => x.issues_json && mismatchOf(JSON.parse(x.issues_json)) !== 'khop').length });
+});
+
+// Xem theo tháng (thu ngân + quản lý): mỗi ngày đã qua trong tháng có những ca nào, đã gửi chưa, khớp hay lệch
+r.get('/month', (req, res) => {
+  const today = vnDateStr();
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month : today.slice(0, 7);
+  if (month > today.slice(0, 7)) return res.status(400).json({ error: 'Chưa tới tháng này' });
+  const params = [month, today];
+  const where = 'substr(s.date, 1, 7) = ? AND s.date <= ?' + branchFilter(req, params);
+  const rows = q.all(
+    `SELECT s.code, s.date, s.shift_no, s.slot_name, b.name AS branch_name,
+       c.status, c.opening_cash, c.cash_sales, c.transfer, c.delivery_app, c.other_income, c.expenses, c.cash_moved,
+       c.closing_cash, c.issues_json, c.edit_count, u.name AS user_name
+     FROM cash_shifts s
+     JOIN branches b ON b.id = s.branch_id
+     LEFT JOIN cash_closings c ON c.shift_id = s.id
+     LEFT JOIN users u ON u.id = c.user_id
+     WHERE ${where}
+     ORDER BY s.date DESC, b.name, s.shift_no`,
+    ...params,
+  );
+  const days = [];
+  for (const x of rows) {
+    if (days.at(-1)?.date !== x.date) days.push({ date: x.date, cash_sales: 0, transfer: 0, delivery_app: 0, shifts: [] });
+    const d = days.at(-1);
+    const sent = x.status && x.status !== 'draft';
+    if (sent) for (const k of ['cash_sales', 'transfer', 'delivery_app']) d[k] += x[k] || 0;
+    d.shifts.push({
+      code: x.code, shift_no: x.shift_no, slot_name: x.slot_name, branch_name: x.branch_name,
+      status: x.status || 'draft', user_name: x.user_name, edit_count: x.edit_count,
+      ...(sent ? withMoney(x) : { mismatch: null, cash_diff: null, expected_cash: null, issues_json: undefined }),
+    });
+  }
+  res.json({ month, days });
+});
+
+// ---- File Excel chốt ca theo tháng ----
+r.get('/exports', (req, res) => {
+  if (!isManager(req.user)) return res.status(403).json({ error: 'Chỉ quản lý' });
+  res.json({ exports: listCashExports(isAdmin(req.user) ? null : req.user.branch_id ?? -1), next_month: prevMonth() });
+});
+
+r.get('/exports/:id/file', (req, res) => {
+  if (!isManager(req.user)) return res.status(403).json({ error: 'Chỉ quản lý' });
+  const e = q.get('SELECT * FROM cash_exports WHERE id = ?', Number(req.params.id));
+  if (!e || !canAccessBranch(req.user, e.branch_id)) return res.status(404).json({ error: 'Không có file này' });
+  res.download(path.join(EXPORT_DIR, e.file), e.file, (err) => err && !res.headersSent && res.status(404).json({ error: 'File đã bị xóa' }));
+});
+
+// Quản trị tổng hợp ngay 1 tháng đã qua (bình thường app tự làm sáng ngày 1)
+r.post('/exports', async (req, res) => {
+  if (!isAdmin(req.user)) return res.status(403).json({ error: 'Chỉ quản trị' });
+  const month = String(req.body?.month || '');
+  if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ error: 'Chọn tháng' });
+  if (month >= vnDateStr().slice(0, 7)) return res.status(400).json({ error: 'Chỉ tổng hợp tháng đã qua' });
+  const ids = req.body?.branch_id ? [Number(req.body.branch_id)] : q.all('SELECT id FROM branches').map((b) => b.id);
+  const made = [];
+  for (const id of ids) {
+    const e = await exportCashMonth(id, month);
+    if (e) made.push(e);
+  }
+  if (!made.length) return res.status(400).json({ error: `Tháng ${month.split('-').reverse().join('/')} chưa có phiếu chốt ca nào đã gửi` });
+  res.json({ made: made.length, exports: listCashExports(null) });
 });
 
 function load(req, res) {

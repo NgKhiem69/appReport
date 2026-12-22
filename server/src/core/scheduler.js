@@ -12,6 +12,7 @@ import { zaloTick } from '../modules/zalo/notify.js';
 import { loginSaved } from '../modules/zalo/client.js';
 import { notificationTick } from '../modules/notifications/events.js';
 import { monthlyExportTick } from '../modules/stock/exports.js';
+import { monthlyCashExportTick } from '../modules/cash/exports.js';
 import { initZaloBot } from '../modules/assistant/zalo-bot.js';
 
 /** Xóa file ảnh nhân viên nộp quá hạn lưu; giữ lại điểm, nhận xét, kết quả duyệt */
@@ -49,8 +50,11 @@ export function startScheduler() {
   );
   // Sổ tồn: tháng trước chưa có file Excel thì tổng hợp rồi dọn dữ liệu tháng đó
   const exportTick = () => monthlyExportTick().then((r) => r.length && console.log('[sổ tồn] đã tổng hợp Excel:', r.map((x) => x.file).join(', '))).catch((e) => console.error('[sổ tồn] lỗi tổng hợp Excel', e?.message || e));
+  // Chốt ca thu ngân: tháng trước chưa có file Excel thì tổng hợp (không xóa phiếu)
+  const cashExportTick = () => monthlyCashExportTick().then((r) => r.length && console.log('[chốt ca] đã tổng hợp Excel:', r.map((x) => x.file).join(', '))).catch((e) => console.error('[chốt ca] lỗi tổng hợp Excel', e?.message || e));
   exportTick();
-  cron.schedule('30 6 * * *', exportTick, { timezone: TZ });
+  cashExportTick();
+  cron.schedule('30 6 * * *', () => { exportTick(); cashExportTick(); }, { timezone: TZ });
   // Mỗi giờ (phút 5): xóa ảnh nộp quá hạn lưu
   cron.schedule('5 * * * *', cleanupOldPhotos, { timezone: TZ });
 }

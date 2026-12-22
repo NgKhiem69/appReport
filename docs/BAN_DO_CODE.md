@@ -15,7 +15,7 @@ Mọi file code đều có **1 dòng chú thích ở đầu** nói file đó là
         │
         ├── SQLite  server/data/app.db        ← toàn bộ dữ liệu (1 file)
         ├── Ảnh     server/data/uploads/       ← ảnh mẫu, ảnh nhân viên nộp
-        ├── Excel   server/data/exports/       ← file sổ tồn theo tháng
+        ├── Excel   server/data/exports/       ← file Excel sổ tồn + chốt ca theo tháng
         ├── Gemini AI   (so ảnh, giải thích lỗi, trợ lý hỏi đáp)
         └── Zalo        (gửi tin vào nhóm, bot trả lời)
 ```
@@ -49,10 +49,12 @@ Phần dùng chung: `server/src/core/` (cơ sở dữ liệu, đăng nhập, gi�
 | AI chấm ảnh, cờ cảnh báo | `modules/reports/ai.js`, `checks.js` | `modules/reports/session/AiBox.jsx` | `submission_photos` |
 | Duyệt báo cáo | `modules/reports/reviews.routes.js` | `modules/reports/ReviewQueue.jsx` | `submissions` |
 | Thu ngân – chốt ca | `modules/cash/routes.js`, `service.js`, `checks.js`, `workflow.js` | `modules/cash/Cashier.jsx`, `ClosingForm.jsx`, `form/*` | `cash_shifts`, `cash_closings` |
+| Thu ngân – xem theo tháng | `modules/cash/routes.js` – `GET /month` | `modules/cash/MonthView.jsx` | `cash_shifts`, `cash_closings` |
 | Thu ngân – sổ đồ khô | `modules/cash/service.js`, `checks.js`, `modules/manage/dry-items.js` | `modules/cash/form/StockCards.jsx`, `manage/slots/DryItems.jsx` | `dry_items`, `cash_closing_stock` |
 | Xin sửa chốt ca / sổ tồn | `modules/cash/requests.js`, `modules/stock/requests.js` | `modules/stock/EditRequest.jsx` | `cash_edit_requests`, `stock_edit_requests` |
 | Sổ tồn bar / quầy | `modules/stock/routes.js`, `service.js`, `checks.js`, `workflow.js`, `items.js` | `modules/stock/StockBook.jsx`, `StockSheet.jsx`, `LineCard.jsx` | `stock_items`, `stock_sheets`, `stock_lines`, `stock_changes` |
 | Xuất Excel tháng, in PDF | `modules/stock/exports.js` | `modules/stock/MonthExports.jsx`, `StockPrint.jsx` | `stock_exports` |
+| Xuất Excel chốt ca tháng | `modules/cash/exports.js` | `modules/cash/CashExports.jsx` | `cash_exports` |
 | Khung & ảnh mẫu, checklist | `modules/manage/slot-groups.js`, `slots.js`, `shifts.js`, `checklists.js` | `modules/manage/ManageSlots.jsx`, `slots/*` | `slots`, `slot_items`, `slot_checklist` |
 | Nhân viên, chi nhánh | `modules/manage/users.js`, `branches.js` | `modules/manage/ManageStaff.jsx`, `Branches.jsx` | `users`, `branches` |
 | Chuông thông báo | `modules/notifications/service.js`, `events.js` | `core/Bell.jsx` | `notifications`, `notification_seen` |
@@ -79,7 +81,7 @@ Phần dùng chung: `server/src/core/` (cơ sở dữ liệu, đăng nhập, gi�
 | Thông báo chuông tạo ở đâu? | `modules/notifications/events.js` và `service.js` – hàm `notify` |
 | Trợ lý AI trả lời dựa vào gì? | `modules/assistant/context.js` (dữ liệu ca của người hỏi) + `ai_knowledge` (quản lý soạn) → `modules/assistant/ai.js` |
 | Bot Zalo chỉ trả lời người đã liên kết? | `modules/assistant/zalo-bot.js` – `handleZaloMessage` |
-| Xuất Excel tháng làm thế nào? | `modules/stock/exports.js` – `buildMonthWorkbook`, `exportMonth`; tự chạy 6h30 sáng ngày 1 (scheduler) |
+| Xuất Excel tháng làm thế nào? | Sổ tồn: `modules/stock/exports.js` – `buildMonthWorkbook`, `exportMonth`; chốt ca: `modules/cash/exports.js` – `buildCashWorkbook`, `exportCashMonth`; cả hai tự chạy 6h30 sáng ngày 1 (scheduler) |
 | Ảnh cũ có bị xóa không? | `core/scheduler.js` – `cleanupOldPhotos` (giữ 48 giờ, đổi ở `core/config.js`) |
 | Test ở đâu, chạy thế nào? | `server/src/modules/*/*.test.js`, công cụ test chung `core/testing.js`; chạy `cd server; npm test` |
 | Giao diện chia trang ở đâu? | `web/src/core/App.jsx` (định tuyến), `web/src/core/Layout.jsx` (menu theo vai trò) |
@@ -94,7 +96,7 @@ Gắn vào app ở `server/src/core/app.js`.
 | `/api/auth` | `modules/auth/routes.js` | `POST /login`, `GET/PUT /me`, `POST /pin` |
 | `/api/sessions` | `modules/reports/routes.js` | danh sách phiên, `GET /:code`, nộp ảnh `POST /:code/items/:itemId/photo`, `PUT /:code/checklist`, `POST /:code/submit` |
 | `/api/reviews` | `modules/reports/reviews.routes.js` | hàng chờ duyệt, `POST /:id` (Đạt / Không đạt) |
-| `/api/cash` | `modules/cash/routes.js` | danh sách ca, `/history`, `GET/PUT /:code`, `/check`, `/submit`, `/confirm`, xin sửa |
+| `/api/cash` | `modules/cash/routes.js` | danh sách ca, `/month`, `/history`, `/exports` (Excel), `GET/PUT /:code`, `/check`, `/submit`, `/confirm`, xin sửa |
 | `/api/stock` | `modules/stock/routes.js` | danh mục món, phiếu theo ngày, gửi / xác nhận / xin sửa, `/exports` (Excel) |
 | `/api/notifications` | `modules/notifications/routes.js` | chuông: danh sách, đã xem, xóa |
 | `/api/assistant` | `modules/assistant/routes.js` | hỏi AI, lịch sử, kiến thức, câu hỏi chuyển quản lý, liên kết Zalo |
@@ -110,7 +112,7 @@ Tạo trong `server/src/core/db.js`.
 | Tổ chức | `branches`, `users` | chi nhánh; nhân viên (vai trò, mật khẩu đã mã hóa, Zalo) |
 | Báo cáo ảnh | `slots`, `slot_items`, `slot_checklist` | khung báo cáo, hạng mục ảnh + ảnh mẫu, checklist |
 | | `sessions`, `submissions`, `submission_photos` | phiên mỗi ngày, lần nộp, từng ảnh + kết quả AI |
-| Thu ngân | `cash_shifts`, `cash_closings`, `cash_closing_stock`, `dry_items`, `cash_edit_requests` | 4 ca/ngày, số tiền chốt ca, đồ khô từng ca, danh mục đồ khô, đơn xin sửa |
+| Thu ngân | `cash_shifts`, `cash_closings`, `cash_closing_stock`, `dry_items`, `cash_edit_requests`, `cash_exports` | 4 ca/ngày, số tiền chốt ca, đồ khô từng ca, danh mục đồ khô, đơn xin sửa, file Excel tháng |
 | Sổ tồn | `stock_items`, `stock_sheets`, `stock_lines`, `stock_changes`, `stock_edit_requests`, `stock_exports` | danh mục món, phiếu mỗi ngày, số từng món, lịch sử sửa, đơn xin sửa, file Excel tháng |
 | Thông báo | `notifications`, `notification_seen`, `zalo_logs` | chuông, ai đã xem, tin Zalo đã gửi |
 | Trợ lý AI | `ai_chats`, `ai_knowledge` | hỏi đáp, kiến thức quản lý soạn |

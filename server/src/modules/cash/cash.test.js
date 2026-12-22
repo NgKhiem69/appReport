@@ -184,3 +184,61 @@ test('quản trị chọn chi nhánh: chỉ thấy ca chốt của chi nhánh đ
   assert.ok(c.every((x) => x.branch_name !== 'Chi nhánh thu ngân 2'));
   assert.equal((await t.api('/cash/history?branch_id=' + b2, { token: admin })).status, 200);
 });
+
+test('xem theo tháng: thu ngân thấy từng ngày đã qua trong tháng, 4 ca/ngày, ca đã gửi có kết quả khớp/lệch', async () => {
+  assert.equal((await t.api('/cash/month', { token: barista })).status, 403);
+  const date = t.q.get('SELECT date FROM cash_shifts WHERE code = ?', c1).date;
+  const r = await t.api('/cash/month?month=' + date.slice(0, 7), { token: cashier });
+  assert.equal(r.status, 200, r.body?.error);
+  const day = r.body.days.find((d) => d.date === date);
+  assert.equal(day.shifts.length, 4);
+  const s1 = day.shifts.find((s) => s.code === c1);
+  assert.notEqual(s1.status, 'draft');
+  assert.ok(s1.mismatch);
+  assert.equal(day.cash_sales, t.q.get(
+    "SELECT COALESCE(SUM(c.cash_sales), 0) AS v FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE s.date = ? AND s.branch_id = ? AND c.status != 'draft'",
+    date, t.q.get('SELECT branch_id FROM cash_shifts WHERE code = ?', c1).branch_id,
+  ).v);
+  assert.ok(r.body.days.every((d) => d.date <= date && d.date.startsWith(date.slice(0, 7))));
+  assert.equal((await t.api('/cash/month?month=2999-01', { token: cashier })).status, 400);
+});
+
+test('file Excel chốt ca tháng: đúng số phiếu, tổng tiền; chỉ quản lý tải, chỉ quản trị tổng hợp tháng đã qua', async () => {
+  const ExcelJS = (await import('exceljs')).default;
+  const { exportCashMonth } = await import('./exports.js');
+  const { EXPORT_DIR } = await import('../stock/exports.js');
+  const s = t.q.get('SELECT date, branch_id FROM cash_shifts WHERE code = ?', c1);
+  const month = s.date.slice(0, 7);
+  const sent = t.q.all(
+    "SELECT c.* FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE s.branch_id = ? AND substr(s.date, 1, 7) = ? AND c.status != 'draft'",
+    s.branch_id, month,
+  );
+  assert.ok(sent.length >= 1);
+  const e = await exportCashMonth(s.branch_id, month);
+  assert.equal(e.closing_count, sent.length);
+
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(`${EXPORT_DIR}/${e.file}`);
+  assert.deepEqual(wb.worksheets.map((w) => w.name), ['Tổng hợp theo ngày', 'Từng ca', 'Sổ đồ khô', 'Đơn xin sửa']);
+  assert.equal(wb.getWorksheet('Từng ca').rowCount, sent.length + 1);
+  const sum = wb.getWorksheet('Tổng hợp theo ngày');
+  const last = sum.getRow(sum.rowCount);
+  assert.equal(last.getCell(1).value, 'Cả tháng');
+  assert.equal(last.getCell(3).value, sent.reduce((a, c) => a + (c.cash_sales || 0), 0));
+  assert.ok(wb.getWorksheet('Đơn xin sửa').rowCount >= 2, 'có đơn xin sửa từ test trước');
+
+  assert.equal((await t.api('/cash/exports', { token: cashier })).status, 403);
+  const list = await t.api('/cash/exports', { token: manager });
+  assert.equal(list.status, 200);
+  assert.ok(list.body.exports.some((x) => x.id === e.id && x.closing_count === sent.length));
+  assert.equal((await t.api(`/cash/exports/${e.id}/file`, { token: cashier })).status, 403);
+  assert.equal((await t.api(`/cash/exports/${e.id}/file`, { token: manager })).status, 200);
+  assert.ok((await t.api('/notifications', { token: manager })).body.items.some((n) => n.title.startsWith('File Excel chốt ca')));
+
+  assert.equal((await t.api('/cash/exports', { token: manager, method: 'POST', body: { month: '2026-01' } })).status, 403);
+  const admin = await t.login('0900000000');
+  assert.equal((await t.api('/cash/exports', { token: admin, method: 'POST', body: { month } })).status, 400, 'tháng chưa qua');
+  const empty = await t.api('/cash/exports', { token: admin, method: 'POST', body: { month: '2020-01' } });
+  assert.equal(empty.status, 400);
+  assert.match(empty.body.error, /chưa có phiếu/);
+});
