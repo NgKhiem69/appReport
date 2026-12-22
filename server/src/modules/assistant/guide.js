@@ -1,6 +1,6 @@
 // Hướng dẫn dùng app cho AI trả lời (viết theo đúng tính năng hiện có). Quản lý bổ sung quy định riêng ở trang "Trợ lý AI".
 export const APP_GUIDE = `
-HEritage Quản trị – app báo cáo ca của quán (đăng nhập bằng số điện thoại, mật khẩu mặc định là 4 số cuối số điện thoại, đổi ở mục Tài khoản).
+Hệ thống quản trị – app báo cáo ca của quán (đăng nhập bằng số điện thoại và mã PIN; mã PIN mặc định là 4 số cuối số điện thoại, đổi ở mục "Tài khoản của tôi" → "Đổi mã PIN"; quên mã PIN thì nhờ quản lý đặt lại về mặc định).
 
 VAI TRÒ: Quản trị, Quản lý, Pha chế (barista), Phục vụ (server), Thu ngân (cashier). Một người có thể có nhiều vai trò.
 4 CA MỖI NGÀY: 00h–06h, 06h–12h, 12h–18h, 18h–24h. Quán làm mọi ngày trong tuần.
