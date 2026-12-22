@@ -117,27 +117,42 @@ r.get('/month', (req, res) => {
   const params = [month, today];
   const where = 'substr(s.date, 1, 7) = ? AND s.date <= ?' + branchFilter(req, params);
   const rows = q.all(
-    `SELECT s.code, s.date, s.shift_no, s.slot_name, b.name AS branch_name,
+    `SELECT s.code, s.date, s.shift_no, s.slot_name, s.closes_at, b.name AS branch_name,
        c.status, c.opening_cash, c.cash_sales, c.transfer, c.delivery_app, c.other_income, c.expenses, c.cash_moved,
-       c.closing_cash, c.issues_json, c.edit_count, u.name AS user_name
+       c.closing_cash, c.issues_json, c.edit_count, c.submitted_at, c.stock_match, c.note, c.confirm_note,
+       u.name AS user_name, cu.name AS confirmer_name
      FROM cash_shifts s
      JOIN branches b ON b.id = s.branch_id
      LEFT JOIN cash_closings c ON c.shift_id = s.id
      LEFT JOIN users u ON u.id = c.user_id
+     LEFT JOIN users cu ON cu.id = c.confirmed_by
      WHERE ${where}
      ORDER BY s.date DESC, b.name, s.shift_no`,
     ...params,
   );
+  const now = new Date().toISOString();
   const days = [];
   for (const x of rows) {
-    if (days.at(-1)?.date !== x.date) days.push({ date: x.date, cash_sales: 0, transfer: 0, delivery_app: 0, shifts: [] });
+    if (days.at(-1)?.date !== x.date) days.push({ date: x.date, cash_sales: 0, transfer: 0, delivery_app: 0, cash_diff: 0, shifts: [] });
     const d = days.at(-1);
     const sent = x.status && x.status !== 'draft';
-    if (sent) for (const k of ['cash_sales', 'transfer', 'delivery_app']) d[k] += x[k] || 0;
+    const money = sent ? withMoney(x) : { mismatch: null, cash_diff: null, expected_cash: null };
+    if (sent) {
+      for (const k of ['cash_sales', 'transfer', 'delivery_app']) d[k] += x[k] || 0;
+      d.cash_diff += money.cash_diff || 0;
+    }
     d.shifts.push({
       code: x.code, shift_no: x.shift_no, slot_name: x.slot_name, branch_name: x.branch_name,
       status: x.status || 'draft', user_name: x.user_name, edit_count: x.edit_count,
-      ...(sent ? withMoney(x) : { mismatch: null, cash_diff: null, expected_cash: null, issues_json: undefined }),
+      closed: x.closes_at <= now, // hết giờ nhận phiếu (chưa gửi lúc này mới tính là thiếu)
+      ...(sent
+        ? {
+            submitted_at: x.submitted_at, confirmer_name: x.confirmer_name, note: x.note, confirm_note: x.confirm_note,
+            cash_sales: x.cash_sales, transfer: x.transfer, delivery_app: x.delivery_app, closing_cash: x.closing_cash, stock_match: x.stock_match,
+          }
+        : {}),
+      ...money,
+      issues_json: undefined,
     });
   }
   res.json({ month, days });

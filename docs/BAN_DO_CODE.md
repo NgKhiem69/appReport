@@ -49,7 +49,8 @@ Phần dùng chung: `server/src/core/` (cơ sở dữ liệu, đăng nhập, gi�
 | AI chấm ảnh, cờ cảnh báo | `modules/reports/ai.js`, `checks.js` | `modules/reports/session/AiBox.jsx` | `submission_photos` |
 | Duyệt báo cáo | `modules/reports/reviews.routes.js` | `modules/reports/ReviewQueue.jsx` | `submissions` |
 | Thu ngân – chốt ca | `modules/cash/routes.js`, `service.js`, `checks.js`, `workflow.js` | `modules/cash/Cashier.jsx`, `ClosingForm.jsx`, `form/*` | `cash_shifts`, `cash_closings` |
-| Thu ngân – xem theo tháng | `modules/cash/routes.js` – `GET /month` | `modules/cash/MonthView.jsx` | `cash_shifts`, `cash_closings` |
+| Thu ngân – lịch tháng (bấm ngày xem các ca) | `modules/cash/routes.js` – `GET /month` | `modules/cash/MonthView.jsx`, `DayShifts.jsx` | `cash_shifts`, `cash_closings` |
+| Thu ngân – lịch sử theo ngày | `modules/cash/routes.js` – `GET /month` | `modules/cash/DayHistory.jsx` | `cash_shifts`, `cash_closings` |
 | Thu ngân – sổ đồ khô | `modules/cash/service.js`, `checks.js`, `modules/manage/dry-items.js` | `modules/cash/form/StockCards.jsx`, `manage/slots/DryItems.jsx` | `dry_items`, `cash_closing_stock` |
 | Xin sửa chốt ca / sổ tồn | `modules/cash/requests.js`, `modules/stock/requests.js` | `modules/stock/EditRequest.jsx` | `cash_edit_requests`, `stock_edit_requests` |
 | Sổ tồn bar / quầy | `modules/stock/routes.js`, `service.js`, `checks.js`, `workflow.js`, `items.js` | `modules/stock/StockBook.jsx`, `StockSheet.jsx`, `LineCard.jsx` | `stock_items`, `stock_sheets`, `stock_lines`, `stock_changes` |

@@ -1,12 +1,11 @@
-// Trang Thu ngân: chọn chi nhánh / ngày / ca, form chốt ca, xin sửa, quản lý xác nhận; tab Theo tháng, Lịch sử (+ file Excel tháng) và Sổ đồ khô
+// Trang Thu ngân: chọn chi nhánh / ngày / ca, form chốt ca, xin sửa, quản lý xác nhận; tab Theo tháng (lịch + file Excel tháng), Lịch sử theo ngày và Sổ đồ khô
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, dateVN, hhmm, todayVN } from '../../core/api.js';
 import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon, ERR, Msg } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
-import Closings from './Closings.jsx';
-import CashExports from './CashExports.jsx';
+import DayHistory from './DayHistory.jsx';
 import MonthView from './MonthView.jsx';
 import DryItems from '../manage/slots/DryItems.jsx';
 import { AskEdit, ReviewRequests } from '../stock/EditRequest.jsx';
@@ -238,7 +237,8 @@ export default function Cashier() {
   const { user } = useAuth();
   const manager = isManager(user);
   const [params, setParams] = useSearchParams();
-  const TABS = { thang: 'month', ...(manager ? { 'lich-su': 'history', 'do-kho': 'dry' } : {}) };
+  const TABS = { thang: 'month', 'lich-su': 'history', ...(manager ? { 'do-kho': 'dry' } : {}) };
+  const histDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : todayVN();
   const tab = TABS[params.get('tab')] || 'shift';
   const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : todayVN()));
   const [list, setList] = useState(null);
@@ -247,6 +247,11 @@ export default function Cashier() {
   const { branches, branchId, setBranchId, canPick } = useCashBranch(user);
   const ready = !canPick || branchId;
   const repick = useRef(false);
+  // Mở 1 phiếu (từ lịch / lịch sử): sang tab Chốt ca đúng ngày, đúng ca
+  const openShift = (d, s) => {
+    setDate(d);
+    setParams({ s });
+  };
 
   useEffect(() => {
     if (tab !== 'shift' || !ready) return;
@@ -276,15 +281,13 @@ export default function Cashier() {
         <button className={tab === 'month' ? 'on' : ''} onClick={() => setParams({ tab: 'thang' })}>
           <Icon name="calendar3" /> Theo tháng
         </button>
+        <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'lich-su' })}>
+          <Icon name="clock-history" /> Lịch sử
+        </button>
         {manager && (
-          <>
-            <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'lich-su' })}>
-              <Icon name="clock-history" /> Lịch sử
-            </button>
-            <button className={tab === 'dry' ? 'on' : ''} onClick={() => setParams({ tab: 'do-kho' })}>
-              <Icon name="box-seam" /> Sổ đồ khô
-            </button>
-          </>
+          <button className={tab === 'dry' ? 'on' : ''} onClick={() => setParams({ tab: 'do-kho' })}>
+            <Icon name="box-seam" /> Sổ đồ khô
+          </button>
         )}
       </div>
 
@@ -297,7 +300,7 @@ export default function Cashier() {
             onChange={(e) => {
               repick.current = true;
               setBranchId(Number(e.target.value));
-              setParams(tab === 'shift' ? {} : { tab: params.get('tab') });
+              setParams(tab === 'shift' ? {} : { tab: params.get('tab'), ...(params.get('d') ? { d: params.get('d') } : {}) });
             }}
           >
             {branches.map((b) => (
@@ -314,16 +317,18 @@ export default function Cashier() {
       ) : tab === 'month' ? (
         <MonthView
           branchId={canPick ? branchId : null}
-          onOpen={(d, s) => {
-            setDate(d);
-            setParams({ s });
-          }}
+          manager={manager}
+          admin={isAdmin(user)}
+          onOpen={openShift}
+          onHistory={(d) => setParams({ tab: 'lich-su', d })}
         />
       ) : tab === 'history' ? (
-        <>
-          <CashExports admin={isAdmin(user)} branchId={canPick ? branchId : null} />
-          <Closings branchId={canPick ? branchId : null} />
-        </>
+        <DayHistory
+          branchId={canPick ? branchId : null}
+          date={histDate}
+          onDate={(d) => setParams({ tab: 'lich-su', d }, { replace: true })}
+          onOpen={openShift}
+        />
       ) : tab === 'dry' ? (
         <DryTab branchId={branchId} />
       ) : (

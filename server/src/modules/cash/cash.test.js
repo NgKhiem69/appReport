@@ -195,6 +195,15 @@ test('xem theo tháng: thu ngân thấy từng ngày đã qua trong tháng, 4 ca
   const s1 = day.shifts.find((s) => s.code === c1);
   assert.notEqual(s1.status, 'draft');
   assert.ok(s1.mismatch);
+  // đủ số liệu để xem chi tiết ngày (tab Lịch sử) mà không phải mở phiếu
+  const c = t.q.get('SELECT c.* FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE s.code = ?', c1);
+  assert.equal(s1.transfer, c.transfer);
+  assert.equal(s1.closing_cash, c.closing_cash);
+  assert.ok(s1.submitted_at);
+  assert.equal(typeof s1.closed, 'boolean');
+  assert.equal(s1.issues_json, undefined);
+  const draft = day.shifts.find((s) => s.status === 'draft');
+  if (draft) assert.equal(draft.transfer, undefined, 'ca chưa gửi không lộ số nháp');
   assert.equal(day.cash_sales, t.q.get(
     "SELECT COALESCE(SUM(c.cash_sales), 0) AS v FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE s.date = ? AND s.branch_id = ? AND c.status != 'draft'",
     date, t.q.get('SELECT branch_id FROM cash_shifts WHERE code = ?', c1).branch_id,

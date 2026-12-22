@@ -161,8 +161,8 @@ export async function exportCashMonth(branchId, month) {
   notify({
     ref: `cash-export:${branchId}:${month}`, audience: 'manager', branchId, category: 'thu_ngan',
     title: `File Excel chốt ca tháng ${mm(month)} · ${branch}`,
-    body: `Đã tổng hợp ${closingCount} phiếu chốt ca. Bấm để tải về (tab Lịch sử).`,
-    link: '/thu-ngan?tab=lich-su',
+    body: `Đã tổng hợp ${closingCount} phiếu chốt ca. Bấm để tải về (tab Theo tháng).`,
+    link: '/thu-ngan?tab=thang',
   });
   return q.get('SELECT * FROM cash_exports WHERE branch_id = ? AND month = ?', branchId, month);
 }

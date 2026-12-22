@@ -127,9 +127,57 @@
 .branch-pick select { flex: 1; max-width: 320px; }
 .issues.none { background: #222; color: var(--muted); font-weight: 600; display: flex; gap: 8px; }
 
-/* Tab "Theo tháng": mỗi ngày 1 thẻ, 4 ca xếp lưới */
-.month-day { margin-bottom: 10px; }
-.month-day-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
-.month-day-shifts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.month-day-shifts .shift-chip { padding: 8px; }
-@media (max-width: 700px) { .month-day-shifts { grid-template-columns: repeat(2, 1fr); } }
+/* Tab "Theo tháng": lịch kiểu lịch Windows, mỗi ngày 4 chấm = 4 ca */
+.cal { padding: 14px 16px; margin-bottom: 14px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-head b { font-size: 17px; }
+.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-arrow { background: none; border: 0; color: var(--muted); width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+.cal-arrow:hover:not(:disabled) { background: #262626; color: var(--text); }
+.cal-arrow:disabled { opacity: .3; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-wd { text-align: center; font-weight: 700; font-size: 13px; padding: 6px 0; }
+.cal-day { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; border-radius: 10px; padding: 6px 2px 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 66px; }
+.cal-day:hover:not(:disabled) { background: #232323; }
+.cal-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+.cal-day.other .cal-num, .cal-day.future .cal-num { color: #5f5f5f; }
+.cal-day:disabled { cursor: default; }
+.cal-day.today .cal-num { box-shadow: inset 0 0 0 2px var(--green); }
+.cal-day.picked .cal-num { background: var(--green); color: #0b2a1c; font-weight: 700; box-shadow: none; }
+.cal-day.has-bad:not(.picked) .cal-num { color: var(--red); font-weight: 700; }
+.cal-dots { display: flex; gap: 3px; }
+.cal-dots i, .cal-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.tone-ok { background: var(--green); }
+.tone-wait { background: var(--yellow); }
+.tone-bad { background: var(--red); }
+.tone-miss { background: none; box-shadow: inset 0 0 0 1.5px #8a8a8a; }
+.tone-none { background: #333; }
+.cal-amt { font-size: 11px; color: var(--muted); line-height: 1; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cal-picked-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 18px 0 10px; }
+.cal-picked-head h3 { margin: 0; font-size: 17px; }
+
+/* Thẻ từng ca trong 1 ngày (tab Theo tháng + Lịch sử) */
+.day-shifts { display: grid; gap: 10px; margin-top: 12px; }
+.day-shift { margin-bottom: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--text); cursor: pointer; width: 100%; position: relative; }
+.day-shift:hover { border-color: #3a3a3a; }
+.day-shift.tone-bad { border-color: #6b2e28; background: var(--card); }
+.day-shift.tone-miss { border-style: dashed; background: var(--card); }
+.day-shift.tone-ok, .day-shift.tone-wait, .day-shift.tone-none { background: var(--card); }
+.day-shift-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.day-shift-money { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.day-shift-money span { display: flex; flex-direction: column; font-weight: 600; }
+.day-shift-money small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.day-shift-open { align-self: flex-end; }
+.day-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 700px) {
+  .cal { padding: 10px 6px; }
+  .cal-day { min-height: 56px; padding: 4px 0; }
+  .cal-num { width: 30px; height: 30px; font-size: 14px; }
+  .cal-dots { gap: 2px; }
+  .cal-dots i { width: 6px; height: 6px; }
+  .day-shift-money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.day-title { margin: 4px 0 10px; font-size: 17px; }
