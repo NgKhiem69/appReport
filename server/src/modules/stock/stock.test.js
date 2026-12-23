@@ -116,3 +116,29 @@ test('nhân viên chỉ thấy số lượng, không thấy giá; không sửa �
   assert.equal((await t.api('/stock?branch_id=99', { token: admin })).body.ingredients.length, 0);
   assert.equal((await t.api('/stock/moves/1?branch_id=99', { token: admin, method: 'DELETE' })).status, 400);
 });
+
+test('dữ liệu ảo: tạo ra số hợp lý, xóa thì sạch hẳn và không đụng số thật', async () => {
+  const { addDemoStock, removeDemoStock } = await import('./demo.js');
+  const user = t.q.get("SELECT id, name FROM users WHERE roles = 'admin'");
+  const TABLES = ['ingredients', 'dishes', 'dish_ingredients', 'ingredient_moves', 'money_entries', 'sale_items', 'debts', 'meta'];
+  const sizes = () => TABLES.map((x) => t.q.get(`SELECT COUNT(*) AS n FROM ${x}`).n);
+  assert.throws(() => addDemoStock(branch, user), /đã có dữ liệu/); // kho đang có số thật
+  t.q.run("INSERT INTO branches (id, name) VALUES (98, 'Thử')");
+  const before = sizes();
+  addDemoStock(98, user);
+  const stock = (await t.api('/stock?branch_id=98', { token: admin })).body;
+  assert.equal(stock.ingredients.length, 13);
+  assert.ok(stock.ingredients.every((i) => i.qty > 0 && i.avg_cost > 0));
+  assert.deepEqual(stock.ingredients.filter((i) => i.low).map((i) => i.name).sort(), ['Hộp pizza / hộp bánh', 'Trứng gà']);
+  const dishes = (await t.api('/stock/dishes?branch_id=98', { token: admin })).body.dishes;
+  assert.ok(dishes.length === 6 && dishes.every((d) => d.cost > 0 && d.profit > 0));
+  assert.throws(() => addDemoStock(98, user));
+  // Bán thử món ảo, trả thử khoản nợ ảo rồi mới xóa
+  const sale = { branch_id: 98, items: [{ dish_id: dishes[0].id, qty: 2 }], fund_id: stock.funds[0].id, channel: 'tai_cho' };
+  assert.equal((await t.api('/money/sales', { token: admin, method: 'POST', body: sale })).status, 200);
+  const debt = (await t.api('/money/debts?branch_id=98', { token: admin })).body.debts[0];
+  assert.equal((await t.api(`/money/debts/${debt.id}/pay`, { token: admin, method: 'POST', body: { branch_id: 98, amount: 1000, fund_id: stock.funds[0].id } })).status, 200);
+  removeDemoStock(98);
+  assert.deepEqual(sizes(), before);
+  assert.throws(() => removeDemoStock(98), /không có dữ liệu ảo/);
+});

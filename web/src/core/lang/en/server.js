@@ -122,6 +122,10 @@ export default {
   'Có người không thuộc chi nhánh này': 'Someone does not belong to this branch',
   'Chưa có giờ nào để lưu': 'No hours to save',
   'Không tìm thấy nhân viên': 'Staff member not found',
+  'Sổ tồn kho của chi nhánh này đã có dữ liệu': 'This branch already has inventory data',
+  'Chi nhánh này không có dữ liệu ảo': 'This branch has no demo data',
+  'Món bạn tự thêm đang dùng nguyên liệu ảo: {}. Sửa công thức các món đó trước': 'Dishes you added use demo ingredients: {}. Edit those recipes first',
+  'Có đơn bán món thật dính tới dữ liệu ảo, nên không tự xóa được': 'Some real sales are tied to the demo data, so it cannot be removed automatically',
 
   // ---- Thông báo: báo cáo ảnh ----
   'Muộn': 'Late',

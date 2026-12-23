@@ -47,6 +47,7 @@ export function deleteBranch(id, moveTo = null) {
     q.run('DELETE FROM ingredient_moves WHERE branch_id = ?', id);
     q.run('DELETE FROM sale_items WHERE entry_id IN (SELECT id FROM money_entries WHERE branch_id = ?)', id);
     for (const t of ['money_entries', 'debts', 'funds', 'dishes', 'ingredients', 'work_hours', 'book_settings', 'book_log']) q.run(`DELETE FROM ${t} WHERE branch_id = ?`, id);
+    q.run('DELETE FROM meta WHERE key = ?', 'demo_kho_' + id);
     if (moveTo) q.run('UPDATE users SET branch_id = ? WHERE branch_id = ?', moveTo, id);
     else {
       q.run(`UPDATE users SET branch_id = NULL WHERE branch_id = ? AND ${IS_ADMIN}`, id);
