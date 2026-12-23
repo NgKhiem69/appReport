@@ -44,7 +44,6 @@ r.get('/users', requireManager, (req, res) => {
       return {
         ...userDto(u),
         created_at: u.created_at,
-        zalo_linked: !!u.zalo_uid,
         can_edit: isAdmin(req.user) || (u.branch_id === req.user.branch_id && !u.roles.split(',').includes('admin')),
         stats: {
           total: s.total || 0,

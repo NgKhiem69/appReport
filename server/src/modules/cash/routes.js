@@ -117,7 +117,7 @@ r.get('/month', (req, res) => {
      LEFT JOIN users u ON u.id = c.user_id
      LEFT JOIN users cu ON cu.id = c.confirmed_by
      WHERE ${where}
-     ORDER BY s.date DESC, b.name, s.shift_no`,
+     ORDER BY s.date DESC, b.name, s.opens_at`,
     ...params,
   );
   const now = new Date().toISOString();

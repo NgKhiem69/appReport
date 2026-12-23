@@ -1,9 +1,5 @@
 // Tiếng Anh: gửi ảnh, duyệt báo cáo, xem theo ngày
 export default {
-  'Ca đêm': 'Night shift',
-  'Ca sáng': 'Morning shift',
-  'Ca trưa': 'Afternoon shift',
-  'Ca tối': 'Evening shift',
   'Ca': 'Shift',
   'Đầu ca': 'Start of shift',
   'Giữa ca': 'Mid shift',

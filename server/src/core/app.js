@@ -13,7 +13,6 @@ import zaloRoutes from '../modules/zalo/routes.js';
 import cashRoutes from '../modules/cash/routes.js';
 import stockRoutes from '../modules/stock/routes.js';
 import notificationRoutes from '../modules/notifications/routes.js';
-import assistantRoutes from '../modules/assistant/routes.js';
 import todoRoutes from '../modules/todo/routes.js';
 
 export function createApp() {
@@ -28,7 +27,6 @@ export function createApp() {
   app.use('/api/cash', cashRoutes);
   app.use('/api/stock', stockRoutes);
   app.use('/api/notifications', notificationRoutes);
-  app.use('/api/assistant', assistantRoutes);
   app.use('/api/todo', todoRoutes);
   app.use('/api', manageRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không có API này' }));

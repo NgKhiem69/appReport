@@ -1,18 +1,17 @@
-// Bảng thêm / sửa nhóm khung: tên, ai phụ trách, chụp lúc nào trong ca. Máy chủ tự tạo khung cho cả 4 ca
+// Bảng thêm / sửa nhóm khung: tên, ai phụ trách, chụp lúc nào trong ca. Máy chủ tự tạo khung cho mọi ca
 import { useState } from 'react';
 import { ROLE_LABEL, STAFF_ROLES } from '../../../core/api.js';
 import Sheet from '../../../core/Sheet.jsx';
 import { Field, Picks, useSave } from '../../../core/Form.jsx';
 import { t } from '../../../core/lang/index.js';
 
-// Giờ nhận ảnh của mỗi mốc, lấy ca 18h–24h làm ví dụ
 const MOMENTS = [
-  ['dau', t('Đầu ca'), t('vd 18:00')],
-  ['giua', t('Giữa ca'), t('vd 21:00')],
-  ['cuoi', t('Cuối ca'), t('vd 23:45')],
+  ['dau', t('Đầu ca')],
+  ['giua', t('Giữa ca')],
+  ['cuoi', t('Cuối ca')],
 ];
 
-export default function GroupSheet({ group, onSave, onClose }) {
+export default function GroupSheet({ group, shiftCount, onSave, onClose }) {
   const [initial] = useState(group ? { name: group.name, role: group.role, moments: group.moments } : { name: '', role: 'barista', moments: ['dau', 'cuoi'] });
   const [v, setV] = useState(initial);
   const { busy, err, run } = useSave();
@@ -26,7 +25,7 @@ export default function GroupSheet({ group, onSave, onClose }) {
         <Picks label={t('Chụp lúc nào trong mỗi ca')} options={MOMENTS} value={v.moments} onPick={(moments) => setV({ ...v, moments })} />
         <div className="notice warn">
           {v.moments.length
-            ? t`Tự tạo ${v.moments.length * 4} khung mỗi ngày cho 4 ca. Mỗi khung nhận ảnh 15 phút rồi khóa.`
+            ? t`Tự tạo ${v.moments.length * shiftCount} khung mỗi ngày cho ${shiftCount} ca. Giờ chụp theo phần Chỉnh ca.`
             : t('Chọn ít nhất một thời điểm chụp.')}
         </div>
         {err && <div className="error">{err}</div>}

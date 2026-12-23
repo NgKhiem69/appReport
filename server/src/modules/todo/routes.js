@@ -39,13 +39,8 @@ r.get('/', (req, res) => {
     )
     .filter((x) => x.asking || issues(x).some((i) => i.level === 'error'));
 
-  // Câu hỏi AI chưa trả lời được, chờ quản lý trả lời
-  const question = q.get(
-    `SELECT COUNT(*) AS n FROM ai_chats c JOIN users u ON u.id = c.user_id WHERE c.escalated = 1 AND c.answered = 0${at('u.branch_id')}`,
-  ).n;
-
   const book = (name) => sheets.filter((x) => x.book === name).length;
-  res.json({ review, cash, bar: book('bar'), quay: book('quay'), question });
+  res.json({ review, cash, bar: book('bar'), quay: book('quay') });
 });
 
 export default r;

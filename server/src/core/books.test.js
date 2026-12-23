@@ -64,7 +64,6 @@ test('tắt thu ngân: không tạo ca chốt mới, chặn phiếu cũ, giữ d
 
 test('việc chạy mỗi phút: sổ đã tắt thì không mời, sổ đang bật vẫn mời', async () => {
   const { notificationTick } = await import('../modules/notifications/events.js');
-  const { userContext } = await import('../modules/assistant/context.js');
   await set({ bar: false, cash: false });
   t.q.run('DELETE FROM notifications');
   t.q.run("UPDATE stock_sheets SET status = 'draft'"); // test trước đã gửi sổ hôm nay
@@ -73,8 +72,6 @@ test('việc chạy mỗi phút: sổ đã tắt thì không mời, sổ đang b
   const refs = () => t.q.all('SELECT ref, title FROM notifications').map((x) => x.ref.split(':')[0] + (/bar/i.test(x.title) ? ' bar' : ''));
   assert.ok(refs().includes('stock-open'));
   assert.ok(!refs().includes('stock-open bar') && !refs().includes('cash-open'));
-  const boss = { id: 1, name: 'A', roles: ['manager'], branch_id: b };
-  assert.match(userContext(boss, night), /Thu ngân \(chốt ca\): chi nhánh này đang tắt/);
   await set({ bar: true, cash: true });
   await notificationTick(night);
   assert.ok(refs().includes('stock-open bar') && refs().includes('cash-open'));

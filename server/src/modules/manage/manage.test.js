@@ -152,7 +152,6 @@ test('nhân viên: Gmail + ảnh đại diện (quản lý đổi cho nhân viê
   assert.ok(fs.existsSync(file));
   const listed = (await t.api('/users', { token: manager })).body.users.find((u) => u.id === id);
   assert.equal(listed.avatar, a.body.user.avatar);
-  assert.equal(listed.zalo_linked, false);
 
   // Nhân viên tự đổi ảnh của mình được, ảnh người khác thì không
   const me = await t.login('0911222333');
@@ -199,13 +198,97 @@ test('quản trị thêm / sửa / xóa chi nhánh (phạm vi); quản lý khôn
   assert.equal(t.q.get('SELECT COUNT(*) AS n FROM slots WHERE branch_id = ?', id).n, 0);
 });
 
-test('không xóa chi nhánh đã có báo cáo (giữ lịch sử)', async () => {
+test('xóa hẳn chi nhánh đã có báo cáo: phải gõ đúng tên, chi nhánh khác không bị đụng', async () => {
+  const add = await t.api('/branches', { token: admin, method: 'POST', body: { name: 'Chi nhánh Demo' } });
+  const id = add.body.branch.id;
+  const user = (name, phone, roles) => t.api('/users', { token: admin, method: 'POST', body: { name, phone, roles, branch_id: id } });
+  const nv = (await user('NV Demo', '0911000111', ['server'])).body.user.id;
+  const ad = (await user('Admin Demo', '0911000222', ['admin'])).body.user.id;
+  await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Vệ sinh', role: 'server', moments: ['dau'], branch_id: id } });
+  const s = t.q.get('SELECT id FROM sessions WHERE branch_id = ? LIMIT 1', id);
+  t.q.run("INSERT INTO submissions (session_id, user_id, status) VALUES (?, ?, 'pending')", s.id, nv);
+  // Nhân viên demo cũng từng nộp ở chi nhánh chính: báo cáo đó phải còn, chỉ mất tên
+  await t.api('/sessions', { token: manager });
+  const other = t.q.get('SELECT id FROM sessions WHERE branch_id != ? AND id NOT IN (SELECT session_id FROM submissions) LIMIT 1', id);
+  t.q.run("INSERT INTO submissions (session_id, user_id, status) VALUES (?, ?, 'approved')", other.id, nv);
+
+  const { body } = await t.api(`/branches/${id}/contents`, { token: admin });
+  assert.deepEqual([body.staff, body.admins, body.reports], [1, 1, 1]);
+  assert.equal((await t.api(`/branches/${id}/contents`, { token: manager })).status, 403);
+  const del = (b) => t.api('/branches/' + id, { token: admin, method: 'DELETE', body: b });
+  assert.match((await del({ staff: 'delete' })).body.error, /Gõ đúng tên/);
+  assert.match((await del({ staff: 'delete', confirm: 'demo' })).body.error, /Gõ đúng tên/);
+  const old = await t.login('0911000111');
+  const before = t.q.get('SELECT COUNT(*) AS n FROM users').n;
+  const ok = await del({ staff: 'delete', confirm: 'Chi nhánh Demo' });
+  assert.equal(ok.status, 200, ok.body.error);
+  assert.equal(t.q.get('SELECT COUNT(*) AS n FROM users').n, before - 1);
+  assert.equal(t.q.get('SELECT branch_id FROM users WHERE id = ?', ad).branch_id, null, 'giữ tài khoản quản trị');
+  assert.equal(t.q.get('SELECT user_id FROM submissions WHERE session_id = ?', other.id).user_id, null);
+  for (const table of ['sessions', 'slots', 'cash_shifts', 'stock_items', 'notifications']) {
+    assert.equal(t.q.get(`SELECT COUNT(*) AS n FROM ${table} WHERE branch_id = ?`, id).n, 0, table);
+  }
+  // Phiên đăng nhập cũ không vào được tài khoản mới trùng số id
+  assert.equal((await t.api('/auth/me', { token: old })).status, 401);
+  t.q.run("INSERT INTO users (id, name, phone, pin_hash, roles, created_at) VALUES (?, 'Mới', '0911000333', 'x', 'admin', datetime('now', '+5 seconds'))", nv);
+  assert.equal((await t.api('/auth/me', { token: old })).status, 401);
+  t.q.run('DELETE FROM users WHERE id = ?', nv);
+});
+
+test('chỉnh ca của chi nhánh: khung ảnh và ca chốt đổi theo, báo cáo đã gửi giữ nguyên', async () => {
+  const { vnDateStr } = await import('../../core/time.js');
+  const { ensureCashShifts } = await import('../cash/shifts.js');
+  const today = vnDateStr();
+  const b = (await t.api('/branches', { token: admin, method: 'POST', body: { name: 'Chi nhánh Ca' } })).body.branch.id;
+  const group = async () => (await t.api('/slot-groups?branch_id=' + b, { token: admin })).body;
+  await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Pha chế', role: 'barista', moments: ['dau', 'cuoi'], branch_id: b } });
+  ensureCashShifts('2026-01-05');
+  ensureCashShifts(today);
+  const names = () => t.q.all('SELECT slot_name, opens_at FROM sessions WHERE branch_id = ? AND date = ? ORDER BY opens_at, id', b, today).map((x) => x.slot_name);
+  const cash = (d) => t.q.all('SELECT slot_name FROM cash_shifts WHERE branch_id = ? AND date = ? ORDER BY opens_at', b, d).map((x) => x.slot_name);
+  assert.equal(names().length, 8);
+  assert.equal(cash(today).length, 4);
+  const sent = t.q.get("SELECT id FROM sessions WHERE branch_id = ? AND slot_name = 'Pha chế đầu ca 06h00-12h00'", b).id;
+  t.q.run("INSERT INTO submissions (session_id, status) VALUES (?, 'approved')", sent);
+
+  const old = (await group()).shifts;
+  assert.equal(old.length, 4);
+  const shift = (no, start, end, dau, cuoi) => ({ no, start, end, dau, giua: ['10:00', '10:15'], cuoi });
+  const put = (shifts, token = admin) => t.api(`/branches/${b}/shifts`, { token, method: 'PUT', body: { shifts } });
+  const three = [
+    shift(1, '07:00', '15:00', ['06:50', '07:20'], ['14:40', '15:00']),
+    shift(2, '15:00', '22:30', ['15:00', '15:15'], ['22:15', '22:30']),
+    shift(undefined, '22:30', '06:00', ['22:30', '22:45'], ['05:45', '06:00']),
+  ];
+  assert.equal((await put(three, manager)).status, 404, 'quản lý chi nhánh khác không sửa được');
+  assert.match((await put([])).body.error, /ít nhất 1 ca/);
+  assert.match((await put([three[0], { ...three[0], no: 9 }])).body.error, /cùng giờ/);
+  assert.match((await put([{ ...three[0], dau: ['07:00', '07:00'] }])).body.error, /giờ chụp đầu ca/);
+
+  const r = await put(three);
+  assert.equal(r.status, 200, r.body.error);
+  assert.deepEqual(r.body.shifts.map((s) => s.no), [1, 2, 4], 'ca mới không dùng lại số của ca đã xóa');
+  const g = (await group()).groups[0];
+  assert.equal(g.slots.length, 6);
+  const first = g.slots.find((s) => s.shift === 1 && s.moment === 'dau');
+  assert.deepEqual([first.name, first.start_time, first.deadline_min], ['Pha chế đầu ca 07h00-15h00', '06:50', 30]);
+  // Báo cáo đã gửi giữ tên cũ, khung còn lại theo giờ mới, khung của ca đã xóa biến mất
+  assert.equal(t.q.get('SELECT slot_name FROM sessions WHERE id = ?', sent).slot_name, 'Pha chế đầu ca 06h00-12h00');
+  assert.deepEqual(names(), [
+    'Pha chế cuối ca 22h30-06h00', 'Pha chế đầu ca 06h00-12h00', 'Pha chế cuối ca 07h00-15h00',
+    'Pha chế đầu ca 15h00-22h30', 'Pha chế cuối ca 15h00-22h30', 'Pha chế đầu ca 22h30-06h00',
+  ]);
+  const three_ = ['Chốt ca 22h30-06h00', 'Chốt ca 07h00-15h00', 'Chốt ca 15h00-22h30'];
+  assert.deepEqual(cash(today), three_);
+  // Ngày cũ giữ 4 ca như lúc đó
+  ensureCashShifts('2026-01-05');
+  assert.equal(cash('2026-01-05').length, 4);
+  // Chi nhánh khác vẫn 4 ca; thêm nhóm khung mới thì theo ca mới
   const main = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000001'").branch_id;
-  const s = t.q.get('SELECT id FROM sessions WHERE branch_id = ? LIMIT 1', main) ||
-    (await t.api('/sessions', { token: manager }), t.q.get('SELECT id FROM sessions WHERE branch_id = ? LIMIT 1', main));
-  const uid = t.q.get("SELECT id FROM users WHERE phone = '0900000002'").id;
-  t.q.run("INSERT INTO submissions (session_id, user_id, status) VALUES (?, ?, 'pending')", s.id, uid);
-  const r = await t.api('/branches/' + main, { token: admin, method: 'DELETE', body: { move_to: 999 } });
-  assert.equal(r.status, 400);
-  assert.match(r.body.error, /báo cáo ảnh – không xóa được/);
+  assert.equal((await t.api('/slot-groups?branch_id=' + main, { token: admin })).body.shifts.length, 4);
+  const add = await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Phục vụ', role: 'server', moments: ['dau', 'giua', 'cuoi'], branch_id: b } });
+  assert.equal(add.body.group.slots.length, 9);
+  // Khung vừa đổi sang giờ đã qua thì không báo quên
+  const now = new Date().toISOString();
+  assert.equal(t.q.get("SELECT COUNT(*) AS n FROM sessions WHERE branch_id = ? AND closes_at < ? AND quiet = 0 AND id != ? AND slot_name LIKE 'Pha chế%'", b, now, sent).n, 0);
 });

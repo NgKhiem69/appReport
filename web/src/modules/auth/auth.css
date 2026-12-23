@@ -26,9 +26,6 @@
 .account-me { display: grid; justify-items: center; gap: 3px; text-align: center; }
 .account-me h2 { font-size: 21px; margin-top: 4px; }
 .account-out { width: 100%; min-height: 50px; }
-.link-code { display: grid; justify-items: center; }
-.link-code b { font-size: 40px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
-.link-steps { display: grid; gap: 9px; margin: 4px 0 0; padding-left: 22px; }
 @media (min-width: 940px) {
   .account { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 22px; align-items: start; max-width: 960px; }
   .account-me { padding: 28px 20px; }

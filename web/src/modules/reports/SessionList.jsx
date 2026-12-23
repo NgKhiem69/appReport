@@ -2,7 +2,8 @@
 import { Link } from 'react-router-dom';
 import { hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
-import { SHIFTS, TONE_BADGE, slotParts, slotTone } from './state.js';
+import { groupByShift } from '../../core/shifts.js';
+import { TONE_BADGE, slotParts, slotTone } from './state.js';
 import { t } from '../../core/lang/index.js';
 
 function Row({ s, showBranch }) {
@@ -25,12 +26,11 @@ function Row({ s, showBranch }) {
 
 export default function SessionList({ sessions }) {
   const showBranch = new Set(sessions.map((s) => s.branch_id)).size > 1;
-  const shifts = SHIFTS.map((name, i) => [name, sessions.filter((s) => slotParts(s).shift === i)]).filter(([, list]) => list.length);
   return (
     <div className="shift-lists">
-      {shifts.map(([name, list]) => (
+      {groupByShift(sessions).map(({ name, list }) => (
         <section key={name}>
-          <h2 className="section">{t('Ca')} {name} <small>{list.filter((s) => s.sub_status === 'approved').length}/{list.length} {t('đạt')}</small></h2>
+          <h2 className="section">{name ? t`Ca ${name}` : t('Khung giờ riêng')} <small>{list.filter((s) => s.sub_status === 'approved').length}/{list.length} {t('đạt')}</small></h2>
           <div className="card ses-rows">{list.map((s) => <Row key={s.id} s={s} showBranch={showBranch} />)}</div>
         </section>
       ))}

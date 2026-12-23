@@ -51,7 +51,6 @@ export default function StaffProfile({ u, me, branches, admin, onClose, onSaved 
           ['cake2', t('Ngày sinh'), dateVN(u.birthday)],
           ['geo-alt', t('Địa chỉ'), u.address],
           ['shop', t('Chi nhánh'), u.branch_name || t('Mọi chi nhánh')],
-          ['chat-dots', t('Zalo để hỏi trợ lý AI'), u.zalo_linked ? t('Đã liên kết') : t('Chưa liên kết')],
           ['calendar3', t('Ngày tạo tài khoản'), created(u.created_at)],
         ]}
       />

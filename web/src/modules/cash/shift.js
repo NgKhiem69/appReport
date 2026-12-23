@@ -12,9 +12,6 @@ export const isOff = (s) => !!s.mismatch && s.mismatch !== 'khop';
 export const STATUS = { draft: [t('Chưa gửi'), 'gray'], submitted: [t('Chờ xác nhận'), 'yellow'], confirmed: [t('Đã xác nhận'), 'green'] };
 const STATE = { chua_mo: [t('Chưa mở'), 'gray'], dang_mo: [t('Đang mở'), 'blue'], tre: [t('Đang trễ'), 'orange'], het_gio: [t('Bỏ lỡ'), 'red'] };
 
-/** "Chốt ca 06h00-12h00" → "06h–12h" */
-export const shortShift = (n) => n.replace(/^Chốt ca\s*/, '').replace(/(\d)h00/g, '$1h').replace('-', '–');
-
 /** Nhãn ngắn nhất cho nút chọn ca: [chữ, màu] */
 export function shiftLabel(s) {
   if (s.status === 'draft') return STATE[s.state];

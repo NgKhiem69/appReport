@@ -13,7 +13,6 @@ import { loginSaved } from '../modules/zalo/client.js';
 import { notificationTick } from '../modules/notifications/events.js';
 import { monthlyExportTick } from '../modules/stock/exports.js';
 import { monthlyCashExportTick } from '../modules/cash/exports.js';
-import { initZaloBot } from '../modules/assistant/zalo-bot.js';
 
 /** Xóa file ảnh nhân viên nộp quá hạn lưu; giữ lại điểm, nhận xét, kết quả duyệt */
 export function cleanupOldPhotos() {
@@ -35,7 +34,6 @@ export function startScheduler() {
   ensureSessionsForDate(vnDateStr());
   cleanupOldPhotos();
   resumePendingAi();
-  initZaloBot(); // trợ lý AI trên Zalo (nếu quản trị đã bật)
   loginSaved().then(() => zaloTick());
 
   // Mỗi phút: đảm bảo có phiên của hôm nay, rồi gửi tin Zalo đến hạn

@@ -38,7 +38,7 @@ export function monthClosings(branchId, month) {
      LEFT JOIN users u ON u.id = c.user_id
      LEFT JOIN users cu ON cu.id = c.confirmed_by
      WHERE s.branch_id = ? AND substr(s.date, 1, 7) = ? AND c.status != 'draft'
-     ORDER BY s.date, s.shift_no`,
+     ORDER BY s.date, s.opens_at`,
     branchId, month,
   ).map((c) => {
     const issues = c.issues_json ? JSON.parse(c.issues_json) : [];

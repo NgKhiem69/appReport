@@ -63,9 +63,11 @@ export function auth(req, res, next) {
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Chưa đăng nhập' });
   try {
-    const { uid } = jwt.verify(token, JWT_SECRET);
+    const { uid, iat } = jwt.verify(token, JWT_SECRET);
     const u = q.get('SELECT * FROM users WHERE id = ? AND active = 1', uid);
     if (!u) throw new Error('inactive');
+    // Tài khoản đã xóa có thể nhường số id cho người mới: phiên cấp trước ngày tạo tài khoản là của người cũ
+    if (u.created_at && iat < Math.floor(new Date(u.created_at.replace(' ', 'T') + 'Z') / 1000)) throw new Error('old token');
     req.user = userDto(u);
     next();
   } catch {

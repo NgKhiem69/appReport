@@ -7,8 +7,8 @@
 import crypto from 'node:crypto';
 import { q } from './core/db.js';
 import { vnAt, addMinutes } from './core/time.js';
-import { SHIFTS, shiftLabel, ensureDryItems } from './modules/manage/shifts.js';
-import { cashShiftTimes } from './modules/cash/shifts.js';
+import { DEFAULT_SHIFTS, ensureDryItems } from './modules/manage/shifts.js';
+import { cashShiftName, cashShiftTimes } from './modules/cash/shifts.js';
 import { saveClosing, closingDto } from './modules/cash/service.js';
 import { ensureSheet, saveSheet, sheetDto } from './modules/stock/service.js';
 import { activeItems } from './modules/stock/items.js';
@@ -109,12 +109,11 @@ function seedStock(book, date, oddDays) {
 const FLOAT = 1000000; // tiền lẻ để lại két mỗi ca
 const dryProfile = {};
 function ensureCashShift(date, no) {
-  const [a, b] = SHIFTS[no];
-  const t = cashShiftTimes(date, no);
+  const t = cashShiftTimes(date, DEFAULT_SHIFTS[no]);
   q.run(
     `INSERT OR IGNORE INTO cash_shifts (branch_id, date, shift_no, code, slot_name, opens_at, deadline_at, closes_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    branch.id, date, no, crypto.randomBytes(6).toString('base64url'), 'Chốt ca ' + shiftLabel(a, b), t.opens_at, t.deadline_at, t.closes_at,
+    branch.id, date, no, crypto.randomBytes(6).toString('base64url'), cashShiftName(DEFAULT_SHIFTS[no]), t.opens_at, t.deadline_at, t.closes_at,
   );
   return q.get(
     'SELECT ss.*, b.name AS branch_name FROM cash_shifts ss JOIN branches b ON b.id = ss.branch_id WHERE ss.branch_id = ? AND ss.date = ? AND ss.shift_no = ?',
@@ -188,7 +187,7 @@ const shortShifts = new Set(days.filter((_, i) => i % 5 === 2).map((d) => d + ':
 ensureDryItems(branch.id);
 console.log(`Chi nhánh ${branch.name}: ${from} → ${to} (${days.length} ngày)`);
 for (const date of days) {
-  for (let no = 0; no < SHIFTS.length; no++) seedCash(date, no, shortShifts.has(date + ':' + no), oddStock.has(date) && no === 2);
+  for (let no = 0; no < DEFAULT_SHIFTS.length; no++) seedCash(date, no, shortShifts.has(date + ':' + no), oddStock.has(date) && no === 2);
   seedStock('bar', date, oddStock);
   seedStock('quay', date, oddStock);
 }

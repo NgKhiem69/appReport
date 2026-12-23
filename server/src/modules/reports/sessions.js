@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { q } from '../../core/db.js';
 import { PUBLIC_URL } from '../../core/config.js';
+import { dropNotices } from '../notifications/service.js';
 import { vnAt, addMinutes, vnWeekday } from '../../core/time.js';
 
 const newCode = () => crypto.randomBytes(6).toString('base64url');
@@ -30,19 +31,28 @@ export function ensureSessionsForDate(date) {
 
 /** Khi sửa khung: cập nhật các phiên từ hôm nay trở đi (giữ nguyên mã link) */
 export function syncSlotSessions(slot, fromDate) {
-  const rows = q.all('SELECT id, date FROM sessions WHERE slot_id = ? AND date >= ?', slot.id, fromDate);
+  const rows = q.all('SELECT id, date, opens_at, closes_at FROM sessions WHERE slot_id = ? AND date >= ?', slot.id, fromDate);
+  const now = new Date().toISOString();
   for (const r of rows) {
+    // Báo cáo đã gửi giữ nguyên tên khung và giờ lúc gửi
+    if (q.get("SELECT 1 FROM submissions WHERE session_id = ? AND status != 'draft'", r.id)) continue;
     const t = sessionTimes(slot, r.date);
+    q.run('UPDATE sessions SET slot_name = ?, role = ? WHERE id = ?', slot.name, slot.role, r.id);
+    if (t.opens_at === r.opens_at && t.closes_at === r.closes_at) continue;
+    // Đổi giờ: mời và nhắc lại theo giờ mới; giờ mới đã qua thì không báo quên
     q.run(
-      'UPDATE sessions SET slot_name = ?, role = ?, opens_at = ?, deadline_at = ?, closes_at = ? WHERE id = ?',
-      slot.name, slot.role, t.opens_at, t.deadline_at, t.closes_at, r.id,
+      `UPDATE sessions SET opens_at = ?, deadline_at = ?, closes_at = ?, quiet = ?,
+         notified_at = NULL, reminded_at = NULL, missed_notified_at = NULL WHERE id = ?`,
+      t.opens_at, t.deadline_at, t.closes_at, t.closes_at < now ? 1 : 0, r.id,
     );
+    dropNotices('open:' + r.id, 'miss:' + r.id);
   }
   // Phiên không còn nằm trong lịch và chưa ai nộp thì bỏ
   for (const r of rows) {
     const off = !slot.active || !slot.weekdays.includes(String(vnWeekday(r.date)));
     if (off && !q.get('SELECT 1 FROM submissions WHERE session_id = ?', r.id)) {
       q.run('DELETE FROM sessions WHERE id = ?', r.id);
+      dropNotices('open:' + r.id, 'miss:' + r.id); // phiên tạo sau có thể trùng số id
     }
   }
 }

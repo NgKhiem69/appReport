@@ -17,6 +17,18 @@
 .photo-none .bi { font-size: 22px; }
 .slot-check { width: 100%; margin-top: 16px; }
 
+/* Ca làm của chi nhánh */
+.shift-now { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.shift-now h3 { font-size: 17px; font-weight: 600; }
+.shift-now .btn { flex: none; }
+.shift-edit { padding: 14px; border-radius: 20px; background: var(--card); }
+.shift-edit header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 4px; }
+.shift-edit h3 { font-size: 17px; font-weight: 600; }
+.shift-row { display: grid; grid-template-columns: minmax(0, 1fr) 82px 10px 82px; align-items: center; gap: 6px; padding: 5px 0; font-size: 15px; }
+.shift-row.main { margin-bottom: 6px; padding-bottom: 11px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.shift-row i { font-style: normal; text-align: center; color: var(--muted); }
+.shift-row input { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; }
+
 /* Bảng sửa ảnh phải chụp */
 .sample { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: var(--card); cursor: pointer; }
 .sample img { width: 100%; height: 100%; object-fit: cover; display: block; }

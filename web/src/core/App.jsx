@@ -17,7 +17,6 @@ import StockBook from '../modules/stock/StockBook.jsx';
 import StockPrint from '../modules/stock/StockPrint.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
 import Cashier from '../modules/cash/Cashier.jsx';
-import AiPage from '../modules/assistant/AiPage.jsx';
 import { t } from './lang/index.js';
 
 const AuthCtx = createContext(null);
@@ -82,7 +81,6 @@ export default function App() {
           <Route path="nhan-vien" element={<RequireAuth manager><ManageStaff /></RequireAuth>} />
           <Route path="thu-ngan" element={<Cashier />} />
           <Route path="zalo" element={<RequireAuth manager><ZaloPage /></RequireAuth>} />
-          <Route path="tro-ly-ai" element={<RequireAuth manager><AiPage /></RequireAuth>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

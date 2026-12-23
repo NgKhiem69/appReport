@@ -20,7 +20,6 @@ export const PAGES = {
   '/khung-bao-cao': { label: t('Khung & ảnh mẫu'), icon: 'images', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
   '/nhan-vien': { label: t('Nhân viên'), icon: 'people', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
   '/zalo': { label: t('Kết nối Zalo'), icon: 'chat-dots', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
-  '/tro-ly-ai': { label: t('Trợ lý AI'), icon: 'robot', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
 };
 
 const pick = (paths) => (user) =>
@@ -29,14 +28,14 @@ const pick = (paths) => (user) =>
 const books = pick(['/so-ton-bar', '/so-ton-quay', '/thu-ngan']);
 /** Các sổ người này được vào và chi nhánh đang dùng. branch = chi nhánh quản trị đang chọn, '' = mọi chi nhánh */
 export const bookPages = (user, branch) => books(user).filter((p) => bookOn(user, p.book, branch || undefined));
-export const managePages = pick(['/khung-bao-cao', '/nhan-vien', '/zalo', '/tro-ly-ai']);
+export const managePages = pick(['/khung-bao-cao', '/nhan-vien', '/zalo']);
 
 /** 5 nút của thanh tab; nút giữa là máy ảnh. Không còn sổ nào thì nút Sổ sách ẩn đi */
 export const TABS = ['/', '/so-sach', '/gui-anh', '/danh-sach', '/tai-khoan'];
 export const tabOf = (path) => PAGES[path]?.tab || path;
 
 /** Số đỏ trên từng nút menu, theo đường dẫn trang. Sổ sách và Tôi cộng số của các trang con */
-export function pageBadges(photos, { review = 0, cash = 0, bar = 0, quay = 0, question = 0 }) {
+export function pageBadges(photos, { review = 0, cash = 0, bar = 0, quay = 0 }) {
   return {
     '/gui-anh': photos,
     '/danh-sach': review,
@@ -45,7 +44,5 @@ export function pageBadges(photos, { review = 0, cash = 0, bar = 0, quay = 0, qu
     '/so-ton-bar': bar,
     '/so-ton-quay': quay,
     '/thu-ngan': cash,
-    '/tai-khoan': question,
-    '/tro-ly-ai': question,
   };
 }

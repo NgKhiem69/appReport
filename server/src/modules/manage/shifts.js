@@ -1,17 +1,8 @@
-// 4 ca trong ngày, hạng mục ảnh mặc định, tạo nhóm khung (đầu ca + cuối ca cho cả 4 ca), danh mục đồ khô mặc định
+// Ca làm mặc định và ca của từng chi nhánh, hạng mục ảnh mặc định, tạo nhóm khung cho mọi ca, danh mục đồ khô mặc định
 import { q } from '../../core/db.js';
 import crypto from 'node:crypto';
 
-// 4 ca làm trong ngày (dùng chung cho khung ảnh và chốt ca thu ngân)
-export const SHIFTS = [
-  ['00:00', '06:00'],
-  ['06:00', '12:00'],
-  ['12:00', '18:00'],
-  ['18:00', '24:00'],
-];
-
-// Mỗi khung nhận ảnh 15 phút, hết giờ là khóa. Vd ca 18h-24h:
-// đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00.
+// Khung chụp mặc định dài 15 phút, hết giờ là khóa
 export const WINDOW_MIN = 15;
 export const MOMENTS = ['dau', 'giua', 'cuoi'];
 export const MOMENT_VI = { dau: 'đầu ca', giua: 'giữa ca', cuoi: 'cuối ca' };
@@ -35,37 +26,52 @@ export const DEFAULT_ITEMS = {
   cashier: ['Quầy thu ngân', 'Hộc tủ'],
 };
 
-const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+export const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const fromMin = (m) => {
   const t = ((m % 1440) + 1440) % 1440;
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
-// 06:00, 12:00 → "06h00-12h00"
-export const shiftLabel = (a, b) => `${a.replace(':', 'h')}-${b.replace(':', 'h')}`;
+// 06:00, 12:00 → "06h00-12h00". Tan ca lúc nửa đêm ghi là 24h00
+export const shiftLabel = (a, b) => `${a.replace(':', 'h')}-${b === '00:00' ? '24h00' : b.replace(':', 'h')}`;
 
-/** Giờ bắt đầu nhận ảnh của 1 mốc trong ca */
-function momentStart(a, b, moment) {
-  if (moment === 'dau') return toMin(a);
-  if (moment === 'giua') return Math.round((toMin(a) + toMin(b)) / 2);
-  return toMin(b) - WINDOW_MIN;
+/** 1 ca với giờ chụp mặc định: 15 phút đầu ca, 15 phút từ giữa ca, 15 phút cuối ca */
+function makeShift(no, start, end) {
+  const long = (toMin(end) - toMin(start) + 1440) % 1440 || 1440;
+  const from = (m) => [fromMin(m), fromMin(m + WINDOW_MIN)];
+  return { no, start, end, dau: from(toMin(start)), giua: from(toMin(start) + Math.round(long / 2)), cuoi: from(toMin(end) - WINDOW_MIN) };
 }
 
-/** Các khung của 1 nhóm: mỗi ca × mỗi mốc đã chọn (đầu / giữa / cuối ca) */
-export function groupSlotDefs(name, moments = ['dau', 'cuoi']) {
+// Chi nhánh chưa chỉnh ca thì dùng 4 ca này
+export const DEFAULT_SHIFTS = [
+  makeShift(0, '00:00', '06:00'),
+  makeShift(1, '06:00', '12:00'),
+  makeShift(2, '12:00', '18:00'),
+  makeShift(3, '18:00', '00:00'),
+];
+
+/** Ca làm của chi nhánh: [{ no, start, end, dau: [từ, đến], giua, cuoi }], dùng chung cho khung ảnh và chốt ca thu ngân */
+export function branchShifts(branchId) {
+  const json = q.get('SELECT shifts_json FROM branches WHERE id = ?', branchId)?.shifts_json;
+  return json ? JSON.parse(json) : DEFAULT_SHIFTS;
+}
+
+/** Các khung của 1 nhóm: mỗi ca × mỗi mốc đã chọn (đầu / giữa / cuối ca). Ca qua đêm: khung cuối ca nằm ở sáng cùng ngày lịch */
+export function groupSlotDefs(name, moments = ['dau', 'cuoi'], shifts = DEFAULT_SHIFTS) {
   const picked = MOMENTS.filter((m) => moments.includes(m));
   const out = [];
-  SHIFTS.forEach(([a, b], shift) => {
+  for (const s of shifts) {
     for (const moment of picked) {
+      const [from, to] = s[moment];
       out.push({
-        name: `${name} ${MOMENT_VI[moment]} ${shiftLabel(a, b)}`,
-        start_time: fromMin(momentStart(a, b, moment)),
-        deadline_min: WINDOW_MIN,
+        name: `${name} ${MOMENT_VI[moment]} ${shiftLabel(s.start, s.end)}`,
+        start_time: from,
+        deadline_min: (toMin(to) - toMin(from) + 1440) % 1440,
         late_min: 0,
         moment,
-        shift,
+        shift: s.no,
       });
     }
-  });
+  }
   return out;
 }
 
@@ -93,7 +99,7 @@ function insertSlot(branchId, key, v, d, createdBy) {
 /** Tạo nhóm khung dùng chung hạng mục + ảnh mẫu. items: tên hạng mục ban đầu (tùy chọn). Trả về mã nhóm. */
 export function createSlotGroup(branchId, v, createdBy, items = []) {
   const key = 'g' + crypto.randomBytes(5).toString('hex');
-  for (const d of groupSlotDefs(v.name, v.moments)) {
+  for (const d of groupSlotDefs(v.name, v.moments, branchShifts(branchId))) {
     const id = insertSlot(branchId, key, v, d, createdBy);
     items.forEach((title, i) => q.run('INSERT INTO slot_items (slot_id, position, title) VALUES (?, ?, ?)', id, i + 1, title));
   }
@@ -106,7 +112,7 @@ export function updateSlotGroup(key, v, userId) {
   if (!slots.length) return [];
   const template = q.all('SELECT * FROM slot_items WHERE slot_id = ? ORDER BY position, id', slots[0].id);
   const found = new Set();
-  for (const d of groupSlotDefs(v.name, v.moments)) {
+  for (const d of groupSlotDefs(v.name, v.moments, branchShifts(slots[0].branch_id))) {
     const s = slots.find((x) => x.moment === d.moment && x.shift_no === d.shift);
     if (s) {
       found.add(s.id);
@@ -132,12 +138,11 @@ export function migrateGroupSlots() {
     const m = /\s(đầu|giữa|cuối) ca\s+(\d\d)h00-(\d\d)h00$/i.exec(s.name);
     if (!m) continue;
     const moment = { 'đầu': 'dau', 'giữa': 'giua', 'cuối': 'cuoi' }[m[1].toLowerCase()];
-    const shift = SHIFTS.findIndex(([a]) => a.startsWith(m[2]));
+    const shift = DEFAULT_SHIFTS.findIndex((s) => s.start.startsWith(m[2]));
     if (shift < 0) continue;
-    const [a, b] = SHIFTS[shift];
     q.run(
       `UPDATE slots SET moment = ?, shift_no = ?, start_time = ?, deadline_min = ?, late_min = 0, weekdays = '0123456', cash_close = 0 WHERE id = ?`,
-      moment, shift, fromMin(momentStart(a, b, moment)), WINDOW_MIN, s.id,
+      moment, shift, DEFAULT_SHIFTS[shift][moment][0], WINDOW_MIN, s.id,
     );
     changed.push(s.id);
   }

@@ -1,4 +1,4 @@
-// Trang Tôi: ảnh, thông tin của mình, đổi mã PIN, liên kết Zalo, đăng xuất. Quản lý có thêm lối vào các trang quản lý
+// Trang Tôi: ảnh, thông tin của mình, đổi mã PIN, đăng xuất. Quản lý có thêm lối vào các trang quản lý
 import { useState } from 'react';
 import { dateVN, ROLE_LABEL } from '../../core/api.js';
 import { useAuth } from '../../core/App.jsx';
@@ -9,20 +9,18 @@ import PageLinks from '../../core/shell/PageLinks.jsx';
 import { managePages } from '../../core/shell/nav.js';
 import InfoSheet from './InfoSheet.jsx';
 import PinSheet from './PinSheet.jsx';
-import ZaloLinkSheet from './ZaloLinkSheet.jsx';
 import { t } from '../../core/lang/index.js';
 import './auth.css';
 
 const ACTIONS = [
   ['info', 'pencil', t('Sửa thông tin cá nhân')],
   ['pin', 'key', t('Đổi mã PIN')],
-  ['zalo', 'chat-dots', t('Hỏi trợ lý AI trên Zalo')],
 ];
 
 export default function Account() {
   const { user, setUser, logout } = useAuth();
   const manage = managePages(user);
-  const [sheet, setSheet] = useState(''); // '' | 'info' | 'pin' | 'zalo'
+  const [sheet, setSheet] = useState(''); // '' | 'info' | 'pin'
   const [note, setNote] = useState('');
   const done = (text) => {
     setSheet('');
@@ -70,7 +68,6 @@ export default function Account() {
 
       {sheet === 'info' && <InfoSheet onClose={() => setSheet('')} onDone={done} />}
       {sheet === 'pin' && <PinSheet onClose={() => setSheet('')} onDone={done} />}
-      {sheet === 'zalo' && <ZaloLinkSheet onClose={() => setSheet('')} />}
     </div>
   );
 }

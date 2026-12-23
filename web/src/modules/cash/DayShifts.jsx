@@ -2,7 +2,8 @@
 import { hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import { money, signed } from './form/fmt.js';
-import { MISMATCH, STATUS, mismatchLabel, shiftTone, shortShift } from './shift.js';
+import { MISMATCH, STATUS, mismatchLabel, shiftTone } from './shift.js';
+import { shortShift } from '../../core/shifts.js';
 import { t } from '../../core/lang/index.js';
 
 export default function DayShifts({ day, onOpen }) {

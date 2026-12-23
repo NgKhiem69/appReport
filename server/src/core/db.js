@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS dry_items (       -- danh mục đồ khô (sổ đ�
   position INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1
 );
--- Ca chốt của thu ngân: 4 ca/ngày mỗi chi nhánh, không liên quan tới khung ảnh
+-- Ca chốt của thu ngân: theo ca làm của chi nhánh, không liên quan tới khung ảnh
 CREATE TABLE IF NOT EXISTS cash_shifts (
   id INTEGER PRIMARY KEY,
   branch_id INTEGER NOT NULL REFERENCES branches(id),
@@ -203,7 +203,7 @@ addColumn('cash_closings', 'confirm_note', 'TEXT');
 addColumn('slots', 'item_group', 'TEXT');
 addColumn('slots', 'group_name', 'TEXT');
 addColumn('slots', 'moment', 'TEXT'); // dau | giua | cuoi (thời điểm trong ca)
-addColumn('slots', 'shift_no', 'INTEGER'); // 0..3: ca 00h-06h … 18h-24h
+addColumn('slots', 'shift_no', 'INTEGER'); // số của ca (branchShifts → no)
 // Chốt ca: kết quả kiểm tra lỗi, AI giải thích, yêu cầu sửa, đếm mệnh giá
 addColumn('cash_closings', 'issues_json', 'TEXT');
 addColumn('cash_closings', 'ai_status', 'TEXT'); // pending | done | error | skipped
@@ -277,12 +277,10 @@ CREATE TABLE IF NOT EXISTS notification_seen (
 addColumn('branches', 'zalo_notify_stock', 'INTEGER NOT NULL DEFAULT 0'); // báo sổ tồn vào nhóm Zalo
 // Công tắc sổ theo chi nhánh: 1 = dùng, 0 = ẩn (xem core/books.js)
 for (const k of ['bar', 'quay', 'cash']) addColumn('branches', 'book_' + k, 'INTEGER NOT NULL DEFAULT 1');
+addColumn('branches', 'shifts_json', 'TEXT'); // ca làm riêng của chi nhánh, trống = 4 ca mặc định (xem manage/shifts.js)
+addColumn('sessions', 'quiet', 'INTEGER NOT NULL DEFAULT 0'); // 1 = khung tạo ra sau khi đã hết giờ chụp (vừa đổi ca), không báo quên
 addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // người dùng bấm xóa khỏi chuông của mình
 
-// Trợ lý AI hỏi đáp (trong app + Zalo)
-addColumn('users', 'zalo_uid', 'TEXT');            // tài khoản Zalo đã liên kết (nhắn bot trên Zalo)
-addColumn('users', 'zalo_link_code', 'TEXT');      // mã 6 số để liên kết, hết hạn sau 15 phút
-addColumn('users', 'zalo_link_until', 'TEXT');
 addColumn('users', 'email', 'TEXT');
 // Checklist của khung (dùng chung theo nhóm khung) + kết quả tích khi nộp
 db.exec(`CREATE TABLE IF NOT EXISTS slot_checklist (
@@ -297,30 +295,6 @@ addColumn('submissions', 'incident', 'TEXT');    // sự cố nhân viên ghi kh
 addColumn('users', 'birthday', 'TEXT');            // ngày sinh YYYY-MM-DD (nhân viên tự điền)
 addColumn('users', 'address', 'TEXT');             // địa chỉ liên hệ
 addColumn('users', 'avatar', 'TEXT');              // ảnh đại diện (đường dẫn trong uploads/avatars)
-db.exec(`
--- Kiến thức quản lý soạn cho AI (quy định quán, cách làm…). branch_id NULL = mọi chi nhánh
-CREATE TABLE IF NOT EXISTS ai_knowledge (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER,
-  title TEXT NOT NULL,
-  content TEXT NOT NULL,
-  updated_by INTEGER, updated_at TEXT NOT NULL
-);
--- Lịch sử hỏi đáp. role: user | assistant | manager (quản lý trả lời câu AI chuyển lên)
-CREATE TABLE IF NOT EXISTS ai_chats (
-  id INTEGER PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  channel TEXT NOT NULL DEFAULT 'web',   -- web | zalo
-  role TEXT NOT NULL,
-  text TEXT NOT NULL,
-  escalated INTEGER NOT NULL DEFAULT 0,  -- câu hỏi AI chưa trả lời được → chuyển quản lý
-  answered INTEGER NOT NULL DEFAULT 0,   -- quản lý đã trả lời
-  zalo_thread TEXT, zalo_group INTEGER NOT NULL DEFAULT 0,
-  hidden INTEGER NOT NULL DEFAULT 0,     -- người dùng bấm xóa lịch sử (quản lý vẫn thấy câu chuyển lên)
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_ai_chats_user ON ai_chats(user_id, id);
-`);
 db.exec(`
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 -- Nhân viên xin sửa sổ đã khóa (đã xác nhận / ngày cũ); quản lý duyệt thì người đó được sửa đến hết hạn
@@ -374,6 +348,19 @@ CREATE TABLE IF NOT EXISTS stock_changes (
   created_at TEXT NOT NULL
 );
 `);
+
+// Trợ lý AI hỏi đáp đã bỏ (12/2026): xóa bảng, cột, cài đặt và thông báo cũ của phần này. Chạy nhiều lần không sao
+db.exec(`
+DROP TABLE IF EXISTS ai_chats;
+DROP TABLE IF EXISTS ai_knowledge;
+DELETE FROM meta WHERE key LIKE 'ai\\_%' ESCAPE '\\';
+DELETE FROM notification_seen WHERE notification_id IN (SELECT id FROM notifications WHERE category = 'hoi_dap');
+DELETE FROM notifications WHERE category = 'hoi_dap';
+`);
+{
+  const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  for (const c of ['zalo_uid', 'zalo_link_code', 'zalo_link_until']) if (cols.includes(c)) db.exec(`ALTER TABLE users DROP COLUMN ${c}`);
+}
 
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),

@@ -54,11 +54,10 @@ server/src/
     manage/             chi nhánh, nhân viên, khung & ảnh mẫu, checklist, đồ khô
     notifications/      chuông thông báo
     zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
-    assistant/          trợ lý AI hỏi đáp (app + Zalo)
 web/src/
   main.jsx
   core/                 App (đăng nhập, định tuyến), Layout (menu), api.js, Bell, Icon, styles.css
-  modules/              auth/  reports/  cash/  stock/  manage/  zalo/  assistant/
+  modules/              auth/  reports/  cash/  stock/  manage/  zalo/
 ```
 
 ## Test
@@ -75,12 +74,6 @@ cd server; npm.cmd test
 - **Ctrl+Shift+B**: chạy API + Web.
 - **Ctrl+Shift+P → "Tasks: Run Test Task"**: chạy tất cả test. Menu **Terminal → Run Task…** còn có "Test: file đang mở", "Test: tự chạy lại khi sửa code", "Kiểm tra build giao diện".
 - **Debug** (Ctrl+Shift+D, rồi F5): "Debug API server", "Debug test: file đang mở", "Debug test: tất cả". Bấm vào lề trái số dòng để đặt điểm dừng.
-
-## Trợ lý AI hỏi đáp
-
-- Nút 💬 góc dưới phải (mọi người): hỏi về ca làm, báo cáo ảnh, sổ tồn, chốt ca… AI dùng Gemini (`GEMINI_API_KEY`) và chỉ trả lời theo hướng dẫn app, **Kiến thức cho AI** và dữ liệu thật mà người hỏi được xem. Tối đa 30 câu/người/giờ.
-- Câu AI không trả lời được → chuông của quản lý (Hỏi đáp) → trang **Trợ lý AI**: trả lời (vào hộp chat của nhân viên, và Zalo nếu hỏi qua Zalo), tích "lưu vào kiến thức" để lần sau AI tự trả lời. Không có khóa Gemini thì app tìm theo từ khóa trong kiến thức.
-- **AI trả lời trên Zalo 24/7** (quản trị bật ở trang Trợ lý AI, mặc định tắt): nhân viên bấm "Liên kết Zalo" trong hộp chat, nhắn mã 6 số cho tài khoản bot; sau đó nhắn riêng cho bot, hoặc @nhắc bot trong nhóm. Lưu ý: đây là tài khoản cá nhân (không chính thức), trả lời tự động nhiều có thể bị Zalo hạn chế; mở Zalo Web bằng tài khoản bot sẽ ngắt phần nghe tin nhắn.
 
 ## Kết nối Zalo (giai đoạn 2)
 
@@ -99,8 +92,7 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 
 ## Quy tắc
 
-- Pha chế và phục vụ làm 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mỗi ca có khung **đầu ca** và **cuối ca**: mở trước 15 phút, hạn đúng giờ đầu/cuối ca, nhận trễ thêm 30 phút (vd đầu ca 06h: 05:45 → hạn 06:00 → nhận đến 06:30). Trang "Khung & ảnh mẫu" có nút tạo nhanh 8 khung theo ca cho chi nhánh mới.
-- Thu ngân cũng có 8 khung ảnh đầu/cuối ca như trên.
+- Mỗi chi nhánh tự đặt **ca làm** ở trang Khung & ảnh mẫu → **Chỉnh ca**: có mấy ca, giờ vào ca / tan ca, giờ chụp đầu ca, giữa ca, cuối ca. Mặc định 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Khung ảnh và ca chốt thu ngân đều theo ca này.
 - **Chốt ca thu ngân** là mục riêng **Thu ngân** ở menu chung (không nằm trong báo cáo ảnh). Mỗi ca có 1 lần chốt, mở cùng giờ khung "Thu ngân cuối ca":
 - **Sổ tồn bar** (pha chế) và **Sổ tồn quầy** (thu ngân): mỗi ngày 1 phiếu, nhập 23h00 – hạn 00h30 (trễ đến 01h00). Tồn đầu tự lấy tồn cuối hôm trước. Hệ thống bắt sai: tồn đầu ≠ tồn cuối hôm trước, tồn cuối ≠ đầu + nhập − xuất, bỏ trống, xuất bất thường. Có sai vẫn gửi được; quản lý nhận thông báo, AI tóm tắt nguyên nhân. Quản lý sửa danh mục món ở tab "Danh mục món".
 - **Chuông thông báo** (góc trên phải): nhân viên chỉ thấy việc của vai trò mình (khung đang mở, mời nhập sổ, kết quả báo cáo của mình, yêu cầu sửa); quản lý thấy báo cáo vừa nộp, sai sót sổ tồn, chốt ca lệch, khung bị quên.
@@ -118,9 +110,9 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 - Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
 - **Chốt ca thu ngân** nhập theo 4 bước (két đầu ca → doanh thu → thu/chi → đếm két, có đếm theo mệnh giá) + sổ đồ khô dạng thẻ. Hệ thống tự kiểm tra lỗi khi gõ (két lệch, đồ khô thực tế nhiều hơn tồn + nhập, số lẻ dưới 1.000đ, giảm giá thiếu số bill/số tiền, chi không ghi lý do, số gấp ≥5 lần trung bình 7 ca). Phiếu lệch phải ghi lý do mới gửi được; khi gửi, AI Gemini viết phần "Vì sao lệch", quản lý thấy số đỏ trên menu Thu ngân và (nếu bật) nhận tin ở nhóm Zalo. Quản lý "Yêu cầu sửa" kèm lý do + hạn (1–24 giờ) – thu ngân sửa được tới hạn dù đã hết giờ ca.
 - Ảnh nhân viên nộp **tự xóa sau 48 giờ** (`PHOTO_RETENTION_HOURS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
-- **Khung ảnh vệ sinh** (pha chế, phục vụ, thu ngân): quản lý nhập tên + vai trò, chọn khung xuất hiện **đầu ca / giữa ca / cuối ca** → hệ thống tự tạo khung cho 4 ca 00h–06h, 06h–12h, 12h–18h, 18h–24h, ngày nào cũng có. Mỗi khung nhận ảnh 15 phút rồi khóa, vd ca 18h–24h: đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00. AI đọc giờ in trên ảnh để kiểm tra.
+- **Khung ảnh vệ sinh** (pha chế, phục vụ, thu ngân): quản lý nhập tên + vai trò, chọn khung xuất hiện **đầu ca / giữa ca / cuối ca** → hệ thống tự tạo khung cho mọi ca của chi nhánh, ngày nào cũng có. Mỗi khung nhận ảnh 15 phút rồi khóa, vd ca 18h–24h: đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00. AI đọc giờ in trên ảnh để kiểm tra.
 - Các khung trong một nhóm **dùng chung hạng mục và ảnh mẫu**: nhập 1 lần là áp dụng cho cả nhóm.
-- **Chốt ca thu ngân** là mục riêng, không gắn với khung ảnh: 4 ca chốt mỗi ngày, mở 30 phút trước hết ca, hạn gửi 30 phút sau hết ca, trễ thêm 30 phút vẫn gửi được. Sổ đồ khô quản lý ở Thu ngân → Sổ đồ khô.
+- **Chốt ca thu ngân** là mục riêng, không gắn với khung ảnh: mỗi ca làm 1 lần chốt, mở 30 phút trước hết ca, hạn gửi 30 phút sau hết ca, trễ thêm 30 phút vẫn gửi được. Sổ đồ khô quản lý ở Thu ngân → Sổ đồ khô.
 - AI chỉ so ảnh nộp với ảnh mẫu (không đọc giờ trên ảnh mẫu). **Đạt** khi giống mẫu từ 40% (`AI_PASS_SCORE`), đúng khu vực và giờ in trên ảnh nằm trong giờ nhận (chụp trễ trong 15 phút vẫn đạt, chỉ bị đánh dấu).
 - Cảnh báo tự động: ảnh trùng file đã nộp, không có dấu Timemark, ngày hoặc giờ trên ảnh không khớp khung, mã ảnh Timemark đã dùng, chụp sai khu vực.
 
@@ -129,5 +121,5 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 1. ✅ Lõi: tài khoản, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt, checklist
 2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ
 3. ✅ Thu ngân (chốt ca + sổ đồ khô), sổ tồn bar / quầy, xuất Excel tháng, chuông thông báo
-4. ✅ Trợ lý AI hỏi đáp (app + Zalo), nhiều chi nhánh, chạy thật tại https://hethongquantri.id.vn
+4. ✅ Nhiều chi nhánh, công tắc sổ và ca làm riêng từng chi nhánh, chạy thật tại https://hethongquantri.id.vn
 5. Bảng điểm chi nhánh, thống kê doanh thu theo tháng

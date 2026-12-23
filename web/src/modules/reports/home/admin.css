@@ -9,7 +9,7 @@
 .bcard-head { display: flex; align-items: center; gap: 8px; }
 .bcard-head b { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; }
 .bcard-head small, .bcard-head .bi, .bcard-shifts small { color: var(--muted); font-size: 13px; }
-.bcard-shifts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.bcard-shifts { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 10px; margin-top: 14px; }
 .bcard-shifts > span { display: block; }
 .bcard-shifts small { display: block; margin-bottom: 7px; white-space: nowrap; font-size: 12px; }
 .bcard-dots { display: flex; flex-wrap: wrap; gap: 4px; }

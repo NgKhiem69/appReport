@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { dateVN, hhmm } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
 import Countdown from '../Countdown.jsx';
-import { TONE_BADGE, needsPhotos, shiftName, slotParts, slotTitle, slotTone } from '../state.js';
+import { TONE_BADGE, needsPhotos, slotParts, slotTitle, slotTone } from '../state.js';
 import { t, ts } from '../../../core/lang/index.js';
 
 function PhoneQr({ link }) {
@@ -24,13 +24,13 @@ export default function SessionHead({ s, sub, canEdit }) {
   const row = { ...s, sub_status: sub?.status };
   const [tone, label] = slotTone(row);
   const live = needsPhotos(row);
-  const { moment, shift } = slotParts(s);
+  const { shift } = slotParts(s);
   return (
     <div className="card ses-head">
       {live && <Countdown from={s.opens_at} to={s.closes_at} />}
       <div className="grow">
         <h2>{slotTitle(s)}</h2>
-        <div className="muted">{[moment && shiftName(shift), dateVN(s.date), s.branch_name].filter(Boolean).join(' · ')}</div>
+        <div className="muted">{[shift, dateVN(s.date), s.branch_name].filter(Boolean).join(' · ')}</div>
         <div className="badges">
           <span className={'badge ' + (sub?.status === 'rejected' ? 'red' : TONE_BADGE[tone])}>{label}</span>
           {live && s.state === 'tre' && <span className="badge orange">{t('Quá hạn')} {hhmm(s.deadline_at)}{t(', gửi ngay')}</span>}

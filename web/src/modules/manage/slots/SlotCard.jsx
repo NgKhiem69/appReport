@@ -1,4 +1,4 @@
-// Thẻ 1 khung lẻ (kiểu cũ, không thuộc nhóm 4 ca)
+// Thẻ 1 khung lẻ (kiểu cũ, không thuộc nhóm theo ca)
 import { useState } from 'react';
 import { api, ROLE_LABEL, WEEKDAYS } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';

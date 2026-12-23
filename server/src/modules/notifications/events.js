@@ -104,7 +104,7 @@ export async function notificationTick(now = new Date()) {
         title: `${s.slot_name} · ${s.branch_name}`, body: `Đang mở · nhận ảnh đến ${hhmmVN(s.closes_at)}`,
         link: '/bao-cao?s=' + s.code,
       });
-    } else if (noReport) {
+    } else if (noReport && !s.quiet) {
       notifyOnce({
         ref: 'miss:' + s.id, audience: 'manager', branchId: s.branch_id, category: 've_sinh',
         title: `${s.slot_name} · ${s.branch_name}`, body: `Quên · không có báo cáo, hết giờ ${hhmmVN(s.closes_at)}`,

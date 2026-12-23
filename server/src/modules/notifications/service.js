@@ -125,3 +125,11 @@ export const whenVN = (iso) => {
 export const hhmmVN = (iso) =>
   new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
 export const ddmm = (date) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+/** Xóa thông báo của việc không còn nữa (theo ref), để việc mới trùng số id vẫn được báo */
+export function dropNotices(...refs) {
+  for (const ref of refs) {
+    q.run('DELETE FROM notification_seen WHERE notification_id IN (SELECT id FROM notifications WHERE ref = ?)', ref);
+    q.run('DELETE FROM notifications WHERE ref = ?', ref);
+  }
+}

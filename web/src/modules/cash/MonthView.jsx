@@ -1,4 +1,4 @@
-// Tab "Theo tháng": lịch cả tháng (giống lịch Windows), mỗi ngày 4 chấm = 4 ca (khớp / chờ / lệch / chưa gửi).
+// Tab "Theo tháng": lịch cả tháng (giống lịch Windows), mỗi ca 1 chấm (khớp / chờ / lệch / chưa gửi).
 // Bấm 1 ngày → hiện các ca chốt của ngày đó; nút mở sang tab Lịch sử của ngày đó.
 import { useEffect, useMemo, useState } from 'react';
 import { api, dateVN, todayVN } from '../../core/api.js';

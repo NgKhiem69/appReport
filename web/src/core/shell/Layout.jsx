@@ -1,11 +1,10 @@
-// Bố cục chung: máy tính có menu trái, điện thoại có thanh 5 nút; thanh trên cùng có trợ lý AI, chuông, cài đặt
+// Bố cục chung: máy tính có menu trái, điện thoại có thanh 5 nút; thanh trên cùng có chuông, cài đặt
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, isManager } from '../App.jsx';
 import { ROLE_LABEL, api, todayVN } from '../api.js';
 import { Icon } from '../Icon.jsx';
 import Bell from '../Bell.jsx';
-import ChatBox from '../../modules/assistant/ChatBox.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
 import { useSavedBranch } from '../branch.js';
 import { PAGES, bookPages, pageBadges } from './nav.js';
@@ -38,7 +37,7 @@ function useToday(path) {
   return { ...today, reload: load };
 }
 
-/** Quản lý: số việc đang chờ ở mỗi trang { review, cash, bar, quay, question }, tải lại mỗi phút và khi đổi trang */
+/** Quản lý: số việc đang chờ ở mỗi trang { review, cash, bar, quay }, tải lại mỗi phút và khi đổi trang */
 function useWork(user, path, branch) {
   const [work, setWork] = useState({});
   useEffect(() => {
@@ -71,7 +70,6 @@ export default function Layout() {
   const { pathname } = useLocation();
   const nav = useNavigate();
   const [settings, setSettings] = useState(false);
-  const [chat, setChat] = useState(false);
   const branch = useSavedBranch();
   const all = useToday(pathname);
   // Quản trị đang chọn 1 chi nhánh: trang chủ, trang gửi ảnh và số trên menu chỉ tính chi nhánh đó
@@ -107,7 +105,6 @@ export default function Layout() {
             <h1>{home ? t`Chào ${shortName(user.name)}` : page?.label}</h1>
             {home && <small>{place}</small>}
           </div>
-          <button className={'round-btn' + (page?.back ? ' only-desk' : '')} onClick={() => setChat(true)} aria-label={t('Hỏi trợ lý AI')} title={t('Hỏi trợ lý AI')}><Icon name="robot" /></button>
           <Bell manager={isManager(user)} />
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
@@ -117,7 +114,6 @@ export default function Layout() {
       </main>
       {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
       {pathname !== '/bao-cao' && <TabBar badges={badges} books={books.length > 0} />}
-      <ChatBox open={chat} setOpen={setChat} />
       {settings && <Settings onClose={() => setSettings(false)} />}
     </div>
   );

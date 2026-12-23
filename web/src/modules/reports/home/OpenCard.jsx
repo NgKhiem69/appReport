@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROLE_LABEL, api, hhmm } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
-import { shiftName, slotParts, slotTitle } from '../state.js';
+import { slotParts, slotTitle } from '../state.js';
 import Countdown from '../Countdown.jsx';
 import { t } from '../../../core/lang/index.js';
 
@@ -32,9 +32,9 @@ function Shots({ code }) {
 }
 
 export default function OpenCard({ s, compact, showBranch }) {
-  const { group, moment, shift } = slotParts(s);
+  const { group, shift } = slotParts(s);
   const again = s.sub_status === 'rejected';
-  const sub = [moment && shiftName(shift), group !== ROLE_LABEL[s.role] && ROLE_LABEL[s.role], showBranch && s.branch_name].filter(Boolean).join(' · ');
+  const sub = [shift, group !== ROLE_LABEL[s.role] && ROLE_LABEL[s.role], showBranch && s.branch_name].filter(Boolean).join(' · ');
   return (
     <article className={'card open-card' + (compact ? ' compact' : '')}>
       <div className="open-head">

@@ -9,9 +9,8 @@ const CATS = {
   ve_sinh: [t('Vệ sinh'), 'brush'],
   thu_ngan: [t('Thu ngân'), 'cash-coin'],
   so_ton: [t('Sổ tồn'), 'journal-text'],
-  hoi_dap: [t('Hỏi đáp'), 'chat-dots'],
 };
-const ORDER = ['hoi_dap', 've_sinh', 'so_ton', 'thu_ngan'];
+const ORDER = ['ve_sinh', 'so_ton', 'thu_ngan'];
 
 function ago(iso) {
   const m = Math.floor((Date.now() - new Date(iso)) / 60000);
@@ -104,7 +103,7 @@ export default function Bell({ manager }) {
                         <Icon name={CATS[c][1]} />
                         <span className="grow">
                           <b>{ts(n.title)}</b>
-                          {n.body && <span className="bell-text">{n.category === 'hoi_dap' ? n.body : ts(n.body)}</span>}
+                          {n.body && <span className="bell-text">{ts(n.body)}</span>}
                           <small>{CATS[c][0]} · {state(n)} · {ago(n.created_at)}</small>
                         </span>
                       </button>

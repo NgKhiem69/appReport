@@ -5,7 +5,8 @@ import { Icon } from '../../core/Icon.jsx';
 import ClosingForm from './ClosingForm.jsx';
 import ConfirmBox from './ConfirmBox.jsx';
 import { AskEdit, ReviewRequests } from '../stock/EditRequest.jsx';
-import { MISMATCH, STATUS, mismatchLabel, shortShift } from './shift.js';
+import { MISMATCH, STATUS, mismatchLabel } from './shift.js';
+import { shortShift } from '../../core/shifts.js';
 import { t, ts } from '../../core/lang/index.js';
 
 export default function ShiftClosing({ code, manager, onSession, onSent }) {

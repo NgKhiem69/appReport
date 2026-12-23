@@ -2,22 +2,22 @@
 import { Link } from 'react-router-dom';
 import { hhmm } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
-import { SHIFTS, slotParts, slotTone } from '../state.js';
+import { groupByShift } from '../../../core/shifts.js';
+import { slotParts, slotTone } from '../state.js';
 import { t, ts } from '../../../core/lang/index.js';
 
 const MARK = { ok: 'check-lg', wait: 'hourglass-split', open: 'camera-fill', bad: 'x-lg' };
 const LEGEND = [['ok', t('Đạt')], ['wait', t('Chờ duyệt')], ['open', t('Đang mở')], ['bad', t('Bỏ lỡ hoặc không đạt')], ['later', t('Chưa mở')]];
 
-/** Gom danh sách khung thành: ca → nhóm → các khung */
-function byShift(sessions, showBranch) {
-  const shifts = SHIFTS.map(() => new Map());
+/** Gom khung của 1 ca theo nhóm (Pha chế, Phục vụ…) */
+function byGroup(sessions, showBranch) {
+  const groups = new Map();
   for (const s of sessions) {
-    const { group, shift } = slotParts(s);
+    const { group } = slotParts(s);
     const name = showBranch ? `${group} · ${s.branch_name}` : group;
-    if (!shifts[shift].has(name)) shifts[shift].set(name, []);
-    shifts[shift].get(name).push(s);
+    groups.set(name, [...(groups.get(name) || []), s]);
   }
-  return shifts;
+  return groups;
 }
 
 /** Chú thích màu dưới bảng */
@@ -28,15 +28,13 @@ export const Legend = () => (
 );
 
 export default function DayBoard({ sessions, showBranch }) {
-  const nowShift = Math.floor(Number(hhmm(new Date().toISOString()).slice(0, 2)) / 6);
   return (
     <>
       <div className="day-board">
-        {byShift(sessions, showBranch).map((groups, i) =>
-          groups.size ? (
-            <section key={i} className={'card day-shift-card' + (i === nowShift ? ' now' : '')}>
-              <h3>{t('Ca')} {SHIFTS[i]} {i === nowShift && <span className="badge now-tag">{t('Ca này')}</span>}</h3>
-              {[...groups].map(([name, list]) => (
+        {groupByShift(sessions).map(({ name: shift, now, list: slots }) => (
+            <section key={shift} className={'card day-shift-card' + (now ? ' now' : '')}>
+              <h3>{shift ? t`Ca ${shift}` : t('Khung giờ riêng')} {now && <span className="badge now-tag">{t('Ca này')}</span>}</h3>
+              {[...byGroup(slots, showBranch)].map(([name, list]) => (
                 <div key={name} className="day-row">
                   <span>{name}</span>
                   <div className="day-cells">
@@ -52,8 +50,7 @@ export default function DayBoard({ sessions, showBranch }) {
                 </div>
               ))}
             </section>
-          ) : null,
-        )}
+        ))}
       </div>
       <Legend />
     </>

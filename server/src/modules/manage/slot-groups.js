@@ -1,10 +1,10 @@
-// Nhóm khung: quản lý nhập tên (vd "Pha chế") → tự tạo 8 khung đầu/cuối ca của 4 ca, dùng chung hạng mục + ảnh mẫu
+// Nhóm khung: quản lý nhập tên (vd "Pha chế") → tự tạo khung đầu/giữa/cuối ca cho mọi ca của chi nhánh, dùng chung hạng mục + ảnh mẫu
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { requireManager, isAdmin, canAccessBranch } from '../../core/auth.js';
 import { ensureSessionsForDate, syncSlotSessions } from '../reports/sessions.js';
 import { vnDateStr } from '../../core/time.js';
-import { createSlotGroup, updateSlotGroup, groupError, MOMENTS } from './shifts.js';
+import { branchShifts, createSlotGroup, updateSlotGroup, groupError, MOMENTS } from './shifts.js';
 import { slotWithItems } from './slots.js';
 import { CHECKLIST_TEMPLATES, getChecklist, setChecklist } from './checklists.js';
 
@@ -19,7 +19,7 @@ function readBody(body, base = {}) {
   };
 }
 
-/** 1 nhóm: thông tin chung + 8 khung (giờ) + hạng mục dùng chung (lấy từ khung đầu tiên) */
+/** 1 nhóm: thông tin chung + các khung (giờ) + hạng mục dùng chung (lấy từ khung đầu tiên) */
 function groupDto(key) {
   const slots = q.all('SELECT * FROM slots WHERE item_group = ? AND active = 1 ORDER BY id', key);
   if (!slots.length) return null;
@@ -67,7 +67,7 @@ r.get('/slot-groups', requireManager, (req, res) => {
      GROUP BY item_group ORDER BY first`,
     ...(branchId ? [branchId] : []),
   );
-  res.json({ groups: keys.map((k) => groupDto(k.item_group)).filter(Boolean) });
+  res.json({ groups: keys.map((k) => groupDto(k.item_group)).filter(Boolean), shifts: branchId ? branchShifts(branchId) : [] });
 });
 
 // Mẫu checklist có sẵn (nhà vệ sinh, pha chế, phục vụ)

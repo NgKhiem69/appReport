@@ -73,7 +73,6 @@ export default {
   // Chuông
   'Vệ sinh': 'Photo reports',
   'Sổ tồn': 'Stock',
-  'Hỏi đáp': 'Questions',
   'vừa xong': 'just now',
   '{} phút': '{} min ago',
   '{} giờ': '{} h ago',
@@ -98,7 +97,6 @@ export default {
   // Khung app, thanh dưới, menu
   'Tất cả chi nhánh': 'All branches',
   'Chào {}': 'Hi {}',
-  'Hỏi trợ lý AI': 'Ask the AI assistant',
   'Cài đặt': 'Settings',
   'Thanh chính': 'Main bar',
   'Hệ thống quản trị': 'Management system',
@@ -118,7 +116,6 @@ export default {
   'Khung & ảnh mẫu': 'Slots & samples',
   'Nhân viên': 'Staff',
   'Kết nối Zalo': 'Zalo connection',
-  'Trợ lý AI': 'AI assistant',
 
   // Cài đặt
   'Màu chủ đạo': 'Main color',

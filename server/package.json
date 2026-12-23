@@ -9,12 +9,10 @@
     "seed": "node src/seed.js",
     "seed:reset": "node src/seed.js --reset",
     "seed:history": "node src/seed-history.js",
-    "seed:judges": "node src/seed-judges.js",
     "db": "node src/db-view.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "add-users": "node src/add-users.js",
-    "import:knowledge": "node src/import-knowledge.js"
+    "add-users": "node src/add-users.js"
   },
   "dependencies": {
     "@google/genai": "^1.30.0",

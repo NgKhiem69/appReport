@@ -1,21 +1,20 @@
-// Thẻ 1 nhóm khung: giờ mở của 4 ca, ảnh phải chụp, checklist. Mỗi phần bấm vào để sửa
+// Thẻ 1 nhóm khung: giờ chụp của từng ca, ảnh phải chụp, checklist. Mỗi phần bấm vào để sửa
 import { useState } from 'react';
 import { api, ROLE_LABEL } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
 import GroupSheet from './GroupSheet.jsx';
 import PhotoItems from './PhotoItems.jsx';
 import ChecklistSheet from './ChecklistSheet.jsx';
+import { shiftText } from '../../../core/shifts.js';
 import { t, ts } from '../../../core/lang/index.js';
 
 const MOMENTS = [['dau', t('Đầu ca')], ['giua', t('Giữa ca')], ['cuoi', t('Cuối ca')]];
-const two = (n) => String(n).padStart(2, '0');
 
-export default function GroupCard({ group: g, reload }) {
+export default function GroupCard({ group: g, shifts, reload }) {
   const [sheet, setSheet] = useState(''); // '' | 'group' | 'checklist'
   const [err, setErr] = useState('');
   const moments = MOMENTS.filter(([m]) => g.moments.includes(m));
   const slotAt = (shift, moment) => g.slots.find((s) => s.shift === shift && s.moment === moment);
-  const minutes = g.slots[0] ? g.slots[0].deadline_min + g.slots[0].late_min : 15;
 
   const turnOff = async () => {
     if (!confirm(t`Tắt khung "${g.name}" (cả ${g.slots.length} khung)? Báo cáo cũ vẫn được giữ.`)) return;
@@ -42,15 +41,14 @@ export default function GroupCard({ group: g, reload }) {
       <table className="slot-times">
         <thead><tr><th>{t('Ca')}</th>{moments.map(([m, l]) => <th key={m}>{l}</th>)}</tr></thead>
         <tbody>
-          {[0, 1, 2, 3].map((n) => (
-            <tr key={n}>
-              <td>{two(n * 6)}h–{two(n * 6 + 6)}h</td>
-              {moments.map(([m]) => <td key={m}>{slotAt(n, m)?.start_time || '–'}</td>)}
+          {shifts.map((s) => (
+            <tr key={s.no}>
+              <td>{shiftText(s)}</td>
+              {moments.map(([m]) => <td key={m}>{slotAt(s.no, m) ? s[m].join('–') : '–'}</td>)}
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted small">{t('Mỗi khung nhận ảnh trong')} {minutes} {t('phút kể từ giờ này.')}</p>
 
       <PhotoItems slotId={g.item_slot_id} items={g.items} sharedCount={g.slots.length} reload={reload} />
       <button className="btn slot-check" onClick={() => setSheet('checklist')}>
@@ -59,6 +57,7 @@ export default function GroupCard({ group: g, reload }) {
 
       {sheet === 'group' && (
         <GroupSheet
+          shiftCount={shifts.length}
           group={g}
           onClose={() => setSheet('')}
           onSave={async (v) => {

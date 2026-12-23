@@ -126,7 +126,7 @@ export async function zaloTick() {
         await sleep(1500);
       }
       // 3. Hết giờ nhận mà vẫn không có báo cáo (chỉ báo trong 2 giờ sau khi đóng)
-      if (!s.missed_notified_at && s.zalo_notify_remind && noReport && now > closes && now - closes < 2 * 3600000) {
+      if (!s.missed_notified_at && !s.quiet && s.zalo_notify_remind && noReport && now > closes && now - closes < 2 * 3600000) {
         q.run('UPDATE sessions SET missed_notified_at = ? WHERE id = ?', nowIso(), s.id);
         await send('missed', b, missedText(s), null, s.id);
         await sleep(1500);

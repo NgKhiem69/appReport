@@ -28,7 +28,8 @@ test('ca chốt thu ngân riêng: 4 ca/ngày, không phụ thuộc khung ảnh',
   assert.deepEqual(t.q.all('SELECT slot_name FROM cash_shifts WHERE date = ? ORDER BY shift_no', d.date).map((x) => x.slot_name),
     ['Chốt ca 00h00-06h00', 'Chốt ca 06h00-12h00', 'Chốt ca 12h00-18h00', 'Chốt ca 18h00-24h00']);
   const { cashShiftTimes } = await import('./shifts.js');
-  const tm = cashShiftTimes('2026-12-09', 3); // ca 18h-24h: mở 23h30, hạn 0h30, trễ đến 1h00
+  const { DEFAULT_SHIFTS } = await import('../manage/shifts.js');
+  const tm = cashShiftTimes('2026-12-09', DEFAULT_SHIFTS[3]); // ca 18h-24h: mở 23h30, hạn 0h30, trễ đến 1h00
   assert.equal(tm.opens_at, '2026-12-09T16:30:00.000Z');
   assert.equal(tm.deadline_at, '2026-12-09T17:30:00.000Z');
   assert.equal(tm.closes_at, '2026-12-09T18:00:00.000Z');
