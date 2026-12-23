@@ -2,7 +2,6 @@
 import { Router } from 'express';
 import { q } from '../../core/db.js';
 import { requireAdmin, isAdmin } from '../../core/auth.js';
-import { BOOK_KEYS } from '../../core/books.js';
 import { branchContents, deleteBranch } from './branch-delete.js';
 
 const r = Router();
@@ -17,13 +16,6 @@ r.get('/branches', (req, res) => {
   res.json({ branches: rows });
 });
 
-/** Lưu công tắc sổ gửi kèm: { books: { bar, quay, cash } }, thiếu sổ nào thì giữ nguyên sổ đó */
-function saveBooks(id, books) {
-  for (const k of BOOK_KEYS) {
-    if (typeof books?.[k] === 'boolean') q.run(`UPDATE branches SET book_${k} = ? WHERE id = ?`, books[k] ? 1 : 0, id);
-  }
-}
-
 const cleanName = (v) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 const dup = (name, id = 0) => q.get('SELECT 1 FROM branches WHERE lower(name) = lower(?) AND id != ?', name, id);
 
@@ -32,7 +24,6 @@ r.post('/branches', requireAdmin, (req, res) => {
   if (!name) return bad(res, 'Thiếu tên chi nhánh');
   if (dup(name)) return bad(res, 'Đã có chi nhánh tên này');
   const ins = q.run('INSERT INTO branches (name, address) VALUES (?, ?)', name, String(req.body?.address || '').trim() || null);
-  saveBooks(Number(ins.lastInsertRowid), req.body?.books);
   res.json({ branch: q.get('SELECT * FROM branches WHERE id = ?', Number(ins.lastInsertRowid)) });
 });
 
@@ -44,11 +35,10 @@ r.put('/branches/:id', requireAdmin, (req, res) => {
   if (dup(name, b.id)) return bad(res, 'Đã có chi nhánh tên này');
   const address = req.body?.address === undefined ? b.address : String(req.body.address || '').trim().slice(0, 200) || null;
   q.run('UPDATE branches SET name = ?, address = ? WHERE id = ?', name, address, b.id);
-  saveBooks(b.id, req.body?.books);
   res.json({ branch: q.get('SELECT * FROM branches WHERE id = ?', b.id) });
 });
 
-// Xem trước khi xóa: chi nhánh đang có bao nhiêu nhân viên, báo cáo, sổ
+// Xem trước khi xóa: chi nhánh đang có bao nhiêu nhân viên, báo cáo
 r.get('/branches/:id/contents', requireAdmin, (req, res) => {
   const b = q.get('SELECT id FROM branches WHERE id = ?', Number(req.params.id));
   if (!b) return res.status(404).json({ error: 'Không có chi nhánh' });
@@ -57,7 +47,7 @@ r.get('/branches/:id/contents', requireAdmin, (req, res) => {
 
 /**
  * Xóa hẳn chi nhánh. Còn nhân viên → chọn chuyển sang chi nhánh khác (move_to) hoặc xóa luôn (staff: 'delete').
- * Xóa nhân viên hoặc xóa báo cáo / sổ thật thì phải gõ đúng tên chi nhánh (confirm).
+ * Xóa nhân viên hoặc xóa báo cáo thật thì phải gõ đúng tên chi nhánh (confirm).
  */
 r.delete('/branches/:id', requireAdmin, (req, res) => {
   const b = q.get('SELECT * FROM branches WHERE id = ?', Number(req.params.id));

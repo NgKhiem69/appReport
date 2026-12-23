@@ -3,7 +3,6 @@
 // Quản lý thấy thông báo dành cho quản lý ('manager'): lỗi, sai sót, chờ duyệt.
 import { q } from '../../core/db.js';
 import { isAdmin, isManager } from '../../core/auth.js';
-import { bookSql } from '../../core/books.js';
 
 const KEEP_DAYS = 3;
 
@@ -42,18 +41,12 @@ export function notifyOnce(n) {
 /** Quản lý đã xử lý xong (duyệt, xác nhận…) */
 export const markHandled = (ref) => q.run('UPDATE notifications SET handled = 1 WHERE ref = ?', ref);
 
-// Thông báo của sổ đã tắt thì ẩn, nhận ra bằng trang mà nó dẫn tới
-const BOOK_LINKS = { bar: '/so-ton-bar', quay: '/so-ton-quay', cash: '/thu-ngan' };
-const bookIsOn = Object.entries(BOOK_LINKS)
-  .map(([key, page]) => `AND (n.link IS NULL OR n.link NOT LIKE '${page}%' OR n.branch_id IS NULL OR ${bookSql('n.branch_id', key)})`)
-  .join(' ');
-
 function visibleWhere(user) {
   const aud = [`'user:${Number(user.id)}'`];
   if (isManager(user)) aud.push("'manager'");
   for (const r of user.roles) if (/^[a-z]+$/.test(r)) aud.push(`'role:${r}'`);
   const branch = isAdmin(user) ? '' : `AND (n.branch_id IS NULL OR n.branch_id = ${Number(user.branch_id ?? -1)})`;
-  return `n.audience IN (${aud.join(',')}) ${branch} ${bookIsOn} AND n.created_at > ?`;
+  return `n.audience IN (${aud.join(',')}) ${branch} AND n.created_at > ?`;
 }
 
 export function listFor(user, { unseenOnly = false, limit = 80 } = {}) {

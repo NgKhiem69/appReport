@@ -1,10 +1,7 @@
-// Tạo thông báo cho báo cáo ảnh vệ sinh và chốt ca thu ngân.
+// Tạo thông báo cho báo cáo ảnh vệ sinh.
 import { q } from '../../core/db.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
-import { bookSql } from '../../core/books.js';
 import { notify, notifyOnce, markHandled, whenVN, hhmmVN } from './service.js';
-import { ensureCashShifts } from '../cash/shifts.js';
-import { stockTick } from '../stock/workflow.js';
 import { checklistSummary } from '../manage/checklists.js';
 
 const FLAG_VI = {
@@ -63,27 +60,7 @@ export function reviewNotice(subId) {
   });
 }
 
-/** Phiếu chốt ca vừa gửi */
-export function cashNotice(closing, shift, user, mismatchText, ok) {
-  notify({
-    ref: 'cash:' + closing.id, audience: 'manager', branchId: shift.branch_id, category: 'thu_ngan',
-    title: `${shift.slot_name} · ${shift.branch_name}`,
-    body: `${mismatchText} · ${whenVN(new Date().toISOString())} · ${user.name}`,
-    link: '/thu-ngan?s=' + shift.code, needsAction: !ok, handled: ok,
-  });
-}
-
-export function cashFixNotice(closingId, shift, cashierId, manager, note, deadline) {
-  markHandled('cash:' + closingId);
-  if (!cashierId) return;
-  notify({
-    ref: 'cash-fix:' + closingId, audience: 'user:' + cashierId, branchId: shift.branch_id, category: 'thu_ngan',
-    title: 'Cần sửa ' + shift.slot_name, body: `${manager.name}: ${note} · sửa trước ${whenVN(deadline)}`,
-    link: '/thu-ngan?s=' + shift.code,
-  });
-}
-
-/** Mỗi phút: khung ảnh đang mở → báo vai trò phụ trách; hết giờ chưa nộp → báo quản lý; ca chốt thu ngân mở → báo thu ngân */
+/** Mỗi phút: khung ảnh đang mở → báo vai trò phụ trách; hết giờ chưa nộp → báo quản lý */
 export async function notificationTick(now = new Date()) {
   const today = vnDateStr(now);
   const yesterday = vnDateStr(new Date(vnAt(today, '12:00').getTime() - 86400000));
@@ -112,22 +89,4 @@ export async function notificationTick(now = new Date()) {
       });
     }
   }
-
-  ensureCashShifts(today);
-  const shifts = q.all(
-    `SELECT c.*, b.name AS branch_name, cl.status AS closing_status FROM cash_shifts c
-     JOIN branches b ON b.id = c.branch_id LEFT JOIN cash_closings cl ON cl.shift_id = c.id
-     WHERE c.date IN (?, ?) AND c.opens_at <= ? AND c.closes_at >= ? AND ${bookSql('c.branch_id', 'cash')}`,
-    today, yesterday, iso, iso,
-  );
-  for (const c of shifts) {
-    if (c.closing_status && c.closing_status !== 'draft') continue;
-    notifyOnce({
-      ref: 'cash-open:' + c.id, audience: 'role:cashier', branchId: c.branch_id, category: 'thu_ngan',
-      title: `Mời ${c.slot_name.toLowerCase()} · ${c.branch_name}`, body: `Đang mở · hạn ${hhmmVN(c.deadline_at)}`,
-      link: '/thu-ngan?s=' + c.code,
-    });
-  }
-
-  await stockTick(now);
 }

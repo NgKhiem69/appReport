@@ -1,6 +1,9 @@
 /* Trang chủ của quản trị */
 
-.admin-stats .stat { margin: 0; }
+.admin-stats { margin-bottom: 12px; }
+.admin-stats .stat { margin: 0; padding: 13px 16px; }
+.admin-stats .stat b { font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 939px) { .admin-stats .stat b { font-size: 18px; } }
 .admin-stats em { font-size: 15px; font-style: normal; font-weight: 500; color: var(--muted); }
 
 

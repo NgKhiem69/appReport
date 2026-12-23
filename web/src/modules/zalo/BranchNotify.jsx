@@ -3,22 +3,15 @@ import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import { Field, Toggle, useSave } from '../../core/Form.jsx';
-import { useAuth } from '../../core/App.jsx';
-import { bookOn } from '../../core/books.js';
 import { t } from '../../core/lang/index.js';
 
-// Phần tử thứ 3: loại tin của sổ nào, sổ đó tắt thì ẩn công tắc
 const KINDS = [
   ['zalo_notify_open', t('Gửi tin kèm mã QR khi đến giờ báo cáo')],
   ['zalo_notify_remind', t('Nhắc khi quá hạn, báo khi hết giờ không có ảnh')],
   ['zalo_notify_result', t('Báo kết quả duyệt')],
-  ['zalo_notify_cash', t('Báo khi chốt ca bị lệch hoặc cần sửa'), ['cash']],
-  ['zalo_notify_stock', t('Mời ghi sổ tồn lúc 23:00, báo khi sổ có chỗ sai'), ['bar', 'quay']],
 ];
 
 export default function BranchNotify({ branch, groups, connected, reload }) {
-  const { user } = useAuth();
-  const kinds = KINDS.filter(([, , books]) => !books || books.some((k) => bookOn(user, k, branch.id)));
   const [v, setV] = useState(branch);
   const [note, setNote] = useState('');
   const { busy, err, run } = useSave();
@@ -55,7 +48,7 @@ export default function BranchNotify({ branch, groups, connected, reload }) {
         </select>
       </Field>
       <div className="toggles">
-        {kinds.map(([k, label]) => <Toggle key={k} on={v[k]} disabled={busy} onChange={(on) => change({ [k]: on })}>{label}</Toggle>)}
+        {KINDS.map(([k, label]) => <Toggle key={k} on={v[k]} disabled={busy} onChange={(on) => change({ [k]: on })}>{label}</Toggle>)}
       </div>
       <div className="save-line">
         <button className="btn" disabled={busy || !connected || !v.zalo_group_id} onClick={test}><Icon name="send" /> {t('Gửi tin thử')}</button>

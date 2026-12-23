@@ -50,8 +50,6 @@ input, select, textarea { width: 100%; background: var(--sf2); border: 1px solid
 textarea { min-height: 64px; resize: vertical; margin-top: 8px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--act); border-color: transparent; }
 label { display: block; font-weight: 600; font-size: 13.5px; margin: 10px 0 5px; }
-label.check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
-label.check input { width: auto; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .toolbar input, .toolbar select { width: auto; }
 .days { display: flex; gap: 6px; flex-wrap: wrap; }

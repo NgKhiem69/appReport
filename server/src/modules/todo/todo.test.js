@@ -2,7 +2,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from '../../core/testing.js';
-import { vnDateStr } from '../../core/time.js';
 
 let t, admin, manager;
 before(async () => {
@@ -25,25 +24,4 @@ test('nhân viên không xem được, quản lý chỉ thấy chi nhánh của 
   const queue = async (id) => (await t.api('/reviews?branch_id=' + id, { token: admin })).body.submissions.length;
   assert.equal(await queue(s.branch_id), 1);
   assert.equal(await queue(9999), 0);
-});
-
-test('sổ tồn: có chỗ sai thì đếm, xác nhận xong thì hết', async () => {
-  const b = t.q.get('SELECT id FROM branches LIMIT 1').id;
-  const now = new Date().toISOString();
-  const day = vnDateStr(new Date(Date.now() - 5 * 86400000));
-  const before = (await todo()).bar;
-  const add = (code, date) =>
-    t.q.run(
-      `INSERT INTO stock_sheets (branch_id, book, date, code, opens_at, deadline_at, closes_at, status, submitted_at, issues_json)
-       VALUES (?, 'bar', ?, ?, ?, ?, ?, 'submitted', ?, ?)`,
-      b, date, code, now, now, now, now, JSON.stringify([{ level: 'error', text: 'x' }]),
-    );
-  add('tdmoi', day);
-  add('tdcu', '2020-01-01'); // quá 30 ngày: không đếm
-  assert.equal((await todo()).bar, before + 1);
-  const history = async (id) => (await t.api('/stock/bar/history?branch_id=' + id, { token: admin })).body.sheets;
-  assert.ok((await history(b)).some((x) => x.code === 'tdmoi'), 'lịch sử sổ lọc theo chi nhánh');
-  assert.equal((await history(9999)).length, 0);
-  t.q.run("UPDATE stock_sheets SET status = 'confirmed' WHERE code = 'tdmoi'");
-  assert.equal((await todo()).bar, before);
 });

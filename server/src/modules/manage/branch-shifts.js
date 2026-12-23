@@ -1,22 +1,20 @@
 // Ca làm của từng chi nhánh: có mấy ca, giờ vào ca / tan ca, giờ chụp ảnh đầu ca, giữa ca, cuối ca.
-// Đổi ca thì mọi nhóm khung ảnh và ca chốt của thu ngân ở chi nhánh đó đổi theo từ hôm nay
+// Đổi ca thì mọi nhóm khung ảnh ở chi nhánh đó đổi theo từ hôm nay
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { requireManager, canAccessBranch } from '../../core/auth.js';
 import { isHHmm, vnDateStr } from '../../core/time.js';
 import { ensureSessionsForDate, syncSlotSessions } from '../reports/sessions.js';
-import { ensureCashShifts, syncCashShifts } from '../cash/shifts.js';
 import { MOMENTS, MOMENT_VI, branchShifts, shiftLabel, toMin, updateSlotGroup } from './shifts.js';
 
 const MAX_SHIFTS = 8;
 const MAX_WINDOW = 180; // khung chụp dài nhất, phút
 
-/** Số ca không dùng lại, để khung và phiếu chốt của ca đã xóa không lẫn sang ca mới */
+/** Số ca không dùng lại, để khung của ca đã xóa không lẫn sang ca mới */
 const nextNo = (branchId) =>
   1 + Math.max(
     ...branchShifts(branchId).map((s) => s.no),
     q.get('SELECT MAX(shift_no) AS n FROM slots WHERE branch_id = ?', branchId).n ?? 0,
-    q.get('SELECT MAX(shift_no) AS n FROM cash_shifts WHERE branch_id = ?', branchId).n ?? 0,
   );
 
 /** Kiểm tra danh sách ca gửi lên → { shifts } hoặc { error } */
@@ -59,8 +57,6 @@ function saveShifts(branchId, shifts, userId) {
     ensureSessionsForDate(today);
     // Khung vừa thêm mà giờ chụp hôm nay đã qua thì không báo "quên"
     q.run('UPDATE sessions SET quiet = 1 WHERE branch_id = ? AND slot_id > ? AND closes_at < ?', branchId, lastSlot, new Date().toISOString());
-    syncCashShifts(branchId, today);
-    ensureCashShifts(today);
   });
 }
 

@@ -1,4 +1,4 @@
-// Danh sách ô lớn dẫn tới các trang (dùng ở Sổ sách và trang Tôi)
+// Danh sách ô lớn dẫn tới các trang (dùng ở trang Tôi)
 import { Link, useOutletContext } from 'react-router-dom';
 import { Icon } from '../Icon.jsx';
 

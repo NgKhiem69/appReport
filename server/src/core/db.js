@@ -1,7 +1,9 @@
 // Cơ sở dữ liệu SQLite (node:sqlite): tạo bảng, thêm cột khi nâng cấp (addColumn), hàm q.get/all/run và tx (transaction)
 import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from './config.js';
+import { BOOK_TABLES } from './book-tables.js';
 
 export const DB_FILE = path.join(DATA_DIR, 'app.db');
 export const db = new DatabaseSync(DB_FILE);
@@ -119,65 +121,16 @@ function addColumn(table, col, def) {
   db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   return true;
 }
+function dropColumns(table, names) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  for (const c of names) if (cols.includes(c)) db.exec(`ALTER TABLE ${table} DROP COLUMN ${c}`);
+}
 addColumn('branches', 'zalo_group_name', 'TEXT');
 addColumn('branches', 'zalo_notify_open', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('branches', 'zalo_notify_remind', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('branches', 'zalo_notify_result', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('sessions', 'reminded_at', 'TEXT');
 addColumn('sessions', 'missed_notified_at', 'TEXT');
-addColumn('slots', 'cash_close', 'INTEGER NOT NULL DEFAULT 0'); // khung có form chốt ca thu ngân
-
-// ---- Chốt ca thu ngân ----
-// Chốt ca thu ngân trước đây gắn với phiên của khung ảnh (session_id). Nay tách riêng: dùng ca thu ngân (cash_shifts).
-{
-  const old = db.prepare('PRAGMA table_info(cash_closings)').all().map((c) => c.name);
-  if (old.includes('session_id')) {
-    const n = db.prepare('SELECT COUNT(*) AS n FROM cash_closings').get().n;
-    db.exec('PRAGMA foreign_keys = OFF');
-    if (n) db.exec('ALTER TABLE cash_closing_stock RENAME TO cash_closing_stock_legacy; ALTER TABLE cash_closings RENAME TO cash_closings_legacy;');
-    else db.exec('DROP TABLE IF EXISTS cash_closing_stock; DROP TABLE cash_closings;');
-    db.exec('PRAGMA foreign_keys = ON');
-  }
-}
-db.exec(`
-CREATE TABLE IF NOT EXISTS dry_items (       -- danh mục đồ khô (sổ đồ khô) theo chi nhánh
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  name TEXT NOT NULL,
-  position INTEGER NOT NULL DEFAULT 0,
-  active INTEGER NOT NULL DEFAULT 1
-);
--- Ca chốt của thu ngân: theo ca làm của chi nhánh, không liên quan tới khung ảnh
-CREATE TABLE IF NOT EXISTS cash_shifts (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  date TEXT NOT NULL,
-  shift_no INTEGER NOT NULL,
-  code TEXT NOT NULL UNIQUE,
-  slot_name TEXT NOT NULL,       -- vd "Chốt ca 18h00-24h00"
-  opens_at TEXT NOT NULL, deadline_at TEXT NOT NULL, closes_at TEXT NOT NULL,
-  UNIQUE (branch_id, date, shift_no)
-);
-CREATE TABLE IF NOT EXISTS cash_closings (
-  id INTEGER PRIMARY KEY,
-  shift_id INTEGER NOT NULL UNIQUE REFERENCES cash_shifts(id),
-  branch_id INTEGER NOT NULL,
-  user_id INTEGER,
-  opening_cash INTEGER, cash_sales INTEGER, transfer INTEGER, delivery_app INTEGER, other_income INTEGER,
-  expenses INTEGER, discount_bills INTEGER, discount_amount INTEGER, cash_moved INTEGER, closing_cash INTEGER,
-  note TEXT,
-  stock_match INTEGER,        -- quản lý/kế toán xác nhận: 1 khớp, 0 không khớp, NULL chưa xác nhận
-  updated_at TEXT
-);
-CREATE TABLE IF NOT EXISTS cash_closing_stock (
-  closing_id INTEGER NOT NULL REFERENCES cash_closings(id),
-  item_id INTEGER NOT NULL,
-  item_name TEXT NOT NULL,
-  position INTEGER NOT NULL DEFAULT 0,
-  opening INTEGER, imported INTEGER, actual INTEGER,
-  PRIMARY KEY (closing_id, item_id)
-);
-`);
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS zalo_logs (
@@ -193,71 +146,19 @@ CREATE TABLE IF NOT EXISTS zalo_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_zalo_logs_time ON zalo_logs(created_at);
 `);
-// Chốt ca tách riêng khỏi báo cáo ảnh: có trạng thái riêng
-addColumn('cash_closings', 'status', "TEXT NOT NULL DEFAULT 'draft'"); // draft | submitted | confirmed
-addColumn('cash_closings', 'submitted_at', 'TEXT');
-addColumn('cash_closings', 'confirmed_by', 'INTEGER');
-addColumn('cash_closings', 'confirmed_at', 'TEXT');
-addColumn('cash_closings', 'confirm_note', 'TEXT');
 // Khung cùng nhóm (vd 8 khung pha chế) dùng chung hạng mục + ảnh mẫu
 addColumn('slots', 'item_group', 'TEXT');
 addColumn('slots', 'group_name', 'TEXT');
 addColumn('slots', 'moment', 'TEXT'); // dau | giua | cuoi (thời điểm trong ca)
 addColumn('slots', 'shift_no', 'INTEGER'); // số của ca (branchShifts → no)
-// Chốt ca: kết quả kiểm tra lỗi, AI giải thích, yêu cầu sửa, đếm mệnh giá
-addColumn('cash_closings', 'issues_json', 'TEXT');
-addColumn('cash_closings', 'ai_status', 'TEXT'); // pending | done | error | skipped
-addColumn('cash_closings', 'ai_note', 'TEXT'); // JSON {summary, causes[]}
-addColumn('cash_closings', 'fix_deadline', 'TEXT');
-addColumn('cash_closings', 'fix_requested_by', 'INTEGER');
-addColumn('cash_closings', 'edit_count', 'INTEGER NOT NULL DEFAULT 0');
-addColumn('cash_closings', 'cash_counts', 'TEXT'); // JSON {mệnh giá: số tờ}
-// Báo chốt ca lệch vào nhóm Zalo: lấy theo cài đặt "báo kết quả" hiện có
-if (addColumn('branches', 'zalo_notify_cash', 'INTEGER NOT NULL DEFAULT 1')) db.exec('UPDATE branches SET zalo_notify_cash = zalo_notify_result');
-
-// ---- Sổ tồn bar / sổ tồn quầy: mỗi chi nhánh mỗi ngày 1 phiếu cho mỗi sổ ----
 db.exec(`
-CREATE TABLE IF NOT EXISTS stock_items (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  book TEXT NOT NULL,              -- bar | quay
-  grp TEXT,                        -- nhóm, vd Đường, Sữa hạt, Ly - nắp
-  name TEXT NOT NULL,
-  brand TEXT,
-  position INTEGER NOT NULL DEFAULT 0,
-  active INTEGER NOT NULL DEFAULT 1
-);
-CREATE TABLE IF NOT EXISTS stock_sheets (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  book TEXT NOT NULL,
-  date TEXT NOT NULL,
-  code TEXT NOT NULL UNIQUE,
-  opens_at TEXT NOT NULL, deadline_at TEXT NOT NULL, closes_at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'draft', -- draft | submitted | confirmed
-  user_id INTEGER, submitted_at TEXT, note TEXT,
-  issues_json TEXT, ai_status TEXT, ai_note TEXT,
-  confirmed_by INTEGER, confirmed_at TEXT, confirm_note TEXT,
-  fix_deadline TEXT, edit_count INTEGER NOT NULL DEFAULT 0,
-  zalo_open_at TEXT, missed_at TEXT, updated_at TEXT,
-  UNIQUE (branch_id, book, date)
-);
-CREATE TABLE IF NOT EXISTS stock_lines (
-  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
-  item_id INTEGER NOT NULL,
-  grp TEXT, item_name TEXT NOT NULL, brand TEXT,
-  position INTEGER NOT NULL DEFAULT 0,
-  opening REAL, imported REAL, exported REAL, closing REAL, note TEXT,
-  PRIMARY KEY (sheet_id, item_id)
-);
-
 -- Chuông thông báo. audience: 'manager' | 'role:barista' | 'user:12'
 CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY,
   ref TEXT NOT NULL,
   audience TEXT NOT NULL,
   branch_id INTEGER,
-  category TEXT NOT NULL,          -- ve_sinh | thu_ngan | so_ton
+  category TEXT NOT NULL,          -- ve_sinh
   title TEXT NOT NULL,
   body TEXT,
   link TEXT,
@@ -274,9 +175,6 @@ CREATE TABLE IF NOT EXISTS notification_seen (
   PRIMARY KEY (notification_id, user_id)
 );
 `);
-addColumn('branches', 'zalo_notify_stock', 'INTEGER NOT NULL DEFAULT 0'); // báo sổ tồn vào nhóm Zalo
-// Công tắc sổ theo chi nhánh: 1 = dùng, 0 = ẩn (xem core/books.js)
-for (const k of ['bar', 'quay', 'cash']) addColumn('branches', 'book_' + k, 'INTEGER NOT NULL DEFAULT 1');
 addColumn('branches', 'shifts_json', 'TEXT'); // ca làm riêng của chi nhánh, trống = 4 ca mặc định (xem manage/shifts.js)
 addColumn('sessions', 'quiet', 'INTEGER NOT NULL DEFAULT 0'); // 1 = khung tạo ra sau khi đã hết giờ chụp (vừa đổi ca), không báo quên
 addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // người dùng bấm xóa khỏi chuông của mình
@@ -297,70 +195,33 @@ addColumn('users', 'address', 'TEXT');             // địa chỉ liên hệ
 addColumn('users', 'avatar', 'TEXT');              // ảnh đại diện (đường dẫn trong uploads/avatars)
 db.exec(`
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
--- Nhân viên xin sửa sổ đã khóa (đã xác nhận / ngày cũ); quản lý duyệt thì người đó được sửa đến hết hạn
-CREATE TABLE IF NOT EXISTS cash_edit_requests (
-  id INTEGER PRIMARY KEY,
-  closing_id INTEGER NOT NULL REFERENCES cash_closings(id),
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  reason TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
-  decided_by INTEGER, decided_at TEXT, decide_note TEXT,
-  until TEXT,                               -- được sửa đến lúc này
-  created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS stock_edit_requests (
-  id INTEGER PRIMARY KEY,
-  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  reason TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
-  decided_by INTEGER, decided_at TEXT, decide_note TEXT,
-  until TEXT,                               -- được sửa đến lúc này
-  created_at TEXT NOT NULL
-);
--- File Excel tổng hợp sổ tồn mỗi tháng (sau khi tổng hợp, dữ liệu tháng đó được dọn)
-CREATE TABLE IF NOT EXISTS stock_exports (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  month TEXT NOT NULL,             -- YYYY-MM
-  file TEXT NOT NULL,              -- tên file trong data/exports
-  sheet_count INTEGER NOT NULL DEFAULT 0,
-  removed_count INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL,
-  UNIQUE (branch_id, month)
-);
--- File Excel tổng hợp chốt ca thu ngân mỗi tháng (dữ liệu phiếu vẫn giữ nguyên)
-CREATE TABLE IF NOT EXISTS cash_exports (
-  id INTEGER PRIMARY KEY,
-  branch_id INTEGER NOT NULL REFERENCES branches(id),
-  month TEXT NOT NULL,             -- YYYY-MM
-  file TEXT NOT NULL,              -- tên file trong data/exports
-  closing_count INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL,
-  UNIQUE (branch_id, month)
-);
--- Lịch sử chỉnh sửa sổ tồn sau khi gửi (ai sửa, sửa gì)
-CREATE TABLE IF NOT EXISTS stock_changes (
-  id INTEGER PRIMARY KEY,
-  sheet_id INTEGER NOT NULL REFERENCES stock_sheets(id),
-  user_id INTEGER, user_name TEXT, is_manager INTEGER NOT NULL DEFAULT 0,
-  changes_json TEXT NOT NULL,
-  created_at TEXT NOT NULL
-);
 `);
 
-// Trợ lý AI hỏi đáp đã bỏ (12/2026): xóa bảng, cột, cài đặt và thông báo cũ của phần này. Chạy nhiều lần không sao
-db.exec(`
-DROP TABLE IF EXISTS ai_chats;
-DROP TABLE IF EXISTS ai_knowledge;
-DELETE FROM meta WHERE key LIKE 'ai\\_%' ESCAPE '\\';
-DELETE FROM notification_seen WHERE notification_id IN (SELECT id FROM notifications WHERE category = 'hoi_dap');
-DELETE FROM notifications WHERE category = 'hoi_dap';
-`);
+// ---- Phần đã bỏ (12/2026): xóa bảng, cột, thông báo, file cũ. Chạy nhiều lần không sao ----
+//   Trợ lý AI hỏi đáp; sổ tồn bar, sổ tồn quầy, chốt ca thu ngân (Sổ tồn kho đã làm lại từ đầu, xem book-tables.js)
 {
-  const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
-  for (const c of ['zalo_uid', 'zalo_link_code', 'zalo_link_until']) if (cols.includes(c)) db.exec(`ALTER TABLE users DROP COLUMN ${c}`);
+  const tables = [
+    'ai_chats', 'ai_knowledge',
+    // Bảng con trước, bảng cha sau vì có khóa ngoại
+    'cash_edit_requests', 'cash_closing_stock', 'cash_closing_stock_legacy', 'cash_closings', 'cash_closings_legacy', 'cash_shifts', 'cash_exports', 'dry_items',
+    'stock_changes', 'stock_edit_requests', 'stock_lines', 'stock_sheets', 'stock_items', 'stock_exports',
+  ];
+  const old = tables.filter((t) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t));
+  for (const t of old) db.exec(`DROP TABLE ${t}`);
+  dropColumns('users', ['zalo_uid', 'zalo_link_code', 'zalo_link_until']);
+  dropColumns('branches', ['book_bar', 'book_quay', 'book_cash', 'zalo_notify_cash', 'zalo_notify_stock']);
+  dropColumns('slots', ['cash_close']);
+  db.exec(`
+    DELETE FROM meta WHERE key LIKE 'ai\\_%' ESCAPE '\\' OR key = 'stock_catalog';
+    DELETE FROM notification_seen WHERE notification_id IN (SELECT id FROM notifications WHERE category IN ('hoi_dap', 'thu_ngan', 'so_ton'));
+    DELETE FROM notifications WHERE category IN ('hoi_dap', 'thu_ngan', 'so_ton');
+    DELETE FROM zalo_logs WHERE kind LIKE 'cash\\_%' ESCAPE '\\' OR kind LIKE 'stock\\_%' ESCAPE '\\';
+  `);
+  fs.rmSync(path.join(DATA_DIR, 'exports'), { recursive: true, force: true }); // file Excel tháng của sổ cũ
+  if (old.length) db.exec('VACUUM'); // thu gọn file, dữ liệu đã xóa không còn nằm lại
 }
+
+db.exec(BOOK_TABLES); // Sổ tồn kho, Chấm công, Tài chính
 
 export const q = {
   get: (sql, ...p) => db.prepare(sql).get(...p),

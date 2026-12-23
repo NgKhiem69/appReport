@@ -41,7 +41,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-art">
-        <div className="login-tiles" aria-hidden="true">{['camera', 'journal-bookmark', 'cash-coin'].map((n) => <span key={n}><Icon name={n} /></span>)}</div>
+        <div className="login-tiles" aria-hidden="true">{['camera', 'clipboard-check', 'box-seam'].map((n) => <span key={n}><Icon name={n} /></span>)}</div>
         <h1>{t('Hệ thống')}<br />{t('quản trị')}</h1>
       </div>
       <form className="login-form sheet-form" onSubmit={submit}>

@@ -58,25 +58,13 @@ test('thêm khung chọn đầu + giữa + cuối ca → tự tạo đủ khung 
 test('khung nhóm cũ (mở trước 15 phút, trễ 15 phút) được chuyển sang giờ mới', async () => {
   const { migrateGroupSlots } = await import('./shifts.js');
   const id = Number(t.q.run(
-    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, item_group, group_name, cash_close)
-     VALUES (1, 'Cũ đầu ca 18h00-24h00', 'server', '17:45', 15, 15, '135', 'gold', 'Cũ', 1)`,
+    `INSERT INTO slots (branch_id, name, role, start_time, deadline_min, late_min, weekdays, item_group, group_name)
+     VALUES (1, 'Cũ đầu ca 18h00-24h00', 'server', '17:45', 15, 15, '135', 'gold', 'Cũ')`,
   ).lastInsertRowid);
   assert.ok(migrateGroupSlots().includes(id));
   const s = t.q.get('SELECT * FROM slots WHERE id = ?', id);
-  assert.deepEqual([s.start_time, s.deadline_min, s.late_min, s.weekdays, s.moment, s.shift_no, s.cash_close], ['18:00', 15, 0, '0123456', 'dau', 3, 0]);
+  assert.deepEqual([s.start_time, s.deadline_min, s.late_min, s.weekdays, s.moment, s.shift_no], ['18:00', 15, 0, '0123456', 'dau', 3]);
   t.q.run('UPDATE slots SET active = 0 WHERE id = ?', id);
-});
-
-test('sổ đồ khô: thêm, đổi tên, xóa', async () => {
-  const list = async () => (await t.api('/dry-items', { token: manager })).body.items;
-  const before = (await list()).length;
-  await t.api('/dry-items', { token: manager, method: 'POST', body: { name: 'Bánh quy' } });
-  const added = (await list()).find((x) => x.name === 'Bánh quy');
-  assert.ok(added);
-  await t.api('/dry-items/' + added.id, { token: manager, method: 'PUT', body: { name: 'Bánh quy bơ' } });
-  assert.ok((await list()).some((x) => x.name === 'Bánh quy bơ'));
-  await t.api('/dry-items/' + added.id, { token: manager, method: 'DELETE' });
-  assert.equal((await list()).length, before);
 });
 
 test('quản lý không xem, không sửa được nhân viên chi nhánh khác', async () => {
@@ -184,7 +172,6 @@ test('quản trị thêm / sửa / xóa chi nhánh (phạm vi); quản lý khôn
 
   // Có khung, dữ liệu tự sinh và 1 nhân viên → phải chọn nơi chuyển nhân viên
   await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Vệ sinh', role: 'server', moments: ['dau'], branch_id: id } });
-  await t.api('/dry-items?branch_id=' + id, { token: admin });
   const u = await t.api('/users', { token: admin, method: 'POST', body: { name: 'NV Q3', phone: '0911555666', roles: ['server'], branch_id: id } });
   assert.equal(u.status, 200, u.body.error);
   const noMove = await t.api('/branches/' + id, { token: admin, method: 'DELETE' });
@@ -225,7 +212,7 @@ test('xóa hẳn chi nhánh đã có báo cáo: phải gõ đúng tên, chi nhá
   assert.equal(t.q.get('SELECT COUNT(*) AS n FROM users').n, before - 1);
   assert.equal(t.q.get('SELECT branch_id FROM users WHERE id = ?', ad).branch_id, null, 'giữ tài khoản quản trị');
   assert.equal(t.q.get('SELECT user_id FROM submissions WHERE session_id = ?', other.id).user_id, null);
-  for (const table of ['sessions', 'slots', 'cash_shifts', 'stock_items', 'notifications']) {
+  for (const table of ['sessions', 'slots', 'notifications']) {
     assert.equal(t.q.get(`SELECT COUNT(*) AS n FROM ${table} WHERE branch_id = ?`, id).n, 0, table);
   }
   // Phiên đăng nhập cũ không vào được tài khoản mới trùng số id
@@ -235,19 +222,14 @@ test('xóa hẳn chi nhánh đã có báo cáo: phải gõ đúng tên, chi nhá
   t.q.run('DELETE FROM users WHERE id = ?', nv);
 });
 
-test('chỉnh ca của chi nhánh: khung ảnh và ca chốt đổi theo, báo cáo đã gửi giữ nguyên', async () => {
+test('chỉnh ca của chi nhánh: khung ảnh đổi theo, báo cáo đã gửi giữ nguyên', async () => {
   const { vnDateStr } = await import('../../core/time.js');
-  const { ensureCashShifts } = await import('../cash/shifts.js');
   const today = vnDateStr();
   const b = (await t.api('/branches', { token: admin, method: 'POST', body: { name: 'Chi nhánh Ca' } })).body.branch.id;
   const group = async () => (await t.api('/slot-groups?branch_id=' + b, { token: admin })).body;
   await t.api('/slot-groups', { token: admin, method: 'POST', body: { name: 'Pha chế', role: 'barista', moments: ['dau', 'cuoi'], branch_id: b } });
-  ensureCashShifts('2026-01-05');
-  ensureCashShifts(today);
   const names = () => t.q.all('SELECT slot_name, opens_at FROM sessions WHERE branch_id = ? AND date = ? ORDER BY opens_at, id', b, today).map((x) => x.slot_name);
-  const cash = (d) => t.q.all('SELECT slot_name FROM cash_shifts WHERE branch_id = ? AND date = ? ORDER BY opens_at', b, d).map((x) => x.slot_name);
   assert.equal(names().length, 8);
-  assert.equal(cash(today).length, 4);
   const sent = t.q.get("SELECT id FROM sessions WHERE branch_id = ? AND slot_name = 'Pha chế đầu ca 06h00-12h00'", b).id;
   t.q.run("INSERT INTO submissions (session_id, status) VALUES (?, 'approved')", sent);
 
@@ -278,11 +260,6 @@ test('chỉnh ca của chi nhánh: khung ảnh và ca chốt đổi theo, báo c
     'Pha chế cuối ca 22h30-06h00', 'Pha chế đầu ca 06h00-12h00', 'Pha chế cuối ca 07h00-15h00',
     'Pha chế đầu ca 15h00-22h30', 'Pha chế cuối ca 15h00-22h30', 'Pha chế đầu ca 22h30-06h00',
   ]);
-  const three_ = ['Chốt ca 22h30-06h00', 'Chốt ca 07h00-15h00', 'Chốt ca 15h00-22h30'];
-  assert.deepEqual(cash(today), three_);
-  // Ngày cũ giữ 4 ca như lúc đó
-  ensureCashShifts('2026-01-05');
-  assert.equal(cash('2026-01-05').length, 4);
   // Chi nhánh khác vẫn 4 ca; thêm nhóm khung mới thì theo ca mới
   const main = t.q.get("SELECT branch_id FROM users WHERE phone = '0900000001'").branch_id;
   assert.equal((await t.api('/slot-groups?branch_id=' + main, { token: admin })).body.shifts.length, 4);

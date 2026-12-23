@@ -1,4 +1,4 @@
-// Ca làm mặc định và ca của từng chi nhánh, hạng mục ảnh mặc định, tạo nhóm khung cho mọi ca, danh mục đồ khô mặc định
+// Ca làm mặc định và ca của từng chi nhánh, hạng mục ảnh mặc định, tạo nhóm khung cho mọi ca
 import { q } from '../../core/db.js';
 import crypto from 'node:crypto';
 
@@ -6,19 +6,6 @@ import crypto from 'node:crypto';
 export const WINDOW_MIN = 15;
 export const MOMENTS = ['dau', 'giua', 'cuoi'];
 export const MOMENT_VI = { dau: 'đầu ca', giua: 'giữa ca', cuoi: 'cuối ca' };
-
-// Sổ đồ khô mặc định cho chi nhánh mới (quản lý sửa được)
-export const DEFAULT_DRY_ITEMS = [
-  'Hạt hướng dương', 'Hạt dưa', 'Khô bò', 'Rong biển cuộn', 'Rong biển sấy ăn liền', 'Bánh tráng trộn', 'Bắp rang Bơ',
-  'Snack', 'Coca', 'Sting', 'Bò Húc', 'Tiger', 'Bia Heineken lon', 'Corona', 'Croissant Hạnh Nhân', 'Painau Socola',
-  'Mỳ xốp nhiều lớp',
-];
-
-export function ensureDryItems(branchId) {
-  if (q.get('SELECT 1 FROM dry_items WHERE branch_id = ? LIMIT 1', branchId)) return 0;
-  DEFAULT_DRY_ITEMS.forEach((n, i) => q.run('INSERT INTO dry_items (branch_id, name, position) VALUES (?, ?, ?)', branchId, n, i + 1));
-  return DEFAULT_DRY_ITEMS.length;
-}
 
 export const DEFAULT_ITEMS = {
   barista: ['Quầy bar', 'Quầy bar bàn inox', 'Bồn rửa', 'Tủ mát', 'Dụng cụ lọc'],
@@ -49,7 +36,7 @@ export const DEFAULT_SHIFTS = [
   makeShift(3, '18:00', '00:00'),
 ];
 
-/** Ca làm của chi nhánh: [{ no, start, end, dau: [từ, đến], giua, cuoi }], dùng chung cho khung ảnh và chốt ca thu ngân */
+/** Ca làm của chi nhánh: [{ no, start, end, dau: [từ, đến], giua, cuoi }], dùng cho mọi khung ảnh */
 export function branchShifts(branchId) {
   const json = q.get('SELECT shifts_json FROM branches WHERE id = ?', branchId)?.shifts_json;
   return json ? JSON.parse(json) : DEFAULT_SHIFTS;
@@ -141,7 +128,7 @@ export function migrateGroupSlots() {
     const shift = DEFAULT_SHIFTS.findIndex((s) => s.start.startsWith(m[2]));
     if (shift < 0) continue;
     q.run(
-      `UPDATE slots SET moment = ?, shift_no = ?, start_time = ?, deadline_min = ?, late_min = 0, weekdays = '0123456', cash_close = 0 WHERE id = ?`,
+      `UPDATE slots SET moment = ?, shift_no = ?, start_time = ?, deadline_min = ?, late_min = 0, weekdays = '0123456' WHERE id = ?`,
       moment, shift, DEFAULT_SHIFTS[shift][moment][0], WINDOW_MIN, s.id,
     );
     changed.push(s.id);

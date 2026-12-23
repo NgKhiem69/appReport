@@ -1,354 +1,194 @@
-// API sổ tồn bar / sổ tồn quầy
-//   GET  /api/stock/:book/sheet?date=&branch_id=   phiếu của ngày (tạo nếu chưa có)
-//   GET  /api/stock/:book/history?from=&to=        lịch sử (quản lý + nhân viên phụ trách)
-//   GET  /api/stock/:book/items  POST …/items      danh mục món (quản lý sửa)
-//   PUT  /api/stock/items/:id  DELETE …            sửa / tắt món
-//   PUT|DELETE /api/stock/:book/groups             đổi tên / xóa nhóm
-//   GET  /api/stock/sheets/:code                   mở phiếu theo mã (link Zalo, chuông)
-//   PUT  /api/stock/sheets/:code                   lưu nháp
-//   POST /api/stock/sheets/:code/check|submit|confirm
-//   DELETE /api/stock/sheets/:code                quản trị xóa 1 sổ trong lịch sử
-//   POST /api/stock/sheets/:code/edit-request      nhân viên xin sửa sổ đã khóa
-//   POST /api/stock/edit-requests/:id              quản lý duyệt / từ chối
-//   GET  /api/stock/exports  GET …/:id/file       file Excel tổng hợp tháng (quản lý)
-//   POST /api/stock/exports { month }              quản trị tổng hợp ngay 1 tháng đã qua
-//   DELETE /api/stock/exports/:id/data             quản trị xóa dữ liệu sổ của tháng đó
-import path from 'node:path';
+// Sổ tồn kho: nguyên liệu, nhập hàng, hủy hàng, kiểm kê, lịch sử. Nhân viên chỉ xem được số lượng còn lại
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
-import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';
+import { auth, isManager, requireManager } from '../../core/auth.js';
+import { Refuse, bookBranch, ownRow, pastDay, anyDay, dayRange, money, amountOf, text, log, nowIso, num, vnd } from '../../core/book.js';
 import { vnDateStr } from '../../core/time.js';
-import { bookOn, bookSql, BOOK_OFF } from '../../core/books.js';
-import { BOOKS, activeItems, ensureStockItems } from './items.js';
-import { ensureSheet, sheetDto, saveSheet, previewIssues, currentSheetDate } from './service.js';
-import { exportMonth, listExports, deleteSheet, removeMonthData, prevMonth, EXPORT_DIR } from './exports.js';
-import { approvedFor, myRequest, pendingRequests, createRequest, decideRequest } from './requests.js';
-import { submitSheet, confirmSheet, reopenSheet, notifyEdit } from './workflow.js';
+import { fundsOf, fundOf } from '../money/funds.js';
+import { addEntry, removeEntry } from '../money/entries.js';
+import { addMove, removeMoves, replay } from './ledger.js';
+import dishes from './dishes.js';
 
 const r = Router();
 r.use(auth);
-const bad = (res, msg, code = 400) => res.status(code).json({ error: msg });
-const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
 
-/** Ai được vào sổ: quản lý, hoặc vai trò phụ trách (bar: pha chế; quầy: mọi nhân viên) */
-const canUse = (u, book) => isManager(u) || BOOKS[book].roles.some((x) => u.roles.includes(x));
-
-/** Chi nhánh đang thao tác; quản trị không chọn thì lấy chi nhánh đầu tiên có dùng sổ */
-function pickBranch(req, book) {
-  if (!isAdmin(req.user)) return req.user.branch_id;
-  return Number(req.query.branch_id || req.body?.branch_id) || q.get(`SELECT id FROM branches WHERE book_${book} = 1 ORDER BY id LIMIT 1`)?.id;
-}
-
-function bookParam(req, res) {
-  const book = req.params.book;
-  if (!BOOKS[book]) return bad(res, 'Không có sổ này', 404), null;
-  if (!canUse(req.user, book)) return bad(res, book === 'bar' ? 'Chỉ pha chế hoặc quản lý' : 'Chỉ nhân viên hoặc quản lý', 403), null;
-  if (!bookOn(pickBranch(req, book), book)) return bad(res, BOOK_OFF, 403), null;
-  return book;
-}
-
-/**
- * Nhân viên xem và sửa bình thường sổ của ngày đang làm (kể cả sau khi gửi), hoặc trong hạn quản lý cho sửa;
- * sổ đã được xác nhận thì không sửa nữa. Quản lý sửa được mọi ngày – mỗi lần sửa đều báo chung.
- */
-function canEdit(user, s, now = new Date()) {
-  if (isManager(user)) return true;
-  if (approvedFor(s.id, user.id, now)) return true; // quản lý đã duyệt đơn xin sửa
-  if (s.status === 'confirmed') return false;
-  if (s.fix_deadline && now < new Date(s.fix_deadline)) return true;
-  // đến hết giờ trễ của sổ, hoặc cả ngày của sổ
-  return s.date === currentSheetDate(now) || now <= new Date(s.closes_at);
-}
-
-function withPerms(user, s) {
-  const dto = sheetDto(s);
-  return {
-    sheet: dto,
-    can_edit: canEdit(user, s),
-    can_confirm: isManager(user) && dto.status === 'submitted',
-    can_reopen: isManager(user) && dto.status !== 'draft',
-    my_request: isManager(user) ? null : myRequest(s.id, user.id),
-    requests: isManager(user) ? pendingRequests(s.id) : [],
-  };
-}
-
-// ---- File Excel tổng hợp tháng ----
-r.get('/exports', (req, res) => {
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  res.json({ exports: listExports(isAdmin(req.user) ? null : req.user.branch_id ?? -1), next_month: prevMonth() });
-});
-
-r.get('/exports/:id/file', (req, res) => {
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const e = q.get('SELECT * FROM stock_exports WHERE id = ?', Number(req.params.id));
-  if (!e || !canAccessBranch(req.user, e.branch_id)) return bad(res, 'Không có file này', 404);
-  res.download(path.join(EXPORT_DIR, e.file), e.file, (err) => err && !res.headersSent && bad(res, 'File đã bị xóa', 404));
-});
-
-// Quản trị xóa dữ liệu sổ của tháng đã có file Excel (file vẫn giữ để tải)
-r.delete('/exports/:id/data', (req, res) => {
-  if (!isAdmin(req.user)) return bad(res, 'Chỉ quản trị', 403);
-  const e = q.get('SELECT * FROM stock_exports WHERE id = ?', Number(req.params.id));
-  if (!e) return bad(res, 'Không có file này', 404);
-  const removed = removeMonthData(e.branch_id, e.month);
-  res.json({ removed, exports: listExports(null) });
-});
-
-// Quản trị tổng hợp ngay 1 tháng đã qua (bình thường app tự làm sáng ngày 1)
-r.post('/exports', async (req, res) => {
-  if (!isAdmin(req.user)) return bad(res, 'Chỉ quản trị', 403);
-  const month = String(req.body?.month || '');
-  if (!/^\d{4}-\d{2}$/.test(month)) return bad(res, 'Chọn tháng');
-  if (month >= vnDateStr().slice(0, 7)) return bad(res, 'Chỉ tổng hợp tháng đã qua');
-  const out = [];
-  for (const b of q.all('SELECT id FROM branches')) {
-    const e = await exportMonth(b.id, month);
-    if (e) out.push(e);
+r.get('/', (req, res) => {
+  const branchId = bookBranch(req);
+  const rows = q.all('SELECT * FROM ingredients WHERE branch_id = ? AND active = 1 ORDER BY name', branchId);
+  if (!isManager(req.user)) {
+    return res.json({ ingredients: rows.map((i) => ({ id: i.id, name: i.name, unit: i.unit, qty: i.qty, low: i.qty <= i.min_qty, expiry: i.expiry })) });
   }
-  if (!out.length) return bad(res, 'Tháng này không có sổ nào');
-  res.json({ exports: listExports(null) });
-});
-
-// ---- Danh mục món ----
-r.put('/items/:id', (req, res) => {
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const it = q.get('SELECT * FROM stock_items WHERE id = ?', Number(req.params.id));
-  if (!it || !canAccessBranch(req.user, it.branch_id)) return bad(res, 'Không có món này', 404);
-  const b = req.body || {};
-  const name = b.name === undefined ? it.name : String(b.name).trim().slice(0, 80);
-  if (!name) return bad(res, 'Nhập tên món');
-  q.run(
-    'UPDATE stock_items SET name = ?, grp = ?, brand = ?, position = ? WHERE id = ?',
-    name,
-    b.grp === undefined ? it.grp : String(b.grp || '').trim().slice(0, 40) || null,
-    b.brand === undefined ? it.brand : String(b.brand || '').trim().slice(0, 40) || null,
-    b.position === undefined ? it.position : Number(b.position) || 0,
-    it.id,
-  );
-  res.json({ item: q.get('SELECT * FROM stock_items WHERE id = ?', it.id) });
-});
-
-r.delete('/items/:id', (req, res) => {
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const it = q.get('SELECT * FROM stock_items WHERE id = ?', Number(req.params.id));
-  if (!it || !canAccessBranch(req.user, it.branch_id)) return bad(res, 'Không có món này', 404);
-  q.run('UPDATE stock_items SET active = 0 WHERE id = ?', it.id);
-  res.json({ ok: true });
-});
-
-r.get('/:book/items', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  const branchId = pickBranch(req, book);
-  ensureStockItems(branchId, book);
-  res.json({ items: activeItems(branchId, book) });
-});
-
-// Đổi tên nhóm (vd gõ nhầm "Sũa hạt" → "Sữa hạt"): áp dụng cho mọi món trong nhóm.
-// Đổi sang tên nhóm đã có thì 2 nhóm gộp làm một.
-r.put('/:book/groups', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req, book);
-  const from = String(req.body?.from ?? '').trim();
-  const to = String(req.body?.to ?? '').trim().slice(0, 40);
-  if (!to) return bad(res, 'Nhập tên nhóm mới');
-  const n = q.run(
-    "UPDATE stock_items SET grp = ? WHERE branch_id = ? AND book = ? AND active = 1 AND COALESCE(grp, 'Khác') = ?",
-    to, branchId, book, from || 'Khác',
-  ).changes;
-  if (!n) return bad(res, 'Không có nhóm này', 404);
-  res.json({ changed: n, items: activeItems(branchId, book) });
-});
-
-// Xóa nhóm: tắt mọi món trong nhóm (sổ đã gửi vẫn giữ nguyên dòng cũ trong lịch sử)
-r.delete('/:book/groups', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req, book);
-  const name = String(req.body?.name ?? req.query.name ?? '').trim();
-  const n = q.run(
-    "UPDATE stock_items SET active = 0 WHERE branch_id = ? AND book = ? AND active = 1 AND COALESCE(grp, 'Khác') = ?",
-    branchId, book, name || 'Khác',
-  ).changes;
-  if (!n) return bad(res, 'Không có nhóm này', 404);
-  res.json({ removed: n, items: activeItems(branchId, book) });
-});
-
-r.post('/:book/items', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req, book);
-  const name = String(req.body?.name || '').trim().slice(0, 80);
-  if (!name) return bad(res, 'Nhập tên món');
-  const grp = String(req.body?.grp || '').trim().slice(0, 40) || null;
-  // Món mới đặt cuối nhóm
-  const last = q.get(
-    'SELECT MAX(position) AS p FROM stock_items WHERE branch_id = ? AND book = ? AND active = 1 AND (grp IS ? OR ? IS NULL)',
-    branchId, book, grp, grp,
-  ).p || 0;
-  q.run('UPDATE stock_items SET position = position + 1 WHERE branch_id = ? AND book = ? AND position > ?', branchId, book, last);
-  const ins = q.run(
-    'INSERT INTO stock_items (branch_id, book, grp, name, brand, position) VALUES (?, ?, ?, ?, ?, ?)',
-    branchId, book, grp, name, String(req.body?.brand || '').trim().slice(0, 40) || null, last + 1,
-  );
-  res.json({ item: q.get('SELECT * FROM stock_items WHERE id = ?', Number(ins.lastInsertRowid)) });
-});
-
-// ---- Phiếu ----
-r.get('/:book/sheet', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  const date = ymd(req.query.date) || currentSheetDate();
-  if (date > vnDateStr()) return bad(res, 'Chưa tới ngày này');
-  const branchId = pickBranch(req, book);
-  if (!branchId) return bad(res, 'Chưa có chi nhánh');
-  res.json(withPerms(req.user, ensureSheet(branchId, book, date)));
-});
-
-// Lịch sử: quản lý và nhân viên phụ trách sổ đều xem được (nhân viên xem chi nhánh của mình)
-r.get('/:book/history', (req, res) => {
-  const book = bookParam(req, res);
-  if (!book) return;
-  const to = ymd(req.query.to) || vnDateStr();
-  const from = ymd(req.query.from) || vnDateStr(new Date(Date.now() - 29 * 86400000));
-  const params = [book, from, to];
-  let where = 's.book = ? AND s.date BETWEEN ? AND ? AND ' + bookSql('s.branch_id', book);
-  if (!isAdmin(req.user)) {
-    where += ' AND s.branch_id = ?';
-    params.push(req.user.branch_id ?? -1);
-  } else if (req.query.branch_id) {
-    where += ' AND s.branch_id = ?';
-    params.push(Number(req.query.branch_id));
-  }
-  const rows = q.all(
-    `SELECT s.code, s.date, s.status, s.submitted_at, s.issues_json, s.edit_count, b.name AS branch_name, u.name AS user_name
-     FROM stock_sheets s JOIN branches b ON b.id = s.branch_id LEFT JOIN users u ON u.id = s.user_id
-     WHERE ${where} AND (s.status != 'draft' OR s.date < ?) ORDER BY s.date DESC, b.name`,
-    ...params, vnDateStr(),
-  );
   res.json({
-    from, to,
-    sheets: rows.map(({ issues_json, ...x }) => {
-      const issues = JSON.parse(issues_json || '[]');
-      return { ...x, errors: issues.filter((i) => i.level === 'error').length, warns: issues.filter((i) => i.level !== 'error').length };
-    }),
+    ingredients: rows.map(({ active, created_at, branch_id, ...i }) => ({ ...i, low: i.qty <= i.min_qty })),
+    funds: fundsOf(branchId).map((f) => ({ id: f.id, kind: f.kind })), // quản lý chọn quỹ khi nhập hàng, không kèm số dư
   });
 });
 
-function load(req, res) {
-  const s = q.get('SELECT * FROM stock_sheets WHERE code = ?', req.params.code);
-  if (!s) return bad(res, 'Không tìm thấy phiếu', 404), null;
-  if (!canUse(req.user, s.book)) return bad(res, 'Bạn không phụ trách sổ này', 403), null;
-  if (!canAccessBranch(req.user, s.branch_id)) return bad(res, 'Bạn không thuộc chi nhánh này', 403), null;
-  if (!bookOn(s.branch_id, s.book)) return bad(res, BOOK_OFF, 403), null;
-  return s;
+r.use(requireManager);
+
+// ---------- Nguyên liệu ----------
+function cleanIngredient(b, branchId, id = 0) {
+  const name = text(b.name, 80);
+  const unit = text(b.unit, 20);
+  if (!name) throw new Refuse('Nhập tên nguyên liệu');
+  if (!unit) throw new Refuse('Nhập đơn vị, vd g, ml, cái');
+  if (q.get('SELECT 1 FROM ingredients WHERE branch_id = ? AND active = 1 AND lower(name) = lower(?) AND id != ?', branchId, name, id)) throw new Refuse('Đã có nguyên liệu tên này');
+  const buyUnit = text(b.buy_unit, 20) || unit;
+  return [name, unit, buyUnit, buyUnit === unit ? 1 : amountOf(b.per_buy), amountOf(b.min_qty || 0, { zero: true }), anyDay(b.expiry), text(b.supplier, 80) || null];
 }
 
-const fresh = (s) => q.get('SELECT * FROM stock_sheets WHERE id = ?', s.id);
-
-r.get('/sheets/:code', (req, res) => {
-  const s = load(req, res);
-  if (s) res.json(withPerms(req.user, s));
+r.post('/ingredients', (req, res) => {
+  const branchId = bookBranch(req);
+  const b = req.body || {};
+  const vals = cleanIngredient(b, branchId);
+  const qty = amountOf(b.qty || 0, { zero: true });
+  const cost = qty ? money(b.total || 0, { zero: true }) : 0;
+  tx(() => {
+    const ins = q.run('INSERT INTO ingredients (name, unit, buy_unit, per_buy, min_qty, expiry, supplier, branch_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ...vals, branchId);
+    const id = Number(ins.lastInsertRowid);
+    if (qty) {
+      addMove({ branch_id: branchId, ingredient_id: id, date: vnDateStr(), phase: 0, kind: 'open', counted: qty, qty, value: cost, created_by: req.user.id });
+      replay(id);
+    }
+    log(req.user, branchId, 'Thêm nguyên liệu', `${vals[0]}: ${num(qty)} ${vals[1]}`);
+  });
+  res.json({ ok: true });
 });
-
-r.put('/sheets/:code', (req, res) => {
-  const s = load(req, res);
-  if (!s) return;
-  if (!canEdit(req.user, s)) return bad(res, 'Phiếu này không sửa được nữa (ngoài giờ nhập hoặc đã gửi)');
-  try {
-    const m = isManager(req.user);
-    const changes = saveSheet(s, req.user, req.body, { keepUser: m, editOpening: m });
-    notifyEdit(fresh(s), req.user, changes, m);
-    res.json({ ...withPerms(req.user, fresh(s)), changed: changes.length });
-  } catch (e) {
-    bad(res, e.message);
-  }
+r.put('/ingredients/:id', (req, res) => {
+  const branchId = bookBranch(req);
+  const old = ownRow('ingredients', req.params.id, branchId);
+  const vals = cleanIngredient(req.body || {}, branchId, old.id);
+  if (vals[1] !== old.unit && q.get('SELECT 1 FROM ingredient_moves WHERE ingredient_id = ?', old.id)) throw new Refuse('Đã có số liệu nên không đổi được đơn vị đếm. Hãy tạo nguyên liệu mới');
+  tx(() => {
+    q.run('UPDATE ingredients SET name = ?, unit = ?, buy_unit = ?, per_buy = ?, min_qty = ?, expiry = ?, supplier = ? WHERE id = ?', ...vals, old.id);
+    log(req.user, branchId, 'Sửa nguyên liệu', vals[0]);
+  });
+  res.json({ ok: true });
 });
-
-r.post('/sheets/:code/check', (req, res) => {
-  const s = load(req, res);
-  if (!s) return;
-  try {
-    res.json(previewIssues(s, req.body, { editOpening: isManager(req.user) }));
-  } catch (e) {
-    bad(res, e.message);
-  }
-});
-
-// Gửi: có sai sót vẫn gửi được, quản lý sẽ nhận thông báo
-r.post('/sheets/:code/submit', (req, res) => {
-  const s = load(req, res);
-  if (!s) return;
-  if (!canEdit(req.user, s) || s.status !== 'draft') return bad(res, 'Phiếu này không gửi được nữa (ngoài giờ nhập hoặc đã gửi)');
-  try {
-    if (req.body?.lines) saveSheet(s, req.user, req.body, { keepUser: isManager(req.user), editOpening: isManager(req.user) });
-  } catch (e) {
-    return bad(res, e.message);
-  }
-  const dto = sheetDto(fresh(s));
-  if (!dto.lines.some((l) => l.closing != null)) return bad(res, 'Chưa ghi tồn cuối món nào');
-  submitSheet(fresh(s), req.user);
-  res.json(withPerms(req.user, fresh(s)));
-});
-
-// Quản trị xóa 1 sổ trong lịch sử (dòng, lịch sử sửa, thông báo đi kèm cũng xóa)
-r.delete('/sheets/:code', (req, res) => {
-  if (!isAdmin(req.user)) return bad(res, 'Chỉ quản trị', 403);
-  const s = q.get('SELECT id FROM stock_sheets WHERE code = ?', req.params.code);
-  if (!s) return bad(res, 'Không tìm thấy phiếu', 404);
-  tx(() => deleteSheet(s.id));
+r.delete('/ingredients/:id', (req, res) => {
+  const branchId = bookBranch(req);
+  const i = ownRow('ingredients', req.params.id, branchId);
+  const used = q.all('SELECT d.name FROM dish_ingredients x JOIN dishes d ON d.id = x.dish_id WHERE x.ingredient_id = ?', i.id).map((d) => d.name);
+  if (used.length) throw new Refuse(`Đang có trong công thức: ${used.join(', ')}`);
+  tx(() => {
+    q.run('UPDATE ingredients SET active = 0 WHERE id = ?', i.id); // giữ lại để báo cáo cũ không đổi
+    log(req.user, branchId, 'Xóa nguyên liệu', i.name);
+  });
   res.json({ ok: true });
 });
 
-// Nhân viên xin sửa sổ đã khóa
-r.post('/sheets/:code/edit-request', (req, res) => {
-  const s = load(req, res);
-  if (!s) return;
-  if (isManager(req.user)) return bad(res, 'Quản lý sửa trực tiếp được');
-  if (canEdit(req.user, s)) return bad(res, 'Sổ này bạn đang sửa được, không cần xin');
-  const reason = String(req.body?.reason || '').trim().slice(0, 300);
-  if (!reason) return bad(res, 'Ghi lý do cần sửa');
-  try {
-    createRequest(s, req.user, reason);
-  } catch (e) {
-    return bad(res, e.message);
-  }
-  res.json(withPerms(req.user, fresh(s)));
+/** Ngày ghi sổ phải từ ngày khai tồn ban đầu trở đi, nếu không số khai ban đầu sẽ đè mất */
+function moveDay(v, ing) {
+  const day = pastDay(v);
+  const open = q.get("SELECT date FROM ingredient_moves WHERE ingredient_id = ? AND kind = 'open'", ing.id)?.date;
+  if (open && day < open) throw new Refuse(`${ing.name} chỉ được theo dõi từ ngày ${open.split('-').reverse().join('/')}`);
+  return day;
+}
+
+// ---------- Nhập hàng: trả bằng quỹ, hoặc ghi nợ nhà cung cấp ----------
+r.post('/purchases', (req, res) => {
+  const branchId = bookBranch(req);
+  const b = req.body || {};
+  const ing = ownRow('ingredients', b.ingredient_id, branchId);
+  const bought = amountOf(b.qty);
+  const total = money(b.total);
+  const date = moveDay(b.date, ing);
+  const supplier = text(b.supplier, 80) || null;
+  const expiry = anyDay(b.expiry) || ing.expiry;
+  const what = `${ing.name}, ${num(bought)} ${ing.buy_unit}`;
+  if (b.debt && !supplier) throw new Refuse('Ghi nợ thì cần tên nhà cung cấp');
+  const fund = b.debt ? null : fundOf(b.fund_id, branchId);
+  const due = b.debt ? anyDay(b.due) : null;
+  tx(() => {
+    const link = {};
+    if (fund) {
+      link.entry_id = addEntry({ branch_id: branchId, date, kind: 'purchase', amount: total, fund_id: fund.id, note: [what, supplier].filter(Boolean).join(', '), created_by: req.user.id });
+    } else {
+      const ins = q.run(
+        "INSERT INTO debts (branch_id, date, direction, partner, note, amount, due, from_purchase, created_at) VALUES (?, ?, 'payable', ?, ?, ?, ?, 1, ?)",
+        branchId, date, supplier, what, total, due, nowIso(),
+      );
+      link.debt_id = Number(ins.lastInsertRowid);
+    }
+    addMove({ branch_id: branchId, ingredient_id: ing.id, date, kind: 'in', qty: bought * ing.per_buy, value: total, note: text(b.note) || supplier, created_by: req.user.id, ...link });
+    q.run('UPDATE ingredients SET expiry = ?, supplier = COALESCE(?, supplier) WHERE id = ?', expiry, supplier, ing.id);
+    replay(ing.id);
+    log(req.user, branchId, 'Nhập hàng', `${what}, ${vnd(total)}`);
+  });
+  res.json({ ok: true });
 });
 
-// Quản lý duyệt / từ chối đơn xin sửa
-r.post('/edit-requests/:id', (req, res) => {
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const er = q.get('SELECT * FROM stock_edit_requests WHERE id = ?', Number(req.params.id));
-  const s = er && q.get('SELECT * FROM stock_sheets WHERE id = ?', er.sheet_id);
-  if (!s || !canAccessBranch(req.user, s.branch_id)) return bad(res, 'Không có đơn này', 404);
-  if (!bookOn(s.branch_id, s.book)) return bad(res, BOOK_OFF, 403);
-  if (er.status !== 'pending') return bad(res, 'Đơn này đã xử lý rồi');
-  const approve = req.body?.action === 'approve';
-  const note = String(req.body?.note || '').trim().slice(0, 300) || null;
-  decideRequest(er, req.user, approve, note, req.body?.hours);
-  res.json(withPerms(req.user, fresh(s)));
+// ---------- Hủy hàng ----------
+r.post('/waste', (req, res) => {
+  const branchId = bookBranch(req);
+  const b = req.body || {};
+  const ing = ownRow('ingredients', b.ingredient_id, branchId);
+  const qty = amountOf(b.qty);
+  const date = moveDay(b.date, ing);
+  tx(() => {
+    addMove({ branch_id: branchId, ingredient_id: ing.id, date, kind: 'waste', qty: -qty, note: text(b.note) || null, created_by: req.user.id });
+    replay(ing.id);
+    log(req.user, branchId, 'Hủy hàng', `${ing.name}, ${num(qty)} ${ing.unit}`);
+  });
+  res.json({ ok: true });
 });
 
-r.post('/sheets/:code/confirm', (req, res) => {
-  const s = load(req, res);
-  if (!s) return;
-  if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const note = String(req.body?.note || '').trim().slice(0, 500) || null;
-  if (req.body?.action === 'reopen') {
-    if (s.status === 'draft') return bad(res, 'Phiếu này chưa gửi');
-    if (!note) return bad(res, 'Ghi rõ nhân viên cần sửa gì');
-    reopenSheet(s, req.user, note, req.body?.hours);
-    return res.json(withPerms(req.user, fresh(s)));
-  }
-  if (s.status !== 'submitted') return bad(res, 'Chỉ xác nhận được phiếu đã gửi');
-  if (JSON.parse(s.issues_json || '[]').some((i) => i.level === 'error') && !note) return bad(res, 'Phiếu có sai sót – ghi cách xử lý trước khi xác nhận');
-  confirmSheet(s, req.user, note);
-  res.json(withPerms(req.user, fresh(s)));
+// ---------- Kiểm kê: { date, morning, counts: [{ ingredient_id, qty }] }, chỉ gửi những món đã đếm ----------
+r.post('/counts', (req, res) => {
+  const branchId = bookBranch(req);
+  const b = req.body || {};
+  const rows = (Array.isArray(b.counts) ? b.counts : []).map((c) => {
+    const ing = ownRow('ingredients', c.ingredient_id, branchId);
+    return { ing, qty: amountOf(c.qty, { zero: true }), date: moveDay(b.date, ing) };
+  });
+  if (!rows.length) throw new Refuse('Nhập ít nhất 1 số đếm');
+  const phase = b.morning ? 0 : 2;
+  tx(() => {
+    for (const { ing, qty, date } of rows) {
+      q.run("DELETE FROM ingredient_moves WHERE ingredient_id = ? AND kind = 'count' AND date = ? AND phase = ?", ing.id, date, phase); // đếm lại thì thay số cũ
+      addMove({ branch_id: branchId, ingredient_id: ing.id, date, phase, kind: 'count', counted: qty, created_by: req.user.id });
+      replay(ing.id);
+    }
+    log(req.user, branchId, 'Kiểm kê', rows.map((x) => `${x.ing.name} ${num(x.qty)} ${x.ing.unit}`).join(', ').slice(0, 300));
+  });
+  res.json({ ok: true });
 });
 
+// ---------- Lịch sử ----------
+r.get('/moves', (req, res) => {
+  const branchId = bookBranch(req);
+  const [from, to] = dayRange(req.query);
+  res.json({
+    moves: q.all(
+      `SELECT m.id, m.date, m.phase, m.kind, m.qty, m.counted, m.value, m.note, i.name, i.unit, u.name AS by_name, (m.debt_id IS NOT NULL) AS on_debt
+       FROM ingredient_moves m JOIN ingredients i ON i.id = m.ingredient_id LEFT JOIN users u ON u.id = m.created_by
+       WHERE m.branch_id = ? AND m.date BETWEEN ? AND ? AND m.kind != 'sale' ORDER BY m.date DESC, m.id DESC LIMIT 500`,
+      branchId, from, to,
+    ),
+  });
+});
+
+// Xóa 1 lần nhập / hủy / kiểm kê ghi nhầm. Đơn bán thì xóa ở Tài chính
+r.delete('/moves/:id', (req, res) => {
+  const branchId = bookBranch(req);
+  const m = ownRow('ingredient_moves', req.params.id, branchId);
+  if (m.kind === 'sale') throw new Refuse('Đơn bán thì xóa ở trang Tài chính');
+  if (m.kind === 'open') throw new Refuse('Không xóa được tồn ban đầu. Hãy kiểm kê để sửa số');
+  const ing = q.get('SELECT name, unit FROM ingredients WHERE id = ?', m.ingredient_id);
+  tx(() => {
+    if (m.entry_id) removeEntry(q.get('SELECT * FROM money_entries WHERE id = ?', m.entry_id));
+    else {
+      if (m.debt_id && q.get('SELECT 1 FROM money_entries WHERE debt_id = ? AND deleted_at IS NULL', m.debt_id)) throw new Refuse('Khoản nợ của lần nhập này đã trả một phần. Xóa lần trả trước');
+      removeMoves('id', m.id);
+      if (m.debt_id) {
+        q.run('UPDATE money_entries SET debt_id = NULL WHERE debt_id = ?', m.debt_id); // các lần trả đã xóa
+        q.run('DELETE FROM debts WHERE id = ?', m.debt_id);
+      }
+    }
+    log(req.user, branchId, 'Xóa dòng kho', `${ing.name}, ${num(m.qty)} ${ing.unit}, ${m.date.split('-').reverse().join('/')}`);
+  });
+  res.json({ ok: true });
+});
+
+r.use(dishes);
 export default r;

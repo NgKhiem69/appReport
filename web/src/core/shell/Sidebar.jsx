@@ -15,7 +15,7 @@ function Item({ to, label, icon, count }) {
   );
 }
 
-export default function Sidebar({ user, books, badges, place }) {
+export default function Sidebar({ user, badges, place }) {
   const manage = managePages(user);
   return (
     <aside className="sidebar">
@@ -28,10 +28,7 @@ export default function Sidebar({ user, books, badges, place }) {
       <nav>
         <Item to="/" {...PAGES['/']} />
         <Item to="/danh-sach" {...PAGES['/danh-sach']} count={badges['/danh-sach']} />
-        {books.length > 0 && <div className="nav-group">{t('Sổ sách')}</div>}
-        {books.map((p) => (
-          <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={badges[p.to]} />
-        ))}
+        <Item to="/so-ton-kho" {...PAGES['/so-ton-kho']} />
         {manage.length > 0 && <div className="nav-group">{t('Quản lý quán')}</div>}
         {manage.map((p) => <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={badges[p.to]} />)}
       </nav>

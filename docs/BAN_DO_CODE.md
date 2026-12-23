@@ -15,9 +15,8 @@ Mọi file code đều có **1 dòng chú thích ở đầu** nói file đó là
         │
         ├── SQLite  server/data/app.db        ← toàn bộ dữ liệu (1 file)
         ├── Ảnh     server/data/uploads/       ← ảnh mẫu, ảnh nhân viên nộp
-        ├── Excel   server/data/exports/       ← file Excel sổ tồn + chốt ca theo tháng
-        ├── Gemini AI   (so ảnh, giải thích lỗi, trợ lý hỏi đáp)
-        └── Zalo        (gửi tin vào nhóm, bot trả lời)
+        ├── Gemini AI   (so ảnh nộp với ảnh mẫu)
+        └── Zalo        (gửi tin vào nhóm chi nhánh)
 ```
 
 Khởi động: `server/src/index.js` → tạo app ở `server/src/core/app.js` (gắn các API) → bật lịch chạy tự động ở `server/src/core/scheduler.js`.
@@ -28,15 +27,13 @@ Code chia theo **nghiệp vụ**: mỗi thư mục trong `server/src/modules/` l
 
 | File | Vai trò | Ví dụ |
 |---|---|---|
-| `routes.js` | Khai báo API (đường dẫn, quyền, đọc dữ liệu gửi lên) | `modules/cash/routes.js` |
-| `service.js` | Đọc / ghi dữ liệu, tính toán | `modules/cash/service.js` |
-| `checks.js` | **Luật kiểm tra lỗi** bằng tính toán (không cần AI) | `modules/cash/checks.js` |
+| `routes.js` | Khai báo API (đường dẫn, quyền, đọc dữ liệu gửi lên) | `modules/stock/routes.js` |
+| File theo việc | Đọc / ghi dữ liệu, tính toán của 1 việc | `modules/stock/ledger.js` (sổ kho), `modules/money/funds.js` (quỹ) |
+| `checks.js` | **Luật kiểm tra** bằng tính toán (không cần AI) | `modules/reports/checks.js` |
 | `ai.js` | Gọi Gemini AI | `modules/reports/ai.js` |
-| `workflow.js` | Gửi → báo quản lý → xác nhận / yêu cầu sửa | `modules/stock/workflow.js` |
-| `requests.js` | Nhân viên xin sửa, quản lý duyệt | `modules/cash/requests.js` |
-| `*.test.js` | Test tự động (node:test), chạy `npm test` | `modules/cash/cash.test.js` |
+| `*.test.js` | Test tự động (node:test), chạy `npm test` | `modules/money/money.test.js` |
 
-Web chia **cùng tên module**: `web/src/modules/cash/` là giao diện của `server/src/modules/cash/`.
+Web chia **cùng tên module**: `web/src/modules/stock/` là giao diện của `server/src/modules/stock/`.
 Phần dùng chung: `server/src/core/` (cơ sở dữ liệu, đăng nhập, giờ VN, ảnh, lịch) và `web/src/core/` (khung app, menu, gọi API).
 
 ## 3. Chức năng → file
@@ -48,44 +45,37 @@ Phần dùng chung: `server/src/core/` (cơ sở dữ liệu, đăng nhập, gi�
 | Nộp ảnh báo cáo + checklist | `modules/reports/routes.js` | `modules/reports/Session.jsx`, `session/ItemCard.jsx`, `session/ChecklistCard.jsx` | `submissions`, `submission_photos` |
 | AI chấm ảnh, cờ cảnh báo | `modules/reports/ai.js`, `checks.js` | `modules/reports/session/AiBox.jsx` | `submission_photos` |
 | Duyệt báo cáo | `modules/reports/reviews.routes.js` | `modules/reports/ReviewQueue.jsx` | `submissions` |
-| Thu ngân – chốt ca | `modules/cash/routes.js`, `service.js`, `checks.js`, `workflow.js` | `modules/cash/Cashier.jsx`, `ClosingForm.jsx`, `form/*` | `cash_shifts`, `cash_closings` |
-| Thu ngân – lịch tháng (bấm ngày xem các ca) | `modules/cash/routes.js` – `GET /month` | `modules/cash/MonthView.jsx`, `DayShifts.jsx` | `cash_shifts`, `cash_closings` |
-| Thu ngân – lịch sử theo ngày | `modules/cash/routes.js` – `GET /month` | `modules/cash/DayHistory.jsx` | `cash_shifts`, `cash_closings` |
-| Thu ngân – sổ đồ khô | `modules/cash/service.js`, `checks.js`, `modules/manage/dry-items.js` | `modules/cash/form/StockCards.jsx`, `manage/slots/DryItems.jsx` | `dry_items`, `cash_closing_stock` |
-| Xin sửa chốt ca / sổ tồn | `modules/cash/requests.js`, `modules/stock/requests.js` | `modules/stock/EditRequest.jsx` | `cash_edit_requests`, `stock_edit_requests` |
-| Sổ tồn bar / quầy | `modules/stock/routes.js`, `service.js`, `checks.js`, `workflow.js`, `items.js` | `modules/stock/StockBook.jsx`, `StockSheet.jsx`, `LineCard.jsx` | `stock_items`, `stock_sheets`, `stock_lines`, `stock_changes` |
-| Xuất Excel tháng, in PDF | `modules/stock/exports.js` | `modules/stock/MonthExports.jsx`, `StockPrint.jsx` | `stock_exports` |
-| Xuất Excel chốt ca tháng | `modules/cash/exports.js` | `modules/cash/CashExports.jsx` | `cash_exports` |
+| Sổ tồn kho: nguyên liệu, nhập, hủy, kiểm kê | `modules/stock/routes.js`, `ledger.js` | `modules/stock/Stock.jsx`, `Items.jsx`, `PurchaseSheet.jsx`, `CountSheet.jsx`, `Moves.jsx` | `ingredients`, `ingredient_moves` |
+| Món và công thức | `modules/stock/dishes.js` | `modules/stock/Dishes.jsx` | `dishes`, `dish_ingredients` |
+| Chấm công, mức lương, trả lương | `modules/hours/routes.js` | `modules/hours/Hours.jsx`, `Month.jsx` | `work_hours`, `pay_rates` |
+| Bán hàng, thu chi, chuyển quỹ | `modules/money/entries.js`, `funds.js` | `modules/money/Entries.jsx`, `SaleSheet.jsx`, `Funds.jsx` | `money_entries`, `sale_items`, `funds` |
+| Công nợ | `modules/money/debts.js` | `modules/money/Debts.jsx` | `debts` |
+| Lãi lỗ, nhắc nhở | `modules/money/report.js`, `alerts.js` | `modules/money/Report.jsx`, `AlertSheet.jsx` | `book_settings` |
 | Khung & ảnh mẫu, checklist | `modules/manage/slot-groups.js`, `slots.js`, `shifts.js`, `checklists.js` | `modules/manage/ManageSlots.jsx`, `slots/*` | `slots`, `slot_items`, `slot_checklist` |
 | Nhân viên, chi nhánh | `modules/manage/users.js`, `branches.js` | `modules/manage/ManageStaff.jsx`, `Branches.jsx` | `users`, `branches` |
 | Chuông thông báo | `modules/notifications/service.js`, `events.js` | `core/Bell.jsx` | `notifications`, `notification_seen` |
 | Kết nối Zalo, gửi tin | `modules/zalo/client.js`, `notify.js`, `messages.js` | `modules/zalo/ZaloPage.jsx` | `zalo_logs` |
-| Trợ lý AI (app + Zalo) | `modules/assistant/service.js`, `ai.js`, `context.js`, `zalo-bot.js` | `modules/assistant/ChatBox.jsx`, `AiPage.jsx` | `ai_chats`, `ai_knowledge` |
 
-## 4. Giám khảo hỏi → mở file nào
+## 4. Muốn hiểu phần nào → mở file nào
 
 | Câu hỏi | Mở file |
 |---|---|
 | Dữ liệu lưu ở đâu, có những bảng nào? | `server/src/core/db.js` (tạo bảng ở đầu file, hàm `q` và `tx` ở cuối) |
 | Đăng nhập, phân quyền làm thế nào? | `server/src/core/auth.js` – `auth`, `requireManager`, `requireAdmin`, `canAccessBranch` |
-| Nhân viên chỉ thấy chi nhánh mình ở đâu? | `canAccessBranch` trong `core/auth.js`; ví dụ `modules/cash/routes.js` – hàm lọc chi nhánh ở đầu file (quản trị chọn được chi nhánh, người khác luôn bị lọc theo chi nhánh của mình) |
+| Nhân viên chỉ thấy chi nhánh mình ở đâu? | `canAccessBranch` trong `core/auth.js`; kho, chấm công và tài chính dùng `bookBranch` trong `core/book.js` (quản trị chọn được chi nhánh, người khác luôn bị ép về chi nhánh của mình) |
 | AI so ảnh với ảnh mẫu thế nào? | `server/src/modules/reports/ai.js` – hàm `comparePhotos` |
 | Làm sao biết ảnh nộp ngoài giờ / trùng ảnh cũ? | `server/src/modules/reports/checks.js` – `computeFlags`; mã băm ảnh ở `core/images.js` |
 | AI hết lượt / mất mạng thì sao? | `modules/reports/checks.js` – `enqueueAi`, `resumePendingAi` (chạy lại khi khởi động); quản lý vẫn duyệt tay |
-| Kiểm tra lệch két tính ở đâu? | `server/src/modules/cash/service.js` – `expectedCash`; lỗi ở `modules/cash/checks.js` – `checkClosing` |
-| Phát hiện gõ dư / thiếu số 0? | `modules/cash/checks.js` – so với trung bình 7 ca (`recentAverages`) |
-| Sổ tồn tự tính xuất, bắt lỗi ở đâu? | `modules/stock/service.js` – `calcExport`; `modules/stock/checks.js` – `checkSheet` |
-| Tồn đầu lấy từ hôm trước ở đâu? | `modules/stock/checks.js` – `previousClosing` |
+| Lãi được tính thế nào? | `modules/money/report.js`: doanh thu + thu khác - giá vốn - chi phí - hao hụt - lương theo giờ công |
+| Số dư quỹ lấy từ đâu? | `modules/money/funds.js`: số đầu kỳ cộng trừ mọi dòng trong `money_entries`, không lưu sẵn |
+| Tồn kho và giá vốn bình quân tính ở đâu? | `modules/stock/ledger.js` – hàm `replay`: đọc lại mọi dòng `ingredient_moves` theo thứ tự ngày |
 | Mỗi ngày tự tạo ca / phiên lúc nào? | `server/src/core/scheduler.js` (mỗi phút) → `modules/reports/sessions.js` – `ensureSessionsForDate` |
-| Giờ mở, hạn gửi của từng ca? | `modules/reports/sessions.js` – `sessionTimes`; thu ngân: `modules/cash/shifts.js`; sổ tồn: `modules/stock/service.js` – `sheetTimes` |
-| Tin Zalo gửi từ đâu? | `modules/zalo/notify.js` (`zaloTick`, `notifyCash`, `notifyStock`); kết nối Zalo: `modules/zalo/client.js` |
+| Giờ mở, hạn gửi của từng ca? | `modules/reports/sessions.js` – `sessionTimes` |
+| Tin Zalo gửi từ đâu? | `modules/zalo/notify.js` (`zaloTick`); kết nối Zalo: `modules/zalo/client.js` |
 | Thông báo chuông tạo ở đâu? | `modules/notifications/events.js` và `service.js` – hàm `notify` |
-| Trợ lý AI trả lời dựa vào gì? | `modules/assistant/context.js` (dữ liệu ca của người hỏi) + `ai_knowledge` (quản lý soạn) → `modules/assistant/ai.js` |
-| Bot Zalo chỉ trả lời người đã liên kết? | `modules/assistant/zalo-bot.js` – `handleZaloMessage` |
-| Xuất Excel tháng làm thế nào? | Sổ tồn: `modules/stock/exports.js` – `buildMonthWorkbook`, `exportMonth`; chốt ca: `modules/cash/exports.js` – `buildCashWorkbook`, `exportCashMonth`; cả hai tự chạy 6h30 sáng ngày 1 (scheduler) |
 | Ảnh cũ có bị xóa không? | `core/scheduler.js` – `cleanupOldPhotos` (giữ 48 giờ, đổi ở `core/config.js`) |
 | Test ở đâu, chạy thế nào? | `server/src/modules/*/*.test.js`, công cụ test chung `core/testing.js`; chạy `cd server; npm test` |
-| Giao diện chia trang ở đâu? | `web/src/core/App.jsx` (định tuyến), `web/src/core/Layout.jsx` (menu theo vai trò) |
+| Giao diện chia trang ở đâu? | `web/src/core/App.jsx` (định tuyến), `web/src/core/shell/` (menu theo vai trò ở `nav.js`) |
 | Triển khai lên máy chủ? | `DEPLOY.md`, thư mục `deploy/` (systemd, Caddy HTTPS, sao lưu, cập nhật) |
 
 ## 5. Danh sách API
@@ -97,27 +87,27 @@ Gắn vào app ở `server/src/core/app.js`.
 | `/api/auth` | `modules/auth/routes.js` | `POST /login`, `GET/PUT /me`, `POST /pin` |
 | `/api/sessions` | `modules/reports/routes.js` | danh sách phiên, `GET /:code`, nộp ảnh `POST /:code/items/:itemId/photo`, `PUT /:code/checklist`, `POST /:code/submit` |
 | `/api/reviews` | `modules/reports/reviews.routes.js` | hàng chờ duyệt, `POST /:id` (Đạt / Không đạt) |
-| `/api/cash` | `modules/cash/routes.js` | danh sách ca, `/month`, `/history`, `/exports` (Excel), `GET/PUT /:code`, `/check`, `/submit`, `/confirm`, xin sửa |
-| `/api/stock` | `modules/stock/routes.js` | danh mục món, phiếu theo ngày, gửi / xác nhận / xin sửa, `/exports` (Excel) |
+| `/api/stock` | `modules/stock/routes.js` | tồn kho, `/ingredients`, `/purchases`, `/waste`, `/counts`, `/moves`, `/dishes` |
+| `/api/hours` | `modules/hours/routes.js` | `/day`, `/month`; quản trị: `/rates/:userId`, `/pay` |
+| `/api/money` | `modules/money/routes.js` | chỉ quản trị: `/sales`, `/entries`, `/funds`, `/transfers`, `/debts`, `/report`, `/settings`, `/log` |
 | `/api/notifications` | `modules/notifications/routes.js` | chuông: danh sách, đã xem, xóa |
-| `/api/assistant` | `modules/assistant/routes.js` | hỏi AI, lịch sử, kiến thức, câu hỏi chuyển quản lý, liên kết Zalo |
 | `/api/zalo` | `modules/zalo/routes.js` | đăng nhập QR, chọn nhóm, gửi thử, gửi tin phiên |
-| `/api/...` | `modules/manage/*.js` | `/branches`, `/users`, `/slot-groups`, `/slots`, `/items`, `/dry-items`, `/checklist-templates` |
+| `/api/...` | `modules/manage/*.js` | `/branches`, `/users`, `/slot-groups`, `/slots`, `/items`, `/checklist-templates` |
 
 ## 6. Các bảng dữ liệu (SQLite)
 
-Tạo trong `server/src/core/db.js`.
+Tạo trong `server/src/core/db.js`; nhóm kho, chấm công, tài chính ở `server/src/core/book-tables.js`.
 
 | Nhóm | Bảng | Lưu gì |
 |---|---|---|
 | Tổ chức | `branches`, `users` | chi nhánh; nhân viên (vai trò, mật khẩu đã mã hóa, Zalo) |
 | Báo cáo ảnh | `slots`, `slot_items`, `slot_checklist` | khung báo cáo, hạng mục ảnh + ảnh mẫu, checklist |
 | | `sessions`, `submissions`, `submission_photos` | phiên mỗi ngày, lần nộp, từng ảnh + kết quả AI |
-| Thu ngân | `cash_shifts`, `cash_closings`, `cash_closing_stock`, `dry_items`, `cash_edit_requests`, `cash_exports` | 4 ca/ngày, số tiền chốt ca, đồ khô từng ca, danh mục đồ khô, đơn xin sửa, file Excel tháng |
-| Sổ tồn | `stock_items`, `stock_sheets`, `stock_lines`, `stock_changes`, `stock_edit_requests`, `stock_exports` | danh mục món, phiếu mỗi ngày, số từng món, lịch sử sửa, đơn xin sửa, file Excel tháng |
+| Kho | `ingredients`, `ingredient_moves`, `dishes`, `dish_ingredients` | nguyên liệu; mỗi lần nhập, bán, hủy, kiểm kê là 1 dòng; món và công thức |
+| Chấm công | `work_hours`, `pay_rates` | giờ làm từng ngày; mức lương theo ngày áp dụng |
+| Tài chính | `money_entries`, `sale_items`, `funds`, `debts`, `book_settings`, `book_log` | mọi khoản thu chi; món trong từng đơn; 4 quỹ; công nợ; mức nhắc; ai vừa làm gì |
 | Thông báo | `notifications`, `notification_seen`, `zalo_logs` | chuông, ai đã xem, tin Zalo đã gửi |
-| Trợ lý AI | `ai_chats`, `ai_knowledge` | hỏi đáp, kiến thức quản lý soạn |
-| Khác | `meta` | cài đặt nhỏ (bật bot Zalo…) |
+| Khác | `meta` | cài đặt nhỏ |
 
 ## 7. Xem dữ liệu SQLite
 
@@ -125,17 +115,17 @@ Toàn bộ dữ liệu nằm trong **1 file**: `server/data/app.db` (trên máy 
 
 ### Trong code
 - Mở file: `server/src/core/db.js` dòng đầu – `new DatabaseSync(DB_FILE)` (SQLite có sẵn trong Node, không cần cài thêm).
-- Mọi chỗ đọc / ghi dùng 3 hàm `q.get`, `q.all`, `q.run`, ví dụ trong `modules/cash/service.js`:
+- Mọi chỗ đọc / ghi dùng 3 hàm `q.get`, `q.all`, `q.run`, ví dụ trong `modules/money/debts.js`:
   ```js
-  q.get('SELECT * FROM cash_closings WHERE shift_id = ?', s.id);
+  q.get('SELECT * FROM debts WHERE id = ?', id);
   ```
 
 ### Trên máy (dữ liệu chạy thử)
 - Lệnh có sẵn, **chỉ đọc**, tự che mật khẩu:
   ```powershell
   cd server; npm run db                          # danh sách bảng + số dòng
-  cd server; npm run db -- cash_closings          # 20 dòng mới nhất của 1 bảng
-  cd server; npm run db -- "SELECT date, status FROM stock_sheets ORDER BY date DESC LIMIT 5"
+  cd server; npm run db -- money_entries          # 20 dòng mới nhất của 1 bảng
+  cd server; npm run db -- "SELECT date, kind, amount FROM money_entries ORDER BY date DESC LIMIT 5"
   ```
 - Hoặc xem bằng giao diện: cài tiện ích **SQLite Viewer** trong VS Code rồi bấm vào `server/data/app.db`, hoặc dùng phần mềm **DB Browser for SQLite**.
 

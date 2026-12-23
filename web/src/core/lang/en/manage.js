@@ -40,7 +40,6 @@ export default {
   'từ': 'from',
   'đến': 'to',
   'Thêm ca': 'Add shift',
-  'Áp dụng ngay hôm nay cho mọi khung ảnh và ca chốt thu ngân của chi nhánh. Báo cáo đã gửi giữ nguyên.': 'Applies from today to every photo slot and shift closing at this branch. Reports already sent stay as they are.',
   'Tự tạo {} khung mỗi ngày cho {} ca. Giờ chụp theo phần Chỉnh ca.': 'Creates {} slots a day over {} shifts. Times come from Edit shifts.',
 
   // Checklist
@@ -100,8 +99,6 @@ export default {
   'Thêm chi nhánh': 'Add branch',
   'Sửa chi nhánh': 'Edit branch',
   'Báo cáo ảnh': 'Photo reports',
-  'Phiếu chốt ca': 'Shift closings',
-  'File Excel tháng': 'Monthly Excel files',
   'Xóa hẳn "{}" cùng mọi dữ liệu bên dưới. Không lấy lại được.': 'Permanently deletes "{}" and all the data below. This cannot be undone.',
   '{} nhân viên của chi nhánh này': '{} staff at this branch',
   'Xóa luôn tài khoản': 'Delete accounts too',
@@ -113,7 +110,5 @@ export default {
   'Tên chi nhánh': 'Branch name',
   'Địa chỉ (không bắt buộc)': 'Address (optional)',
   'Xóa chi nhánh': 'Delete branch',
-  'Sổ dùng ở chi nhánh này': 'Books used at this branch',
-  'Tắt thì sổ ẩn khỏi menu và không nhắc nữa. Dữ liệu đã ghi vẫn giữ, bật lại là thấy.': 'When off, the book leaves the menu and stops sending reminders. Saved data is kept and returns when you turn it back on.',
-  'Đang tắt: ': 'Off: ',
+  'Áp dụng ngay hôm nay cho mọi khung ảnh của chi nhánh. Báo cáo đã gửi giữ nguyên.': 'Applies from today to every photo slot of this branch. Reports already sent stay as they are.',
 };

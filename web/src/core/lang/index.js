@@ -1,17 +1,16 @@
 // Đổi ngôn ngữ: tra câu tiếng Việt trong từ điển (thư mục en/), không có thì giữ nguyên tiếng Việt.
 //   t('Lưu')            → 'Save'
 //   t`Còn ${n} ảnh`     → '3 photos left'   (trong từ điển, chỗ điền số ghi là {})
-//   ts(chữ máy chủ gửi) → dịch câu lỗi, thông báo, chỗ sai trong sổ
+//   ts(chữ máy chủ gửi) → dịch câu lỗi, thông báo
 import { currentLang } from '../prefs.js';
 import common from './en/common.js';
 import reports from './en/reports.js';
-import stock from './en/stock.js';
-import cash from './en/cash.js';
 import manage from './en/manage.js';
+import books from './en/books.js';
 import help from './en/help.js';
 import server from './en/server.js';
 
-const UI = { ...common, ...reports, ...stock, ...cash, ...manage, ...help };
+const UI = { ...common, ...reports, ...manage, ...books, ...help };
 
 // Đọc 1 lần khi mở trang. Đổi ngôn ngữ thì trang tải lại (xem Settings.jsx)
 export const isEn = currentLang() === 'en';

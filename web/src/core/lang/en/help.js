@@ -36,8 +36,6 @@ export default {
   'Gửi tin kèm mã QR khi đến giờ báo cáo': 'Send a message with a QR code when a report is due',
   'Nhắc khi quá hạn, báo khi hết giờ không có ảnh': 'Remind when overdue, tell when time is up with no photos',
   'Báo kết quả duyệt': 'Send review results',
-  'Báo khi chốt ca bị lệch hoặc cần sửa': 'Tell when a closing is off or needs a fix',
-  'Mời ghi sổ tồn lúc 23:00, báo khi sổ có chỗ sai': 'Ask for stock counts at 23:00, tell when a sheet has problems',
   'Đã gửi tin thử vào nhóm.': 'Test message sent to the group.',
   'Nhóm nhận tin': 'Group for messages',
   'Kết nối Zalo để chọn nhóm.': 'Connect Zalo to pick a group.',

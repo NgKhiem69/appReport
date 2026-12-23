@@ -12,11 +12,10 @@ import ReviewQueue from '../modules/reports/ReviewQueue.jsx';
 import ManageSlots from '../modules/manage/ManageSlots.jsx';
 import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
-import Books from '../modules/stock/Books.jsx';
-import StockBook from '../modules/stock/StockBook.jsx';
-import StockPrint from '../modules/stock/StockPrint.jsx';
+import Stock from '../modules/stock/Stock.jsx';
+import Hours from '../modules/hours/Hours.jsx';
+import Money from '../modules/money/Money.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
-import Cashier from '../modules/cash/Cashier.jsx';
 import { t } from './lang/index.js';
 
 const AuthCtx = createContext(null);
@@ -25,11 +24,11 @@ export const useAuth = () => useContext(AuthCtx);
 export const isManager = (u) => !!u && (u.roles.includes('admin') || u.roles.includes('manager'));
 export const isAdmin = (u) => !!u && u.roles.includes('admin');
 
-function RequireAuth({ children, manager }) {
+function RequireAuth({ children, manager, admin }) {
   const { user } = useAuth();
   const loc = useLocation();
   if (!user) return <Navigate to={'/dang-nhap?next=' + encodeURIComponent(loc.pathname + loc.search)} replace />;
-  if (manager && !isManager(user)) return <Navigate to="/" replace />;
+  if ((manager && !isManager(user)) || (admin && !isAdmin(user))) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -60,7 +59,6 @@ export default function App() {
     <AuthCtx.Provider value={{ user, login, logout, setUser }}>
       <Routes>
         <Route path="/dang-nhap" element={<Login />} />
-        <Route path="/so-ton/in/:code" element={<RequireAuth><StockPrint /></RequireAuth>} />
         <Route
           element={
             <RequireAuth>
@@ -73,13 +71,12 @@ export default function App() {
           <Route path="bao-cao" element={<Session />} />
           <Route path="danh-sach" element={<Reports />} />
           <Route path="tai-khoan" element={<Account />} />
-          <Route path="so-sach" element={<Books />} />
-          <Route path="so-ton-bar" element={<StockBook key="bar" book="bar" />} />
-          <Route path="so-ton-quay" element={<StockBook key="quay" book="quay" />} />
+          <Route path="so-ton-kho" element={<Stock />} />
           <Route path="duyet" element={<RequireAuth manager><ReviewQueue /></RequireAuth>} />
           <Route path="khung-bao-cao" element={<RequireAuth manager><ManageSlots /></RequireAuth>} />
           <Route path="nhan-vien" element={<RequireAuth manager><ManageStaff /></RequireAuth>} />
-          <Route path="thu-ngan" element={<Cashier />} />
+          <Route path="cham-cong" element={<RequireAuth manager><Hours /></RequireAuth>} />
+          <Route path="tai-chinh" element={<RequireAuth admin><Money /></RequireAuth>} />
           <Route path="zalo" element={<RequireAuth manager><ZaloPage /></RequireAuth>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

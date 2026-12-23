@@ -50,25 +50,16 @@ test('mọi câu lỗi của máy chủ đều dịch được', () => {
   for (const file of files) {
     eachNode(file, (n) => {
       if (n.type === 'ObjectProperty' && n.key.name === 'error') check(n.value);
-      if (n.type === 'NewExpression' && n.callee.name === 'Error') check(n.arguments[0]);
+      if (n.type === 'NewExpression' && ['Error', 'Refuse'].includes(n.callee.name)) check(n.arguments[0]);
       if (n.type === 'CallExpression' && n.callee.name === 'bad') check(n.arguments[1]);
     });
   }
   assert.deepEqual([...missing], []);
 });
 
-test('thông báo và chỗ sai trong sổ', () => {
+test('thông báo ở chuông', () => {
   assert.equal(ts('Pha chế đầu ca 18h00-24h00 · Chi nhánh 1'), 'Barista, start of shift 18h00-24h00 · Chi nhánh 1');
   assert.equal(ts('Muộn · AI: ngoài giờ, ảnh trùng · Checklist thiếu 2/9 · 11:45 14/12 · Nam'), 'Late · AI: outside the slot time, duplicate photo · Checklist: 2 of 9 not done · 11:45 14/12 · Nam');
-  assert.equal(ts('Mời chốt ca 06h00-12h00 · Quận 1'), 'Time to close shift 06h00-12h00 · Quận 1');
-  assert.equal(ts('Xin sửa Sổ tồn bar 14/12 · Quận 1'), 'Edit request: Bar stock 14/12 · Quận 1');
-  assert.equal(ts('Quản lý Hà sửa 2 số: Ly: tồn đầu 3 → 4; Cà phê: tồn cuối 1 → 2'), 'Manager Hà changed 2 number(s): Ly: opening 3 → 4; Cà phê: closing 1 → 2');
-  assert.equal(ts('Két thiếu 36.000đ: đếm được 964.000đ, phải có 1.000.000đ'), 'Till is 36.000đ short: counted 964.000đ, should be 1.000.000đ');
-  assert.equal(
-    ts('Sữa tươi: tồn cuối 9 nhiều hơn tồn đầu 5 + nhập 0 – quên ghi nhập hoặc đếm sai'),
-    'Sữa tươi: closing 9 is more than opening 5 + in 0 – forgot to enter In, or miscounted',
-  );
-  assert.equal(ts('Tiền mặt bán được 500.000đ gấp 6 lần trung bình 7 ca (80.000đ) – có thể gõ dư số 0'), 'Cash sales 500.000đ is 6 times the 7-shift average (80.000đ) – maybe an extra 0');
 });
 
 test('số ít, số nhiều và câu chưa có bản dịch', () => {

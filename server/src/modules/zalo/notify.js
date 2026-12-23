@@ -1,4 +1,4 @@
-// Gửi tin vào nhóm Zalo của chi nhánh: mời nộp khi khung mở, kết quả duyệt, cảnh báo thu ngân / sổ tồn
+// Gửi tin vào nhóm Zalo của chi nhánh: mời nộp khi khung mở, kết quả duyệt
 import { q } from '../../core/db.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
 import { sessionLink, sessionState } from '../reports/sessions.js';
@@ -68,20 +68,6 @@ export async function notifyResult(submissionId) {
   if (!b?.zalo_group_id || !b.zalo_notify_result || !isConnected()) return;
   const open = ['dang_mo', 'tre'].includes(sessionState(s));
   await send('result', b, resultText(s, sub, sessionLink(s.code), open), null, s.id);
-}
-
-/** Báo chốt ca thu ngân (lệch / yêu cầu sửa) vào nhóm Zalo nếu chi nhánh bật */
-export async function notifyCash(branchId, kind, text) {
-  const b = branchOf(branchId);
-  if (!b?.zalo_group_id || !b.zalo_notify_cash || !isConnected()) return false;
-  return send(kind, b, text, null, null);
-}
-
-/** Báo sổ tồn (mời nhập / có sai sót) vào nhóm Zalo nếu chi nhánh bật */
-export async function notifyStock(branchId, kind, text) {
-  const b = branchOf(branchId);
-  if (!b?.zalo_group_id || !b.zalo_notify_stock || !isConnected()) return false;
-  return send(kind, b, text, null, null);
 }
 
 // ---- Chạy mỗi phút: tin mở khung, nhắc trễ, báo bỏ lỡ ----

@@ -7,10 +7,9 @@ import { t, ts } from './lang/index.js';
 
 const CATS = {
   ve_sinh: [t('Vệ sinh'), 'brush'],
-  thu_ngan: [t('Thu ngân'), 'cash-coin'],
-  so_ton: [t('Sổ tồn'), 'journal-text'],
+  so_sach: [t('Kho và tiền'), 'box-seam'],
 };
-const ORDER = ['ve_sinh', 'so_ton', 'thu_ngan'];
+const ORDER = ['ve_sinh', 'so_sach'];
 
 function ago(iso) {
   const m = Math.floor((Date.now() - new Date(iso)) / 60000);

@@ -7,7 +7,7 @@ import { Icon } from '../Icon.jsx';
 import Bell from '../Bell.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
 import { useSavedBranch } from '../branch.js';
-import { PAGES, bookPages, pageBadges } from './nav.js';
+import { PAGES, pageBadges } from './nav.js';
 import Sidebar from './Sidebar.jsx';
 import TabBar from './TabBar.jsx';
 import Settings from './Settings.jsx';
@@ -37,7 +37,7 @@ function useToday(path) {
   return { ...today, reload: load };
 }
 
-/** Quản lý: số việc đang chờ ở mỗi trang { review, cash, bar, quay }, tải lại mỗi phút và khi đổi trang */
+/** Quản lý: số việc đang chờ { review }, tải lại mỗi phút và khi đổi trang */
 function useWork(user, path, branch) {
   const [work, setWork] = useState({});
   useEffect(() => {
@@ -50,23 +50,8 @@ function useWork(user, path, branch) {
   return work;
 }
 
-/** Mở lại app sau khi để nền: hỏi máy chủ xem quản trị có vừa bật / tắt sổ nào không */
-function useFreshBooks(user, setUser) {
-  useEffect(() => {
-    const check = () => {
-      if (document.hidden) return;
-      api('/auth/me')
-        .then((d) => JSON.stringify(d.user.books) !== JSON.stringify(user.books) && setUser(d.user))
-        .catch(() => {});
-    };
-    document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
-  }, [user, setUser]);
-}
-
 export default function Layout() {
-  const { user, setUser } = useAuth();
-  useFreshBooks(user, setUser);
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const nav = useNavigate();
   const [settings, setSettings] = useState(false);
@@ -80,7 +65,6 @@ export default function Layout() {
   const work = useWork(user, pathname, branch);
   const todo = useMemo(() => (today.data?.sessions || []).filter(needsPhotos).length, [today.data]);
   const badges = pageBadges(todo, work);
-  const books = bookPages(user, branch);
 
   useEffect(() => {
     setSettings(false);
@@ -95,7 +79,7 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <Sidebar user={user} books={books} badges={badges} place={place} />
+      <Sidebar user={user} badges={badges} place={place} />
       <main>
         <header className="topbar">
           {page?.back && (
@@ -109,11 +93,11 @@ export default function Layout() {
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
         <div className="content">
-          <Outlet context={{ ...today, badges, books }} />
+          <Outlet context={{ ...today, badges }} />
         </div>
       </main>
       {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
-      {pathname !== '/bao-cao' && <TabBar badges={badges} books={books.length > 0} />}
+      {pathname !== '/bao-cao' && <TabBar badges={badges} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
     </div>
   );

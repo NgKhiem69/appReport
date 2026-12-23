@@ -43,21 +43,22 @@ Code chia theo **module nghiệp vụ**: mỗi thư mục chứa đủ route, x�
 ```
 server/src/
   index.js              mở cổng + bật lịch chạy tự động
-  seed.js, seed-history.js, db-view.js   dữ liệu mẫu, dữ liệu lịch sử, xem SQLite
+  seed.js, db-view.js   dữ liệu mẫu, xem SQLite
   core/                 config, db (SQLite), time (giờ VN), auth, images, scheduler,
                         app.js (tạo Express app), demo-data.js, testing.js (hỗ trợ test)
   modules/
     auth/               đăng nhập, tài khoản
     reports/            phiên báo cáo ảnh, nộp ảnh, AI chấm, cờ cảnh báo, duyệt
-    cash/               chốt ca thu ngân + sổ đồ khô
-    stock/              sổ tồn bar / quầy, xuất Excel tháng
-    manage/             chi nhánh, nhân viên, khung & ảnh mẫu, checklist, đồ khô
+    manage/             chi nhánh, nhân viên, khung & ảnh mẫu, checklist
     notifications/      chuông thông báo
     zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
+    stock/              Sổ tồn kho: nguyên liệu, nhập / hủy / kiểm kê, món và công thức
+    hours/              chấm công, mức lương, trả lương
+    money/              thu chi, 4 quỹ, công nợ, lãi lỗ, nhắc nhở
 web/src/
   main.jsx
   core/                 App (đăng nhập, định tuyến), Layout (menu), api.js, Bell, Icon, styles.css
-  modules/              auth/  reports/  cash/  stock/  manage/  zalo/
+  modules/              auth/  reports/  stock/  hours/  money/  manage/  zalo/
 ```
 
 ## Test
@@ -92,27 +93,21 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 
 ## Quy tắc
 
-- Mỗi chi nhánh tự đặt **ca làm** ở trang Khung & ảnh mẫu → **Chỉnh ca**: có mấy ca, giờ vào ca / tan ca, giờ chụp đầu ca, giữa ca, cuối ca. Mặc định 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Khung ảnh và ca chốt thu ngân đều theo ca này.
-- **Chốt ca thu ngân** là mục riêng **Thu ngân** ở menu chung (không nằm trong báo cáo ảnh). Mỗi ca có 1 lần chốt, mở cùng giờ khung "Thu ngân cuối ca":
-- **Sổ tồn bar** (pha chế) và **Sổ tồn quầy** (thu ngân): mỗi ngày 1 phiếu, nhập 23h00 – hạn 00h30 (trễ đến 01h00). Tồn đầu tự lấy tồn cuối hôm trước. Hệ thống bắt sai: tồn đầu ≠ tồn cuối hôm trước, tồn cuối ≠ đầu + nhập − xuất, bỏ trống, xuất bất thường. Có sai vẫn gửi được; quản lý nhận thông báo, AI tóm tắt nguyên nhân. Quản lý sửa danh mục món ở tab "Danh mục món".
-- **Chuông thông báo** (góc trên phải): nhân viên chỉ thấy việc của vai trò mình (khung đang mở, mời nhập sổ, kết quả báo cáo của mình, yêu cầu sửa); quản lý thấy báo cáo vừa nộp, sai sót sổ tồn, chốt ca lệch, khung bị quên.
-  - Tiền: đầu ca, tiền mặt bán, chuyển khoản, app giao hàng, thu khác, chi, giảm giá, nộp/rút, két cuối ca (đếm thực tế).
-  - Tiền đầu ca và tồn đầu đồ khô tự lấy từ lần chốt ca trước; nhân viên không sửa được, quản lý sửa được.
-  - Két dự kiến = đầu ca + tiền mặt bán + thu khác − chi − nộp/rút. Lệch với tiền đếm thực tế thì báo đỏ.
-  - Sổ đồ khô: tồn đầu, nhập trong ca, thực tế, tự tính số đã bán.
-  - Thu ngân bấm **Gửi chốt ca** → kế toán/quản lý **Xác nhận** (đồ khô Khớp/Không khớp) hoặc **Trả lại** cho thu ngân sửa.
-  - Quản lý có tab **Lịch sử**; danh mục đồ khô sửa ở trang "Khung & ảnh mẫu".
+- Mỗi chi nhánh tự đặt **ca làm** ở trang Khung & ảnh mẫu → **Chỉnh ca**: có mấy ca, giờ vào ca / tan ca, giờ chụp đầu ca, giữa ca, cuối ca. Mặc định 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mọi khung ảnh đều theo ca này.
+- **Sổ tồn kho**: nhân viên chỉ xem số còn lại. Quản lý nhập hàng, hủy hàng, kiểm kê, ghi món và công thức. Giá vốn là bình quân gia quyền, luôn tính lại từ bảng `ingredient_moves`.
+- **Chấm công**: quản lý ghi giờ của chi nhánh mình, không thấy tiền lương. Quản trị đặt mức lương, trả lương. Giờ tăng ca tính 150%.
+- **Tài chính** (chỉ quản trị): lãi = doanh thu + thu khác - giá vốn - chi phí - hao hụt - lương theo giờ công. Tiền nhập hàng, trả lương và chuyển quỹ chỉ đổi số dư quỹ, không trừ thẳng vào lãi (riêng phí chuyển tính là chi phí). Số dư quỹ luôn tính từ bảng `money_entries`.
+- Sổ tồn bar, sổ tồn quầy và chốt ca thu ngân đã bỏ (12/2026).
+- **Chuông thông báo** (góc trên phải): nhân viên chỉ thấy việc của vai trò mình (khung đang mở, kết quả báo cáo của mình); quản lý thấy báo cáo vừa nộp, khung bị quên.
 - Mật khẩu = 4 số cuối số điện thoại. Quản lý có thể đặt lại mật khẩu về mặc định.
 - Quản lý xem được toàn bộ nhân viên mọi chi nhánh (kèm thống kê báo cáo 30 ngày), nhưng chỉ sửa được nhân viên chi nhánh mình.
 
 - Phiên báo cáo được tạo tự động mỗi ngày từ các khung báo cáo, theo giờ Việt Nam.
 - Trạng thái phiên: **Đang mở** (đến hạn) → **Đang trễ** (đến hết thời gian nhận trễ) → **Hết giờ**.
 - Ảnh mẫu thuộc tài khoản quản lý đã đăng và không bao giờ bị tự xóa.
-- **Chốt ca thu ngân** nhập theo 4 bước (két đầu ca → doanh thu → thu/chi → đếm két, có đếm theo mệnh giá) + sổ đồ khô dạng thẻ. Hệ thống tự kiểm tra lỗi khi gõ (két lệch, đồ khô thực tế nhiều hơn tồn + nhập, số lẻ dưới 1.000đ, giảm giá thiếu số bill/số tiền, chi không ghi lý do, số gấp ≥5 lần trung bình 7 ca). Phiếu lệch phải ghi lý do mới gửi được; khi gửi, AI Gemini viết phần "Vì sao lệch", quản lý thấy số đỏ trên menu Thu ngân và (nếu bật) nhận tin ở nhóm Zalo. Quản lý "Yêu cầu sửa" kèm lý do + hạn (1–24 giờ) – thu ngân sửa được tới hạn dù đã hết giờ ca.
-- Ảnh nhân viên nộp **tự xóa sau 48 giờ** (`PHOTO_RETENTION_HOURS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt và dữ liệu chốt ca thu ngân vẫn được giữ.
+- Ảnh nhân viên nộp **tự xóa sau 48 giờ** (`PHOTO_RETENTION_HOURS`, dọn mỗi giờ). Điểm AI, cảnh báo, kết quả duyệt vẫn được giữ.
 - **Khung ảnh vệ sinh** (pha chế, phục vụ, thu ngân): quản lý nhập tên + vai trò, chọn khung xuất hiện **đầu ca / giữa ca / cuối ca** → hệ thống tự tạo khung cho mọi ca của chi nhánh, ngày nào cũng có. Mỗi khung nhận ảnh 15 phút rồi khóa, vd ca 18h–24h: đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca 23h45–24h00. AI đọc giờ in trên ảnh để kiểm tra.
 - Các khung trong một nhóm **dùng chung hạng mục và ảnh mẫu**: nhập 1 lần là áp dụng cho cả nhóm.
-- **Chốt ca thu ngân** là mục riêng, không gắn với khung ảnh: mỗi ca làm 1 lần chốt, mở 30 phút trước hết ca, hạn gửi 30 phút sau hết ca, trễ thêm 30 phút vẫn gửi được. Sổ đồ khô quản lý ở Thu ngân → Sổ đồ khô.
 - AI chỉ so ảnh nộp với ảnh mẫu (không đọc giờ trên ảnh mẫu). **Đạt** khi giống mẫu từ 40% (`AI_PASS_SCORE`), đúng khu vực và giờ in trên ảnh nằm trong giờ nhận (chụp trễ trong 15 phút vẫn đạt, chỉ bị đánh dấu).
 - Cảnh báo tự động: ảnh trùng file đã nộp, không có dấu Timemark, ngày hoặc giờ trên ảnh không khớp khung, mã ảnh Timemark đã dùng, chụp sai khu vực.
 
@@ -120,6 +115,7 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 
 1. ✅ Lõi: tài khoản, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt, checklist
 2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ
-3. ✅ Thu ngân (chốt ca + sổ đồ khô), sổ tồn bar / quầy, xuất Excel tháng, chuông thông báo
-4. ✅ Nhiều chi nhánh, công tắc sổ và ca làm riêng từng chi nhánh, chạy thật tại https://hethongquantri.id.vn
-5. Bảng điểm chi nhánh, thống kê doanh thu theo tháng
+3. ✅ Chuông thông báo
+4. ✅ Nhiều chi nhánh, ca làm riêng từng chi nhánh, chạy thật tại https://hethongquantri.id.vn
+5. ✅ Sổ tồn kho, chấm công, tài chính
+6. Bảng điểm chi nhánh

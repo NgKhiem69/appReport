@@ -3,12 +3,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { q } from '../../core/db.js';
 import { auth, signToken, userDto, cleanProfile } from '../../core/auth.js';
-import { booksFor } from '../../core/books.js';
 
 const r = Router();
-
-/** Người đang đăng nhập, kèm công tắc sổ để web biết ẩn trang nào */
-const meDto = (user) => ({ ...user, books: booksFor(user) });
 
 // Chặn dò PIN: tối đa 8 lần sai / 15 phút cho mỗi số điện thoại
 const fails = new Map();
@@ -33,10 +29,10 @@ r.post('/login', (req, res) => {
     return res.status(400).json({ error: 'Sai số điện thoại hoặc mã PIN' });
   }
   fails.delete(phone);
-  res.json({ token: signToken(u), user: meDto(userDto(u)) });
+  res.json({ token: signToken(u), user: userDto(u) });
 });
 
-r.get('/me', auth, (req, res) => res.json({ user: meDto(req.user) }));
+r.get('/me', auth, (req, res) => res.json({ user: req.user }));
 
 // Nhân viên tự sửa thông tin cá nhân cơ bản. Số điện thoại (tên đăng nhập), vai trò, chi nhánh do quản lý sửa.
 r.put('/me', auth, (req, res) => {
@@ -44,7 +40,7 @@ r.put('/me', auth, (req, res) => {
   const p = cleanProfile(req.body || {}, u);
   if (p.error) return res.status(400).json({ error: p.error });
   q.run('UPDATE users SET name = ?, email = ?, birthday = ?, address = ? WHERE id = ?', p.name, p.email, p.birthday, p.address, u.id);
-  res.json({ user: meDto(userDto(q.get('SELECT * FROM users WHERE id = ?', u.id))) });
+  res.json({ user: userDto(q.get('SELECT * FROM users WHERE id = ?', u.id)) });
 });
 
 r.post('/pin', auth, (req, res) => {

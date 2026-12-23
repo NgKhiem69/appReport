@@ -64,7 +64,7 @@ export default function ShiftSheet({ shifts, onSave, onClose }) {
           );
         })}
         {list.length < 8 && <button type="button" className="btn" onClick={add}><Icon name="plus-lg" /> {t('Thêm ca')}</button>}
-        <div className="notice">{t('Áp dụng ngay hôm nay cho mọi khung ảnh và ca chốt thu ngân của chi nhánh. Báo cáo đã gửi giữ nguyên.')}</div>
+        <div className="notice">{t('Áp dụng ngay hôm nay cho mọi khung ảnh của chi nhánh. Báo cáo đã gửi giữ nguyên.')}</div>
         {err && <div className="error">{err}</div>}
         <button className="btn primary" disabled={busy}>{busy ? t('Đang lưu…') : t('Lưu')}</button>
       </form>

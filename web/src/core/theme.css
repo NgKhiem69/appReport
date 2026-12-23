@@ -21,6 +21,8 @@
   --orange: #80560a; --orange-bg: #f3e0b5;
   --yellow: #80560a; --yellow-bg: #f3e0b5;
   --blue: #2d5a7b;   --blue-bg: #d2e1ea;
+  --c1: #2a7fb0;       /* biểu đồ: tiền thu */
+  --c2: #c2621b;       /* biểu đồ: chi phí */
 
   --radius: 22px;
   --raise: inset 0 1px 0 var(--hi), 0 6px 16px rgba(var(--sh), var(--sha)), 0 1px 3px rgba(var(--sh), .14);
@@ -45,6 +47,8 @@
   --orange: #efc66f; --orange-bg: #46391b;
   --yellow: #efc66f; --yellow-bg: #46391b;
   --blue: #a5cbe6;   --blue-bg: #263c4c;
+  --c1: #2f8dc4;
+  --c2: #c86a26;
   color-scheme: dark;
 }
 :focus-visible { outline: 2.5px solid var(--act); outline-offset: 2px; }
