@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { q } from '../../core/db.js';
 import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';
+import { bookOn, bookSql, BOOK_OFF } from '../../core/books.js';
 import { sessionState } from '../reports/sessions.js';
 import { ensureCashShifts } from './shifts.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
@@ -23,15 +24,16 @@ r.use((req, res, next) => (isCashier(req.user) ? next() : res.status(403).json({
 const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
 
 function branchFilter(req, params) {
+  const on = ' AND ' + bookSql('s.branch_id', 'cash'); // bỏ chi nhánh đã tắt thu ngân
   if (isAdmin(req.user)) {
     if (req.query.branch_id) {
       params.push(Number(req.query.branch_id));
-      return ' AND s.branch_id = ?';
+      return on + ' AND s.branch_id = ?';
     }
-    return '';
+    return on;
   }
   params.push(req.user.branch_id ?? -1);
-  return ' AND s.branch_id = ?';
+  return on + ' AND s.branch_id = ?';
 }
 
 const withMoney = (c) => {
@@ -189,6 +191,10 @@ function load(req, res) {
     res.status(403).json({ error: 'Bạn không thuộc chi nhánh này' });
     return null;
   }
+  if (!bookOn(s.branch_id, 'cash')) {
+    res.status(403).json({ error: BOOK_OFF });
+    return null;
+  }
   return s;
 }
 
@@ -287,6 +293,7 @@ r.post('/edit-requests/:id', (req, res) => {
   const er = q.get('SELECT * FROM cash_edit_requests WHERE id = ?', Number(req.params.id));
   const c = er && q.get('SELECT * FROM cash_closings WHERE id = ?', er.closing_id);
   if (!er || !canAccessBranch(req.user, c.branch_id)) return res.status(404).json({ error: 'Không có đơn này' });
+  if (!bookOn(c.branch_id, 'cash')) return res.status(403).json({ error: BOOK_OFF });
   if (er.status !== 'pending') return res.status(400).json({ error: 'Đơn đã được xử lý' });
   const action = req.body?.action;
   if (!['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'Chọn Duyệt hoặc Từ chối' });

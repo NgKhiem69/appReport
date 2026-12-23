@@ -22,9 +22,9 @@ export function cashShiftTimes(date, shiftNo) {
   };
 }
 
-/** Tạo 4 ca chốt trong ngày cho mọi chi nhánh (bỏ qua nếu đã có) */
+/** Tạo 4 ca chốt trong ngày cho mọi chi nhánh đang dùng thu ngân (bỏ qua nếu đã có) */
 export function ensureCashShifts(date) {
-  for (const { id } of q.all('SELECT id FROM branches')) {
+  for (const { id } of q.all('SELECT id FROM branches WHERE book_cash = 1')) {
     SHIFTS.forEach(([a, b], i) => {
       const t = cashShiftTimes(date, i);
       q.run(

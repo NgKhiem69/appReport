@@ -161,3 +161,6 @@
 .edit-btns > .btn { margin-left: auto; }
 .edit-btns > .btn + .btn { margin-left: 0; }
 @media (min-width: 940px) { .edit-fields { grid-template-columns: 1.6fr 1fr 1fr; } .edit-fields label:first-child { grid-column: auto; } }
+
+.book-off p { margin: 0; }
+.book-off .btn { display: inline-flex; margin-top: 12px; }

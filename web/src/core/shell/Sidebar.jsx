@@ -2,7 +2,7 @@
 import { NavLink } from 'react-router-dom';
 import { Icon } from '../Icon.jsx';
 import { Avatar } from '../Avatar.jsx';
-import { PAGES, bookPages, managePages, tabOf } from './nav.js';
+import { PAGES, managePages, tabOf } from './nav.js';
 import { t } from '../lang/index.js';
 
 function Item({ to, label, icon, count }) {
@@ -15,7 +15,7 @@ function Item({ to, label, icon, count }) {
   );
 }
 
-export default function Sidebar({ user, badges, place }) {
+export default function Sidebar({ user, books, badges, place }) {
   const manage = managePages(user);
   return (
     <aside className="sidebar">
@@ -28,8 +28,8 @@ export default function Sidebar({ user, badges, place }) {
       <nav>
         <Item to="/" {...PAGES['/']} />
         <Item to="/danh-sach" {...PAGES['/danh-sach']} count={badges['/danh-sach']} />
-        <div className="nav-group">{t('Sổ sách')}</div>
-        {bookPages(user).map((p) => (
+        {books.length > 0 && <div className="nav-group">{t('Sổ sách')}</div>}
+        {books.map((p) => (
           <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={badges[p.to]} />
         ))}
         {manage.length > 0 && <div className="nav-group">{t('Quản lý quán')}</div>}

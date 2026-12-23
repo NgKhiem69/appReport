@@ -121,4 +121,8 @@ export default {
   'Gửi sổ': 'Send sheet',
   'Lưu thay đổi': 'Save changes',
   'Sửa số trong sổ': 'Edit numbers',
+
+  // Sổ đang tắt
+  'Sổ này đang tắt ở chi nhánh này. Dữ liệu đã ghi vẫn được giữ.': 'This book is turned off at this branch. Saved data is kept.',
+  'Mở phần Chi nhánh để bật lại': 'Open Branches to turn it back on',
 };

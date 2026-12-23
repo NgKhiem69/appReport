@@ -275,6 +275,8 @@ CREATE TABLE IF NOT EXISTS notification_seen (
 );
 `);
 addColumn('branches', 'zalo_notify_stock', 'INTEGER NOT NULL DEFAULT 0'); // báo sổ tồn vào nhóm Zalo
+// Công tắc sổ theo chi nhánh: 1 = dùng, 0 = ẩn (xem core/books.js)
+for (const k of ['bar', 'quay', 'cash']) addColumn('branches', 'book_' + k, 'INTEGER NOT NULL DEFAULT 1');
 addColumn('notification_seen', 'cleared', 'INTEGER NOT NULL DEFAULT 0'); // người dùng bấm xóa khỏi chuông của mình
 
 // Trợ lý AI hỏi đáp (trong app + Zalo)

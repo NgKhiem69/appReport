@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
+import { bookOn } from '../../core/books.js';
 import { q, tx } from '../../core/db.js';
 import { DATA_DIR } from '../../core/config.js';
 import { vnDateStr } from '../../core/time.js';
@@ -119,7 +120,7 @@ export async function exportMonth(branchId, month) {
     ref: `stock-export:${branchId}:${month}`, audience: 'manager', branchId, category: 'so_ton',
     title: `File Excel sổ tồn tháng ${mm(month)} · ${branch}`,
     body: `Đã tổng hợp ${sheetCount} sổ bar + quầy. Bấm để tải về (tab Lịch sử).`,
-    link: '/so-ton-bar?tab=history',
+    link: `/so-ton-${bookOn(branchId, 'bar') ? 'bar' : 'quay'}?tab=history`,
   });
   return q.get('SELECT * FROM stock_exports WHERE branch_id = ? AND month = ?', branchId, month);
 }

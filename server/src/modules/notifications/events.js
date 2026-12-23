@@ -1,6 +1,7 @@
 // Tạo thông báo cho báo cáo ảnh vệ sinh và chốt ca thu ngân.
 import { q } from '../../core/db.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
+import { bookSql } from '../../core/books.js';
 import { notify, notifyOnce, markHandled, whenVN, hhmmVN } from './service.js';
 import { ensureCashShifts } from '../cash/shifts.js';
 import { stockTick } from '../stock/workflow.js';
@@ -116,7 +117,7 @@ export async function notificationTick(now = new Date()) {
   const shifts = q.all(
     `SELECT c.*, b.name AS branch_name, cl.status AS closing_status FROM cash_shifts c
      JOIN branches b ON b.id = c.branch_id LEFT JOIN cash_closings cl ON cl.shift_id = c.id
-     WHERE c.date IN (?, ?) AND c.opens_at <= ? AND c.closes_at >= ?`,
+     WHERE c.date IN (?, ?) AND c.opens_at <= ? AND c.closes_at >= ? AND ${bookSql('c.branch_id', 'cash')}`,
     today, yesterday, iso, iso,
   );
   for (const c of shifts) {

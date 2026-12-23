@@ -8,7 +8,7 @@ import Bell from '../Bell.jsx';
 import ChatBox from '../../modules/assistant/ChatBox.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
 import { useSavedBranch } from '../branch.js';
-import { PAGES, pageBadges } from './nav.js';
+import { PAGES, bookPages, pageBadges } from './nav.js';
 import Sidebar from './Sidebar.jsx';
 import TabBar from './TabBar.jsx';
 import Settings from './Settings.jsx';
@@ -51,8 +51,23 @@ function useWork(user, path, branch) {
   return work;
 }
 
+/** Mở lại app sau khi để nền: hỏi máy chủ xem quản trị có vừa bật / tắt sổ nào không */
+function useFreshBooks(user, setUser) {
+  useEffect(() => {
+    const check = () => {
+      if (document.hidden) return;
+      api('/auth/me')
+        .then((d) => JSON.stringify(d.user.books) !== JSON.stringify(user.books) && setUser(d.user))
+        .catch(() => {});
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [user, setUser]);
+}
+
 export default function Layout() {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
+  useFreshBooks(user, setUser);
   const { pathname } = useLocation();
   const nav = useNavigate();
   const [settings, setSettings] = useState(false);
@@ -67,6 +82,7 @@ export default function Layout() {
   const work = useWork(user, pathname, branch);
   const todo = useMemo(() => (today.data?.sessions || []).filter(needsPhotos).length, [today.data]);
   const badges = pageBadges(todo, work);
+  const books = bookPages(user, branch);
 
   useEffect(() => {
     setSettings(false);
@@ -81,7 +97,7 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <Sidebar user={user} badges={badges} place={place} />
+      <Sidebar user={user} books={books} badges={badges} place={place} />
       <main>
         <header className="topbar">
           {page?.back && (
@@ -96,11 +112,11 @@ export default function Layout() {
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
         <div className="content">
-          <Outlet context={{ ...today, badges }} />
+          <Outlet context={{ ...today, badges, books }} />
         </div>
       </main>
       {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
-      {pathname !== '/bao-cao' && <TabBar badges={badges} />}
+      {pathname !== '/bao-cao' && <TabBar badges={badges} books={books.length > 0} />}
       <ChatBox open={chat} setOpen={setChat} />
       {settings && <Settings onClose={() => setSettings(false)} />}
     </div>

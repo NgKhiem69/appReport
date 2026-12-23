@@ -6,6 +6,8 @@ import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import DayNav from '../../core/DayNav.jsx';
 import { useBranch } from '../../core/branch.js';
 import BranchPicker from '../../core/BranchPicker.jsx';
+import { bookOn } from '../../core/books.js';
+import BookOff from '../stock/BookOff.jsx';
 import ShiftClosing from './ShiftClosing.jsx';
 import DayHistory from './DayHistory.jsx';
 import MonthView from './MonthView.jsx';
@@ -38,9 +40,10 @@ export default function Cashier() {
   const [err, setErr] = useState('');
   const code = params.get('s');
   const canPick = isAdmin(user); // quản trị chọn chi nhánh; người khác luôn là chi nhánh của mình
-  const branch = useBranch({ one: true });
+  const branch = useBranch({ one: true, book: 'cash' });
   const branchId = branch.id;
   const ready = !canPick || branchId;
+  const off = !code && !bookOn(user, 'cash', branchId); // mở theo link thì máy chủ tự kiểm tra
   const repick = useRef(false);
   const [sent, setSent] = useState(0); // tăng sau mỗi lần lưu / gửi để tải lại nhãn các ca
   // Mở 1 phiếu (từ lịch / lịch sử): sang tab Chốt ca đúng ngày, đúng ca
@@ -51,7 +54,7 @@ export default function Cashier() {
   };
 
   useEffect(() => {
-    if (tab !== 'shift' || !ready) return;
+    if (tab !== 'shift' || !ready || off) return;
     let alive = true; // đổi chi nhánh / ngày liên tục: bỏ kết quả cũ về muộn
     api('/cash?date=' + date + (canPick ? '&branch_id=' + branchId : ''))
       .then((d) => {
@@ -67,15 +70,17 @@ export default function Cashier() {
     return () => {
       alive = false;
     };
-  }, [date, tab, branchId, sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [date, tab, branchId, sent, off]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
-      <div className="switch book-tabs">
-        {TAB_LABELS.map(([k, label, param]) => (k !== 'dry' || manager) && (
-          <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(param ? { tab: param } : {})}>{label}</button>
-        ))}
-      </div>
+      {!off && (
+        <div className="switch book-tabs">
+          {TAB_LABELS.map(([k, label, param]) => (k !== 'dry' || manager) && (
+            <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(param ? { tab: param } : {})}>{label}</button>
+          ))}
+        </div>
+      )}
       <div className="book-tools">
         <BranchPicker
           branch={branch}
@@ -85,12 +90,14 @@ export default function Cashier() {
             setParams(tab === 'shift' ? {} : { tab: params.get('tab'), ...(params.get('d') ? { d: params.get('d') } : {}) });
           }}
         />
-        {tab === 'shift' && <DayNav value={date} onChange={(d) => { repick.current = true; setList(null); setDate(d); setParams({}); }} />}
-        {tab === 'history' && <DayNav value={histDate} onChange={(d) => setParams({ tab: 'lich-su', d }, { replace: true })} />}
+        {tab === 'shift' && !off && <DayNav value={date} onChange={(d) => { repick.current = true; setList(null); setDate(d); setParams({}); }} />}
+        {tab === 'history' && !off && <DayNav value={histDate} onChange={(d) => setParams({ tab: 'lich-su', d }, { replace: true })} />}
       </div>
 
       {!ready ? (
         <div className="muted">{t('Đang tải…')}</div>
+      ) : off ? (
+        <BookOff />
       ) : tab === 'month' ? (
         <MonthView
           branchId={canPick ? branchId : null}

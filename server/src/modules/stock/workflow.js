@@ -1,6 +1,7 @@
 // Gửi phiếu, quản lý xác nhận / yêu cầu sửa, và việc chạy mỗi phút (mời nhập, báo chưa nhập).
 import { q } from '../../core/db.js';
 import { PUBLIC_URL } from '../../core/config.js';
+import { bookOn } from '../../core/books.js';
 import { BOOKS } from './items.js';
 import { sheetDto, ensureSheet, currentSheetDate } from './service.js';
 import { runStockAi } from './ai.js';
@@ -125,6 +126,7 @@ export async function stockTick(now = new Date()) {
   for (const b of q.all('SELECT id FROM branches')) {
     const invites = [];
     for (const book of Object.keys(BOOKS)) {
+      if (!bookOn(b.id, book)) continue; // chi nhánh đã tắt sổ này
       const s = { ...ensureSheet(b.id, book, date), branch_name: q.get('SELECT name FROM branches WHERE id = ?', b.id).name };
       const opens = new Date(s.opens_at), closes = new Date(s.closes_at);
       if (now >= opens && now <= closes && s.status === 'draft') {

@@ -18,6 +18,7 @@ import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { auth, isAdmin, isManager, canAccessBranch } from '../../core/auth.js';
 import { vnDateStr } from '../../core/time.js';
+import { bookOn, bookSql, BOOK_OFF } from '../../core/books.js';
 import { BOOKS, activeItems, ensureStockItems } from './items.js';
 import { ensureSheet, sheetDto, saveSheet, previewIssues, currentSheetDate } from './service.js';
 import { exportMonth, listExports, deleteSheet, removeMonthData, prevMonth, EXPORT_DIR } from './exports.js';
@@ -32,15 +33,17 @@ const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
 /** Ai được vào sổ: quản lý, hoặc vai trò phụ trách (bar: pha chế; quầy: mọi nhân viên) */
 const canUse = (u, book) => isManager(u) || BOOKS[book].roles.some((x) => u.roles.includes(x));
 
-function pickBranch(req) {
+/** Chi nhánh đang thao tác; quản trị không chọn thì lấy chi nhánh đầu tiên có dùng sổ */
+function pickBranch(req, book) {
   if (!isAdmin(req.user)) return req.user.branch_id;
-  return Number(req.query.branch_id || req.body?.branch_id) || q.get('SELECT id FROM branches ORDER BY id LIMIT 1')?.id;
+  return Number(req.query.branch_id || req.body?.branch_id) || q.get(`SELECT id FROM branches WHERE book_${book} = 1 ORDER BY id LIMIT 1`)?.id;
 }
 
 function bookParam(req, res) {
   const book = req.params.book;
   if (!BOOKS[book]) return bad(res, 'Không có sổ này', 404), null;
   if (!canUse(req.user, book)) return bad(res, book === 'bar' ? 'Chỉ pha chế hoặc quản lý' : 'Chỉ nhân viên hoặc quản lý', 403), null;
+  if (!bookOn(pickBranch(req, book), book)) return bad(res, BOOK_OFF, 403), null;
   return book;
 }
 
@@ -136,7 +139,7 @@ r.delete('/items/:id', (req, res) => {
 r.get('/:book/items', (req, res) => {
   const book = bookParam(req, res);
   if (!book) return;
-  const branchId = pickBranch(req);
+  const branchId = pickBranch(req, book);
   ensureStockItems(branchId, book);
   res.json({ items: activeItems(branchId, book) });
 });
@@ -147,7 +150,7 @@ r.put('/:book/groups', (req, res) => {
   const book = bookParam(req, res);
   if (!book) return;
   if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req);
+  const branchId = pickBranch(req, book);
   const from = String(req.body?.from ?? '').trim();
   const to = String(req.body?.to ?? '').trim().slice(0, 40);
   if (!to) return bad(res, 'Nhập tên nhóm mới');
@@ -164,7 +167,7 @@ r.delete('/:book/groups', (req, res) => {
   const book = bookParam(req, res);
   if (!book) return;
   if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req);
+  const branchId = pickBranch(req, book);
   const name = String(req.body?.name ?? req.query.name ?? '').trim();
   const n = q.run(
     "UPDATE stock_items SET active = 0 WHERE branch_id = ? AND book = ? AND active = 1 AND COALESCE(grp, 'Khác') = ?",
@@ -178,7 +181,7 @@ r.post('/:book/items', (req, res) => {
   const book = bookParam(req, res);
   if (!book) return;
   if (!isManager(req.user)) return bad(res, 'Chỉ quản lý', 403);
-  const branchId = pickBranch(req);
+  const branchId = pickBranch(req, book);
   const name = String(req.body?.name || '').trim().slice(0, 80);
   if (!name) return bad(res, 'Nhập tên món');
   const grp = String(req.body?.grp || '').trim().slice(0, 40) || null;
@@ -201,7 +204,7 @@ r.get('/:book/sheet', (req, res) => {
   if (!book) return;
   const date = ymd(req.query.date) || currentSheetDate();
   if (date > vnDateStr()) return bad(res, 'Chưa tới ngày này');
-  const branchId = pickBranch(req);
+  const branchId = pickBranch(req, book);
   if (!branchId) return bad(res, 'Chưa có chi nhánh');
   res.json(withPerms(req.user, ensureSheet(branchId, book, date)));
 });
@@ -213,7 +216,7 @@ r.get('/:book/history', (req, res) => {
   const to = ymd(req.query.to) || vnDateStr();
   const from = ymd(req.query.from) || vnDateStr(new Date(Date.now() - 29 * 86400000));
   const params = [book, from, to];
-  let where = 's.book = ? AND s.date BETWEEN ? AND ?';
+  let where = 's.book = ? AND s.date BETWEEN ? AND ? AND ' + bookSql('s.branch_id', book);
   if (!isAdmin(req.user)) {
     where += ' AND s.branch_id = ?';
     params.push(req.user.branch_id ?? -1);
@@ -241,6 +244,7 @@ function load(req, res) {
   if (!s) return bad(res, 'Không tìm thấy phiếu', 404), null;
   if (!canUse(req.user, s.book)) return bad(res, 'Bạn không phụ trách sổ này', 403), null;
   if (!canAccessBranch(req.user, s.branch_id)) return bad(res, 'Bạn không thuộc chi nhánh này', 403), null;
+  if (!bookOn(s.branch_id, s.book)) return bad(res, BOOK_OFF, 403), null;
   return s;
 }
 
@@ -322,6 +326,7 @@ r.post('/edit-requests/:id', (req, res) => {
   const er = q.get('SELECT * FROM stock_edit_requests WHERE id = ?', Number(req.params.id));
   const s = er && q.get('SELECT * FROM stock_sheets WHERE id = ?', er.sheet_id);
   if (!s || !canAccessBranch(req.user, s.branch_id)) return bad(res, 'Không có đơn này', 404);
+  if (!bookOn(s.branch_id, s.book)) return bad(res, BOOK_OFF, 403);
   if (er.status !== 'pending') return bad(res, 'Đơn này đã xử lý rồi');
   const approve = req.body?.action === 'approve';
   const note = String(req.body?.note || '').trim().slice(0, 300) || null;

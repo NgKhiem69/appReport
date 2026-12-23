@@ -100,5 +100,8 @@ export default {
   'Địa chỉ (không bắt buộc)': 'Address (optional)',
   'Nếu xóa, chuyển {} nhân viên sang': 'If deleted, move {} staff to',
   'Xóa chi nhánh': 'Delete branch',
+  'Sổ dùng ở chi nhánh này': 'Books used at this branch',
+  'Tắt thì sổ ẩn khỏi menu và không nhắc nữa. Dữ liệu đã ghi vẫn giữ, bật lại là thấy.': 'When off, the book leaves the menu and stops sending reminders. Saved data is kept and returns when you turn it back on.',
+  'Đang tắt: ': 'Off: ',
   'Chi nhánh đã có báo cáo hoặc sổ thì không xóa được, chỉ đổi tên.': 'A branch that already has reports or books cannot be deleted, only renamed.',
 };

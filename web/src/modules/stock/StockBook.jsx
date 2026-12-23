@@ -6,6 +6,8 @@ import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { useBranch } from '../../core/branch.js';
 import BranchPicker from '../../core/BranchPicker.jsx';
+import { bookOn } from '../../core/books.js';
+import BookOff from './BookOff.jsx';
 import StockSheet from './StockSheet.jsx';
 import StockItems from './StockItems.jsx';
 import MonthExports from './MonthExports.jsx';
@@ -82,14 +84,16 @@ export default function StockBook({ book }) {
   const code = params.get('s');
   const tab = params.get('tab') === 'items' && !manager ? 'sheet' : params.get('tab') || 'sheet';
   const [date, setDate] = useState('');
-  const branch = useBranch({ one: true });
+  const branch = useBranch({ one: true, book });
   const branchId = branch.id;
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const allowed = manager || META[book].roles.some((r) => user.roles.includes(r));
 
+  const off = !code && !bookOn(user, book, branchId); // mở theo link thì máy chủ tự kiểm tra
+
   const load = useCallback(() => {
-    if (!allowed || tab !== 'sheet' || (!code && isAdmin(user) && !branchId)) return;
+    if (!allowed || off || tab !== 'sheet' || (!code && isAdmin(user) && !branchId)) return;
     setErr('');
     const url = code ? `/stock/sheets/${code}` : `/stock/${book}/sheet?${new URLSearchParams({ ...(date && { date }), ...(branchId && { branch_id: branchId }) })}`;
     api(url)
@@ -99,24 +103,28 @@ export default function StockBook({ book }) {
         if (!date) setDate(d.sheet.date);
       })
       .catch((e) => setErr(e.message));
-  }, [book, code, date, branchId, tab, allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [book, code, date, branchId, tab, allowed, off]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
 
   if (!allowed) return <div className="card muted">{t('Sổ này dành cho')} {META[book].who} {t('và quản lý.')}</div>;
 
   return (
     <>
-      <div className="switch book-tabs">
-        {TABS.map(([k, label]) => (k !== 'items' || manager) && (
-          <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(k === 'sheet' ? {} : { tab: k })}>{label}</button>
-        ))}
-      </div>
+      {!off && (
+        <div className="switch book-tabs">
+          {TABS.map(([k, label]) => (k !== 'items' || manager) && (
+            <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(k === 'sheet' ? {} : { tab: k })}>{label}</button>
+          ))}
+        </div>
+      )}
       <div className="book-tools">
         <BranchPicker branch={branch} onPick={() => setParams(tab === 'sheet' ? {} : { tab })} />
-        {tab === 'sheet' && <DayNav value={date} onChange={(d) => { setDate(d); setParams({}); }} />}
+        {tab === 'sheet' && !off && <DayNav value={date} onChange={(d) => { setDate(d); setParams({}); }} />}
       </div>
       {err && <div className="error">{err}</div>}
-      {tab === 'history' ? (
+      {off ? (
+        <BookOff />
+      ) : tab === 'history' ? (
         <History book={book} branchId={isAdmin(user) ? branchId : null} manager={manager} admin={isAdmin(user)} />
       ) : tab === 'items' ? (
         <StockItems book={book} branchId={branchId} />

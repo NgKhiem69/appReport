@@ -2,6 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
 import { useAuth, isAdmin } from './App.jsx';
+import { bookOn } from './books.js';
 
 const KEY = 'sr_branch';
 const read = () => {
@@ -35,9 +36,9 @@ export function useSavedBranch() {
 
 /**
  * Dùng ở trang có ô chọn chi nhánh. one = trang chỉ xem được từng chi nhánh (sổ tồn, thu ngân…):
- * khi đang lưu "Mọi chi nhánh" thì trang đó hiện chi nhánh đầu tiên.
+ * khi đang lưu "Mọi chi nhánh" thì trang đó hiện chi nhánh đầu tiên (trang sổ: đầu tiên có dùng sổ đó, book = bar | quay | cash).
  */
-export function useBranch({ one = false } = {}) {
+export function useBranch({ one = false, book } = {}) {
   const { user } = useAuth();
   const savedId = useSavedBranch();
   const [branches, setBranches] = useState(known);
@@ -51,7 +52,7 @@ export function useBranch({ one = false } = {}) {
     });
   useEffect(() => { refresh().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const first = user.branch_id || branches[0]?.id || '';
+  const first = user.branch_id || ((book && branches.find((b) => bookOn(user, book, b.id))) || branches[0])?.id || '';
   const id = !isAdmin(user) ? user.branch_id || '' : viewing ?? (savedId || (one ? first : ''));
   return {
     id,

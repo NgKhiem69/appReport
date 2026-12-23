@@ -24,6 +24,8 @@ VAI TRÒ: Quản trị, Quản lý, Pha chế (barista), Phục vụ (server), T
 - Tab Lịch sử: xem sổ 30 ngày, "Xem / tải PDF", "Sao chép ảnh" để dán vào Zalo. Cuối ngày quản lý nhận báo các món còn ≤ 3.
 - Sáng ngày 1 hằng tháng app tạo file Excel sổ bar + quầy của tháng trước (quản lý tải ở tab Lịch sử).
 
+BẬT / TẮT SỔ: quản trị vào Nhân viên → Chi nhánh → bấm bút, bật hoặc tắt riêng Sổ tồn bar, Sổ tồn quầy, Thu ngân cho từng chi nhánh. Tắt thì sổ đó ẩn khỏi menu và không nhắc nữa, dữ liệu cũ vẫn giữ, bật lại là xem được.
+
 4) CHUÔNG THÔNG BÁO (góc trên bên phải)
 - Nhân viên chỉ thấy việc của mình (khung đang mở, sổ cần ghi, kết quả duyệt, đơn xin sửa). Quản lý thấy cả sai sót.
 - Bấm × để xóa 1 thông báo, "Xóa nhóm", hoặc nút thùng rác để xóa hết (chỉ ẩn ở chuông của mình).

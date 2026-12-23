@@ -104,6 +104,7 @@ export default {
   'Nhập tên nhóm mới': 'Enter a new group name',
   'Không có nhóm này': 'Group not found',
   'Không tìm thấy phiếu': 'Sheet not found',
+  'Sổ này đang tắt ở chi nhánh này': 'This book is turned off at this branch',
   'Bạn không phụ trách sổ này': 'You are not in charge of this sheet',
   'Phiếu này không sửa được nữa (ngoài giờ nhập hoặc đã gửi)': 'This sheet can no longer be edited (out of time or already sent)',
   'Phiếu này không gửi được nữa (ngoài giờ nhập hoặc đã gửi)': 'This sheet can no longer be sent (out of time or already sent)',

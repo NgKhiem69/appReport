@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { q } from '../../core/db.js';
 import { auth, requireManager, isAdmin } from '../../core/auth.js';
+import { bookSql } from '../../core/books.js';
 import { vnDateStr } from '../../core/time.js';
 import { mismatchOf } from '../cash/checks.js';
 
@@ -24,7 +25,7 @@ r.get('/', (req, res) => {
     .all(
       `SELECT c.issues_json, EXISTS (SELECT 1 FROM cash_edit_requests e WHERE e.closing_id = c.id AND e.status = 'pending') AS asking
        FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id
-       WHERE (c.status = 'submitted' OR asking)${at('s.branch_id')}`,
+       WHERE (c.status = 'submitted' OR asking) AND ${bookSql('s.branch_id', 'cash')}${at('s.branch_id')}`,
     )
     .filter((x) => x.asking || mismatchOf(issues(x)) !== 'khop').length;
 
@@ -32,7 +33,8 @@ r.get('/', (req, res) => {
   const sheets = q
     .all(
       `SELECT s.book, s.issues_json, EXISTS (SELECT 1 FROM stock_edit_requests e WHERE e.sheet_id = s.id AND e.status = 'pending') AS asking
-       FROM stock_sheets s WHERE (s.status = 'submitted' OR asking) AND s.date >= ?${at('s.branch_id')}`,
+       FROM stock_sheets s WHERE (s.status = 'submitted' OR asking) AND s.date >= ?
+         AND ((s.book = 'bar' AND ${bookSql('s.branch_id', 'bar')}) OR (s.book = 'quay' AND ${bookSql('s.branch_id', 'quay')}))${at('s.branch_id')}`,
       vnDateStr(new Date(Date.now() - 29 * 86400000)),
     )
     .filter((x) => x.asking || issues(x).some((i) => i.level === 'error'));

@@ -3,6 +3,7 @@
 // quản lý thấy toàn chi nhánh (kể cả sai sót, đơn chờ duyệt, món sắp hết).
 import { q } from '../../core/db.js';
 import { isAdmin, isManager } from '../../core/auth.js';
+import { bookOn } from '../../core/books.js';
 import { vnDateStr, vnAt } from '../../core/time.js';
 import { hhmmVN } from '../notifications/service.js';
 import { BOOKS } from '../stock/items.js';
@@ -54,6 +55,10 @@ export function userContext(user, now = new Date()) {
     const sheetDate = currentSheetDate(now);
     for (const [book, meta] of Object.entries(BOOKS)) {
       if (!manager && !meta.roles.some((r) => user.roles.includes(r))) continue;
+      if (!bookOn(b.id, book)) {
+        out.push(`- ${meta.label}: chi nhánh này đang tắt, không cần ghi.`);
+        continue;
+      }
       for (const date of [sheetDate, yesterday(sheetDate)]) {
         const s = q.get(
           `SELECT s.*, u.name AS user_name FROM stock_sheets s LEFT JOIN users u ON u.id = s.user_id
@@ -82,11 +87,13 @@ export function userContext(user, now = new Date()) {
        WHERE s.branch_id = ? AND ${manager ? "r.status = 'pending'" : 'r.user_id = ? AND r.created_at > ?'} ORDER BY r.id DESC LIMIT 5`,
       ...(manager ? [b.id] : [b.id, user.id, new Date(now.getTime() - 3 * 86400000).toISOString()]),
     );
-    for (const r of reqs) {
+    for (const r of reqs.filter((x) => bookOn(b.id, x.book))) {
       out.push(`- Đơn xin sửa ${BOOKS[r.book].label} ${dm(r.date)} của ${r.user_name}: ${r.status === 'pending' ? 'chờ duyệt' : r.status === 'approved' ? `đã duyệt, sửa đến ${hhmmVN(r.until)}` : 'bị từ chối'} (lý do: ${r.reason})`);
     }
     // Chốt ca thu ngân
-    if (manager || user.roles.includes('cashier')) {
+    const cashier = manager || user.roles.includes('cashier');
+    if (cashier && !bookOn(b.id, 'cash')) out.push('- Thu ngân (chốt ca): chi nhánh này đang tắt, không cần làm.');
+    else if (cashier) {
       ensureCashShifts(today);
       const cash = q.all(
         `SELECT cs.slot_name, cs.opens_at, cs.closes_at, c.status, c.issues_json, u.name AS user_name FROM cash_shifts cs
