@@ -129,5 +129,5 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 1. ✅ Lõi: tài khoản, khung báo cáo, ảnh mẫu, nộp ảnh, AI chấm, duyệt, checklist
 2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ
 3. ✅ Thu ngân (chốt ca + sổ đồ khô), sổ tồn bar / quầy, xuất Excel tháng, chuông thông báo
-4. ✅ Trợ lý AI hỏi đáp (app + Zalo), nhiều chi nhánh, chạy thật tại https://moonlightchill.id.vn
+4. ✅ Trợ lý AI hỏi đáp (app + Zalo), nhiều chi nhánh, chạy thật tại https://hethongquantri.id.vn
 5. Bảng điểm chi nhánh, thống kê doanh thu theo tháng
