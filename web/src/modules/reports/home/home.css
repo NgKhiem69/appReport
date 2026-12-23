@@ -32,6 +32,7 @@
 .day-row > span { display: block; font-size: 14px; margin-bottom: 7px; }
 .day-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .day-cell { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.day-cells .day-cell { padding: 0; margin: 0; }
 .day-cell .bi { font-size: 12px; }
 .day-cell.ok { background: var(--green-bg); color: var(--green); }
 .day-cell.wait { background: var(--orange-bg); color: var(--orange); }

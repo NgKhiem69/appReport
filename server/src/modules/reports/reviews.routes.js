@@ -18,6 +18,9 @@ r.get('/', (req, res) => {
   if (!isAdmin(req.user)) {
     where += ' AND s.branch_id = ?';
     params.push(req.user.branch_id ?? -1);
+  } else if (req.query.branch_id) {
+    where += ' AND s.branch_id = ?';
+    params.push(Number(req.query.branch_id));
   }
   const rows = q.all(
     `SELECT sub.id, sub.status, sub.timeliness, sub.submitted_at, sub.reviewed_at,

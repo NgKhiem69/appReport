@@ -31,3 +31,18 @@ export const managePages = pick(['/khung-bao-cao', '/nhan-vien', '/zalo', '/tro-
 /** 5 nút của thanh tab; nút giữa là máy ảnh */
 export const TABS = ['/', '/so-sach', '/gui-anh', '/danh-sach', '/tai-khoan'];
 export const tabOf = (path) => PAGES[path]?.tab || path;
+
+/** Số đỏ trên từng nút menu, theo đường dẫn trang. Sổ sách và Tôi cộng số của các trang con */
+export function pageBadges(photos, { review = 0, cash = 0, bar = 0, quay = 0, question = 0 }) {
+  return {
+    '/gui-anh': photos,
+    '/danh-sach': review,
+    '/duyet': review,
+    '/so-sach': cash + bar + quay,
+    '/so-ton-bar': bar,
+    '/so-ton-quay': quay,
+    '/thu-ngan': cash,
+    '/tai-khoan': question,
+    '/tro-ly-ai': question,
+  };
+}

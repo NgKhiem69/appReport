@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api, dateVN } from '../../core/api.js';
 import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import StockSheet from './StockSheet.jsx';
 import StockItems from './StockItems.jsx';
 import MonthExports from './MonthExports.jsx';
@@ -25,11 +27,11 @@ function resultOf(r) {
   return ['green', t('Khớp')];
 }
 
-function History({ book, manager, admin }) {
+function History({ book, branchId, manager, admin }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
-  const load = () => api(`/stock/${book}/history`).then((d) => setRows(d.sheets)).catch((e) => setErr(e.message));
-  useEffect(() => { load(); }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = () => api(`/stock/${book}/history${branchId ? '?branch_id=' + branchId : ''}`).then((d) => setRows(d.sheets)).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, [book, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = async (r) => {
     if (!confirm(t`Xóa hẳn sổ ngày ${dateVN(r.date)} (${r.branch_name})? Không khôi phục được.\nSổ ngày sau sẽ lấy tồn đầu từ sổ gần nhất còn lại.`)) return;
     try {
@@ -66,7 +68,7 @@ function History({ book, manager, admin }) {
             </div>
           )}
         </div>
-        {manager && <aside className="book-side"><MonthExports admin={admin} onDone={load} /></aside>}
+        {manager && <aside className="book-side"><MonthExports admin={admin} branchId={branchId} onDone={load} /></aside>}
       </div>
     </>
   );
@@ -80,27 +82,20 @@ export default function StockBook({ book }) {
   const code = params.get('s');
   const tab = params.get('tab') === 'items' && !manager ? 'sheet' : params.get('tab') || 'sheet';
   const [date, setDate] = useState('');
-  const [branches, setBranches] = useState([]);
-  const [branchId, setBranchId] = useState(user.branch_id || '');
+  const branch = useBranch({ one: true });
+  const branchId = branch.id;
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const allowed = manager || META[book].roles.some((r) => user.roles.includes(r));
 
-  useEffect(() => {
-    if (!isAdmin(user)) return;
-    api('/branches').then((d) => {
-      setBranches(d.branches);
-      if (!branchId && d.branches[0]) setBranchId(d.branches[0].id);
-    });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   const load = useCallback(() => {
-    if (!allowed || tab !== 'sheet') return;
+    if (!allowed || tab !== 'sheet' || (!code && isAdmin(user) && !branchId)) return;
     setErr('');
     const url = code ? `/stock/sheets/${code}` : `/stock/${book}/sheet?${new URLSearchParams({ ...(date && { date }), ...(branchId && { branch_id: branchId }) })}`;
     api(url)
       .then((d) => {
         setData(d);
+        if (isAdmin(user) && d.sheet.branch_id !== branchId) branch.view(d.sheet.branch_id); // mở sổ chi nhánh khác từ link
         if (!date) setDate(d.sheet.date);
       })
       .catch((e) => setErr(e.message));
@@ -116,19 +111,13 @@ export default function StockBook({ book }) {
           <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(k === 'sheet' ? {} : { tab: k })}>{label}</button>
         ))}
       </div>
-      {tab !== 'history' && (
-        <div className="book-tools">
-          {branches.length > 1 && (
-            <select value={branchId} aria-label={t('Chi nhánh')} onChange={(e) => { setBranchId(Number(e.target.value)); setParams(tab === 'items' ? { tab } : {}); }}>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          )}
-          {tab === 'sheet' && <DayNav value={date} onChange={(d) => { setDate(d); setParams({}); }} />}
-        </div>
-      )}
+      <div className="book-tools">
+        <BranchPicker branch={branch} onPick={() => setParams(tab === 'sheet' ? {} : { tab })} />
+        {tab === 'sheet' && <DayNav value={date} onChange={(d) => { setDate(d); setParams({}); }} />}
+      </div>
       {err && <div className="error">{err}</div>}
       {tab === 'history' ? (
-        <History book={book} manager={manager} admin={isAdmin(user)} />
+        <History book={book} branchId={isAdmin(user) ? branchId : null} manager={manager} admin={isAdmin(user)} />
       ) : tab === 'items' ? (
         <StockItems book={book} branchId={branchId} />
       ) : !data ? (

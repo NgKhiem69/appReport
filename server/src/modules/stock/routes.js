@@ -217,6 +217,9 @@ r.get('/:book/history', (req, res) => {
   if (!isAdmin(req.user)) {
     where += ' AND s.branch_id = ?';
     params.push(req.user.branch_id ?? -1);
+  } else if (req.query.branch_id) {
+    where += ' AND s.branch_id = ?';
+    params.push(Number(req.query.branch_id));
   }
   const rows = q.all(
     `SELECT s.code, s.date, s.status, s.submitted_at, s.issues_json, s.edit_count, b.name AS branch_name, u.name AS user_name

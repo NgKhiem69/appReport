@@ -30,6 +30,11 @@ export default {
   'Làm tiếp': 'Continue',
   'Gửi {} ảnh': 'Send {} photo{s}',
 
+  // Trang chủ quản trị
+  'Chọn chi nhánh': 'Pick a branch',
+  'Hôm nay ở từng chi nhánh': 'Today by branch',
+  '{}/{} khung đạt': '{}/{} slots passed',
+
   // Gửi ảnh
   'Chưa có khung nào đang mở': 'No slot is open',
   '{} mở lúc {}, quay lại lúc đó để gửi ảnh.': '{} opens at {}. Come back then to send photos.',

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import ZaloAccount from './ZaloAccount.jsx';
 import BranchNotify from './BranchNotify.jsx';
 import SendLog from './SendLog.jsx';
@@ -9,6 +11,7 @@ import { t } from '../../core/lang/index.js';
 import './zalo.css';
 
 export default function ZaloPage() {
+  const branch = useBranch();
   const [data, setData] = useState(null);
   const [groups, setGroups] = useState([]);
   const [err, setErr] = useState('');
@@ -45,8 +48,9 @@ export default function ZaloPage() {
         {t('Nhóm nhận tin')}
         {connected && <button className="link" onClick={() => loadGroups(true)}><Icon name="arrow-clockwise" /> {t('Tải lại nhóm')}</button>}
       </h2>
+      <div className="branch-row"><BranchPicker branch={branch} /></div>
       <div className="zalo-branches">
-        {data.branches.map((b) => <BranchNotify key={b.id} branch={b} groups={groups} connected={connected} reload={load} />)}
+        {data.branches.filter((b) => !branch.id || b.id === branch.id).map((b) => <BranchNotify key={b.id} branch={b} groups={groups} connected={connected} reload={load} />)}
       </div>
       <SendLog logs={data.logs} />
     </>

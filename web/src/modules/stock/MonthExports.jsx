@@ -18,7 +18,7 @@ async function downloadFile(e) {
 }
 
 /** File Excel tổng hợp sổ bar + quầy mỗi tháng (quản lý tải về; quản trị tổng hợp ngay 1 tháng đã qua) */
-export default function MonthExports({ admin, onDone }) {
+export default function MonthExports({ admin, branchId, onDone }) {
   const [data, setData] = useState(null);
   const [month, setMonth] = useState('');
   const [err, setErr] = useState('');
@@ -55,11 +55,12 @@ export default function MonthExports({ admin, onDone }) {
   };
 
   if (!data) return err ? <div className="error">{err}</div> : null;
+  const files = branchId ? data.exports.filter((e) => e.branch_id === branchId) : data.exports;
   return (
     <div className="card month-exports">
       <h3>{t('File Excel theo tháng')}</h3>
       <div className="muted small">{t('Ngày 1 hằng tháng, app tự gom sổ bar và sổ quầy của tháng trước thành 1 file. Dữ liệu trong app vẫn giữ nguyên.')}</div>
-      {data.exports.map((e) => (
+      {files.map((e) => (
         <div key={e.id} className="file-row">
           <div className="grow">
             {t('Tháng')} <b>{mmVN(e.month)}</b> <span className="muted">· {e.branch_name} · {t`${e.sheet_count} sổ`}{e.removed_count ? t` · đã xóa ${e.removed_count} sổ khỏi app` : ''}</span>
@@ -68,7 +69,7 @@ export default function MonthExports({ admin, onDone }) {
           {admin && <button className="btn ghost small danger" onClick={() => removeData(e)}><Icon name="trash" /> {t('Xóa sổ tháng này')}</button>}
         </div>
       ))}
-      {!data.exports.length && <div className="muted small">{t('Chưa có file nào.')}</div>}
+      {!files.length && <div className="muted small">{t('Chưa có file nào.')}</div>}
       {admin && (
         <div className="add-line">
           <input type="month" value={month} max={data.next_month} onChange={(e) => setMonth(e.target.value)} aria-label={t('Tháng')} />

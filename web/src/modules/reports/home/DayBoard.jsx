@@ -20,6 +20,13 @@ function byShift(sessions, showBranch) {
   return shifts;
 }
 
+/** Chú thích màu dưới bảng */
+export const Legend = () => (
+  <div className="day-legend">
+    {LEGEND.map(([tone, label]) => <span key={tone}><i className={'day-cell ' + tone} /> {label}</span>)}
+  </div>
+);
+
 export default function DayBoard({ sessions, showBranch }) {
   const nowShift = Math.floor(Number(hhmm(new Date().toISOString()).slice(0, 2)) / 6);
   return (
@@ -48,9 +55,7 @@ export default function DayBoard({ sessions, showBranch }) {
           ) : null,
         )}
       </div>
-      <div className="day-legend">
-        {LEGEND.map(([t, l]) => <span key={t}><i className={'day-cell ' + t} /> {l}</span>)}
-      </div>
+      <Legend />
     </>
   );
 }

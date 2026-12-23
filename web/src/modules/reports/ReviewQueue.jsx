@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, hhmm, dateVN } from '../../core/api.js';
 import ReportTabs from './ReportTabs.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { slotTitle } from './state.js';
 import { t } from '../../core/lang/index.js';
@@ -37,6 +39,7 @@ function ReviewCard({ r, waiting }) {
 }
 
 export default function ReviewQueue() {
+  const branch = useBranch();
   const [filter, setFilter] = useState('pending');
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
@@ -45,15 +48,16 @@ export default function ReviewQueue() {
     let live = true; // đổi mục nhanh: bỏ kết quả của mục cũ về trễ
     setRows(null);
     setErr('');
-    api('/reviews?status=' + filter)
+    api('/reviews?status=' + filter + (branch.id ? '&branch_id=' + branch.id : ''))
       .then((d) => live && setRows(d.submissions))
       .catch((e) => live && setErr(e.message));
     return () => { live = false; };
-  }, [filter]);
+  }, [filter, branch.id]);
 
   return (
     <>
       <ReportTabs />
+      <div className="branch-row"><BranchPicker branch={branch} /></div>
       <div className="days filter-row">
         {FILTERS.map(([k, label]) => (
           <button key={k} className={'chip' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>

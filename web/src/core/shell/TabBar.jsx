@@ -27,7 +27,7 @@ function usePill(active, style) {
   return [box, pos];
 }
 
-export default function TabBar({ todo, cashAlerts }) {
+export default function TabBar({ badges }) {
   const { pathname } = useLocation();
   const { bar } = usePrefs();
   const active = tabOf(pathname);
@@ -37,7 +37,7 @@ export default function TabBar({ todo, cashAlerts }) {
     <Link key={to} to={to} className="tb-item" aria-current={active === to ? 'page' : undefined}>
       <span className="tb-icon">
         <Icon name={PAGES[to].icon + (active === to ? '-fill' : '')} />
-        {to === '/so-sach' && cashAlerts > 0 && <span className="count">{cashAlerts}</span>}
+        {badges[to] > 0 && <span className="count">{badges[to]}</span>}
       </span>
       <span className="tb-label">{PAGES[to].label}</span>
     </Link>
@@ -51,7 +51,7 @@ export default function TabBar({ todo, cashAlerts }) {
         <div className="tb-half">{TABS.slice(0, 2).map(tab)}</div>
         <Link to="/gui-anh" className="tb-cam" aria-current={active === '/gui-anh' ? 'page' : undefined}>
           <span className="tb-disc"><Icon name="camera-fill" /></span>
-          {todo > 0 && <span className="count">{todo}</span>}
+          {badges['/gui-anh'] > 0 && <span className="count">{badges['/gui-anh']}</span>}
           <span className="tb-label">{t('Gửi ảnh')}</span>
         </Link>
         <div className="tb-half">{TABS.slice(3).map(tab)}</div>

@@ -4,34 +4,29 @@ import { useSearchParams } from 'react-router-dom';
 import { api, todayVN } from '../../core/api.js';
 import { slotTone } from './state.js';
 import './lists.css';
-import { useAuth, isAdmin } from '../../core/App.jsx';
 import ReportTabs from './ReportTabs.jsx';
 import SessionList from './SessionList.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import DateInput from '../../core/DateInput.jsx';
 import { t } from '../../core/lang/index.js';
 
 export default function Reports() {
-  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const date = params.get('date') || todayVN();
-  const branch = params.get('branch') || '';
-  const [branches, setBranches] = useState([]);
+  const branch = useBranch();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [tone, setTone] = useState(''); // lọc theo trạng thái, '' = tất cả
 
   useEffect(() => {
-    if (isAdmin(user)) api('/branches').then((d) => setBranches(d.branches));
-  }, [user]);
-
-  useEffect(() => {
     setData(null);
     setErr('');
     setTone('');
-    api(`/sessions?date=${date}${branch ? '&branch_id=' + branch : ''}`)
+    api(`/sessions?date=${date}${branch.id ? '&branch_id=' + branch.id : ''}`)
       .then(setData)
       .catch((e) => setErr(e.message));
-  }, [date, branch]);
+  }, [date, branch.id]);
 
   const set = (k, v) => {
     const p = new URLSearchParams(params);
@@ -47,17 +42,8 @@ export default function Reports() {
     <>
       <ReportTabs />
       <div className="toolbar">
+        <BranchPicker branch={branch} />
         <DateInput value={date} max={todayVN()} onChange={(e) => set('date', e.target.value)} />
-        {isAdmin(user) && (
-          <select value={branch} onChange={(e) => set('branch', e.target.value)}>
-            <option value="">{t('Tất cả chi nhánh')}</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
       {err && <div className="error">{err}</div>}
       {!data && !err && <div className="muted">{t('Đang tải…')}</div>}

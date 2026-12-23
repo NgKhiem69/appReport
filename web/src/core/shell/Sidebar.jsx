@@ -15,7 +15,7 @@ function Item({ to, label, icon, count }) {
   );
 }
 
-export default function Sidebar({ user, todo, cashAlerts, place }) {
+export default function Sidebar({ user, badges, place }) {
   const manage = managePages(user);
   return (
     <aside className="sidebar">
@@ -23,17 +23,17 @@ export default function Sidebar({ user, todo, cashAlerts, place }) {
         <span className="brand-mark"><Icon name="clipboard-check-fill" /></span> {t('Hệ thống quản trị')}
       </div>
       <NavLink to="/gui-anh" className="btn primary send-btn">
-        <Icon name="camera-fill" /> {t('Gửi ảnh báo cáo')} {todo > 0 && <span className="count">{todo}</span>}
+        <Icon name="camera-fill" /> {t('Gửi ảnh báo cáo')} {badges['/gui-anh'] > 0 && <span className="count">{badges['/gui-anh']}</span>}
       </NavLink>
       <nav>
         <Item to="/" {...PAGES['/']} />
-        <Item to="/danh-sach" {...PAGES['/danh-sach']} />
+        <Item to="/danh-sach" {...PAGES['/danh-sach']} count={badges['/danh-sach']} />
         <div className="nav-group">{t('Sổ sách')}</div>
         {bookPages(user).map((p) => (
-          <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={p.to === '/thu-ngan' ? cashAlerts : 0} />
+          <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={badges[p.to]} />
         ))}
         {manage.length > 0 && <div className="nav-group">{t('Quản lý quán')}</div>}
-        {manage.map((p) => <Item key={p.to} to={p.to} label={p.label} icon={p.icon} />)}
+        {manage.map((p) => <Item key={p.to} to={p.to} label={p.label} icon={p.icon} count={badges[p.to]} />)}
       </nav>
       <NavLink to="/tai-khoan" className={({ isActive }) => 'me' + (isActive ? ' active' : '')}>
         <Avatar user={user} size={42} />

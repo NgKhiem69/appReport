@@ -1,11 +1,12 @@
-// Trang chủ: khung đang mở cần gửi ảnh, khung sắp tới, bảng cả ngày
+// Trang chủ của nhân viên và quản lý (quản trị xem home/AdminHome.jsx): khung đang mở cần gửi ảnh, khung sắp tới, bảng cả ngày
 import { Link, useOutletContext } from 'react-router-dom';
 import { ROLE_LABEL, dateVN, hhmm } from '../../core/api.js';
-import { useAuth, isManager } from '../../core/App.jsx';
+import { useAuth, isAdmin, isManager } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { needsPhotos, slotParts } from './state.js';
 import OpenCard from './home/OpenCard.jsx';
 import DayBoard from './home/DayBoard.jsx';
+import AdminHome from './home/AdminHome.jsx';
 import { t } from '../../core/lang/index.js';
 import './home/home.css';
 
@@ -13,6 +14,8 @@ export default function Today() {
   const { user } = useAuth();
   const { data, err } = useOutletContext(); // Layout tải và tự làm mới danh sách này
   if (!data) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
+
+  if (isAdmin(user)) return <AdminHome data={data} err={err} />;
 
   const list = data.sessions;
   const showBranch = new Set(list.map((s) => s.branch_id)).size > 1;

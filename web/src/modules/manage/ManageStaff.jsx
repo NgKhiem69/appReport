@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, ROLE_LABEL } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { Avatar } from '../../core/Avatar.jsx';
 import Sheet from '../../core/Sheet.jsx';
@@ -19,18 +21,18 @@ export default function ManageStaff() {
   const { user, setUser } = useAuth();
   const admin = isAdmin(user);
   const [users, setUsers] = useState(null);
-  const [branches, setBranches] = useState([]);
+  const branch = useBranch();
+  const { branches } = branch;
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState(null); // id đang xem hồ sơ
   const [search, setSearch] = useState('');
-  const [branch, setBranch] = useState('');
   const [role, setRole] = useState('');
   const [showLeft, setShowLeft] = useState(false);
   const [err, setErr] = useState('');
 
   const reload = () => {
     api('/users').then((d) => setUsers(d.users)).catch((e) => setErr(e.message));
-    api('/branches').then((d) => setBranches(d.branches)).catch((e) => setErr(e.message));
+    branch.refresh().catch((e) => setErr(e.message));
   };
   useEffect(reload, []);
 
@@ -39,11 +41,11 @@ export default function ManageStaff() {
     return (users || []).filter(
       (u) =>
         (showLeft || u.active) &&
-        (!branch || String(u.branch_id) === branch) &&
+        (!admin || !branch.id || u.branch_id === branch.id) &&
         (!role || u.roles.includes(role)) &&
         (!s || [u.name, u.phone, u.email].some((x) => plain(x).includes(s))),
     );
-  }, [users, search, branch, role, showLeft]);
+  }, [users, search, admin, branch.id, role, showLeft]);
   const openUser = users?.find((u) => u.id === open);
   const left = (users || []).filter((u) => !u.active).length;
 
@@ -51,12 +53,7 @@ export default function ManageStaff() {
     <>
       <div className="page-tools">
         <input type="search" placeholder={t('Tìm tên, số điện thoại, Gmail')} aria-label={t('Tìm nhân viên')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        {branches.length > 1 && (
-          <select value={branch} aria-label={t('Chi nhánh')} onChange={(e) => setBranch(e.target.value)}>
-            <option value="">{t('Mọi chi nhánh')}</option>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
+        <BranchPicker branch={branch} />
         <button className="btn primary" onClick={() => setAdding(true)}><Icon name="plus-lg" /> {t('Thêm nhân viên')}</button>
       </div>
       <div className="days filter-row">
@@ -92,7 +89,7 @@ export default function ManageStaff() {
         <NewStaff
           branches={branches}
           admin={admin}
-          branchId={user.branch_id || branches[0]?.id || null}
+          branchId={branch.id || user.branch_id || branches[0]?.id || null}
           onClose={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);

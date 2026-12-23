@@ -7,7 +7,8 @@ import { Icon } from '../Icon.jsx';
 import Bell from '../Bell.jsx';
 import ChatBox from '../../modules/assistant/ChatBox.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
-import { PAGES } from './nav.js';
+import { useSavedBranch } from '../branch.js';
+import { PAGES, pageBadges } from './nav.js';
 import Sidebar from './Sidebar.jsx';
 import TabBar from './TabBar.jsx';
 import Settings from './Settings.jsx';
@@ -37,17 +38,17 @@ function useToday(path) {
   return { ...today, reload: load };
 }
 
-/** Quản lý: số phiếu chốt ca bị lệch đang chờ xác nhận */
-function useCashAlerts(user, path) {
-  const [count, setCount] = useState(0);
+/** Quản lý: số việc đang chờ ở mỗi trang { review, cash, bar, quay, question }, tải lại mỗi phút và khi đổi trang */
+function useWork(user, path, branch) {
+  const [work, setWork] = useState({});
   useEffect(() => {
     if (!isManager(user)) return;
-    const load = () => api('/cash/pending-count').then((d) => setCount(d.count)).catch(() => {});
+    const load = () => api('/todo' + (branch ? '?branch_id=' + branch : '')).then(setWork).catch(() => {});
     load();
     const id = setInterval(load, 60000);
     return () => clearInterval(id);
-  }, [user, path]);
-  return count;
+  }, [user, path, branch]);
+  return work;
 }
 
 export default function Layout() {
@@ -56,9 +57,16 @@ export default function Layout() {
   const nav = useNavigate();
   const [settings, setSettings] = useState(false);
   const [chat, setChat] = useState(false);
-  const today = useToday(pathname);
-  const cashAlerts = useCashAlerts(user, pathname);
+  const branch = useSavedBranch();
+  const all = useToday(pathname);
+  // Quản trị đang chọn 1 chi nhánh: trang chủ, trang gửi ảnh và số trên menu chỉ tính chi nhánh đó
+  const today = useMemo(
+    () => (branch && all.data ? { ...all, data: { ...all.data, sessions: all.data.sessions.filter((s) => s.branch_id === branch) } } : all),
+    [all.data, all.err, branch], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const work = useWork(user, pathname, branch);
   const todo = useMemo(() => (today.data?.sessions || []).filter(needsPhotos).length, [today.data]);
+  const badges = pageBadges(todo, work);
 
   useEffect(() => {
     setSettings(false);
@@ -73,7 +81,7 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <Sidebar user={user} todo={todo} cashAlerts={cashAlerts} place={place} />
+      <Sidebar user={user} badges={badges} place={place} />
       <main>
         <header className="topbar">
           {page?.back && (
@@ -88,11 +96,11 @@ export default function Layout() {
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
         <div className="content">
-          <Outlet context={today} />
+          <Outlet context={{ ...today, badges }} />
         </div>
       </main>
       {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
-      {pathname !== '/bao-cao' && <TabBar todo={todo} cashAlerts={cashAlerts} />}
+      {pathname !== '/bao-cao' && <TabBar badges={badges} />}
       <ChatBox open={chat} setOpen={setChat} />
       {settings && <Settings onClose={() => setSettings(false)} />}
     </div>

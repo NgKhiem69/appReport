@@ -98,7 +98,7 @@ test('phiếu lệch: phải ghi lý do mới gửi được, quản lý thấy 
   assert.equal(ok.status, 200);
   assert.equal(ok.body.closing.mismatch, 'lech_tien');
   assert.equal(ok.body.closing.ai_status, 'skipped'); // test không bật AI
-  assert.equal((await t.api('/cash/pending-count', { token: manager })).body.count, 1);
+  assert.equal((await t.api('/todo', { token: manager })).body.cash, 1);
   const list = (await t.api('/cash', { token: manager })).body.shifts.find((x) => x.code === c2);
   assert.equal(list.mismatch, 'lech_tien');
 });
@@ -122,7 +122,7 @@ test('yêu cầu sửa: bắt buộc lý do, thu ngân sửa được tới hạ
   assert.equal(again.body.closing.mismatch, 'khop');
   assert.equal(again.body.closing.edit_count, 1);
   assert.deepEqual(again.body.closing.cash_counts, { 1000: 1, 200000: 1, 500000: 14 }); // bỏ mệnh giá không hợp lệ
-  assert.equal((await t.api('/cash/pending-count', { token: manager })).body.count, 0);
+  assert.equal((await t.api('/todo', { token: manager })).body.cash, 0);
 });
 
 test('sổ đồ khô: báo chưa đếm, thừa, lệch tồn đầu – giống sổ tồn quầy', async () => {

@@ -97,18 +97,6 @@ r.get('/history', (req, res) => {
   res.json({ from, to, closings: rows.map((c) => ({ ...c, ...withMoney(c) })) });
 });
 
-// Quản lý: số phiếu đã gửi bị lệch, chờ xác nhận (hiện số đỏ trên menu)
-r.get('/pending-count', (req, res) => {
-  if (!isManager(req.user)) return res.json({ count: 0 });
-  const params = [];
-  const where = branchFilter(req, params);
-  const rows = q.all(
-    `SELECT c.issues_json FROM cash_closings c JOIN cash_shifts s ON s.id = c.shift_id WHERE c.status = 'submitted'${where}`,
-    ...params,
-  );
-  res.json({ count: rows.filter((x) => x.issues_json && mismatchOf(JSON.parse(x.issues_json)) !== 'khop').length });
-});
-
 // Xem theo tháng (thu ngân + quản lý): mỗi ngày đã qua trong tháng có những ca nào, đã gửi chưa, khớp hay lệch
 r.get('/month', (req, res) => {
   const today = vnDateStr();

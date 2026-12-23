@@ -1,7 +1,8 @@
 // Trang Khung & ảnh mẫu: mỗi thẻ là 1 nhóm khung, bấm vào từng phần để mở bảng sửa
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
-import { useAuth, isAdmin } from '../../core/App.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import GroupSheet from './slots/GroupSheet.jsx';
 import GroupCard from './slots/GroupCard.jsx';
@@ -10,22 +11,12 @@ import { t } from '../../core/lang/index.js';
 import './manage.css';
 
 export default function ManageSlots() {
-  const { user } = useAuth();
-  const [branches, setBranches] = useState([]);
-  const [branchId, setBranchId] = useState(user.branch_id || '');
+  const branch = useBranch({ one: true });
+  const branchId = branch.id;
   const [groups, setGroups] = useState(null);
   const [singles, setSingles] = useState([]);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState('');
-
-  useEffect(() => {
-    api('/branches')
-      .then((d) => {
-        setBranches(d.branches);
-        if (!branchId && d.branches[0]) setBranchId(d.branches[0].id);
-      })
-      .catch((e) => setErr(e.message));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reload = () => {
     if (!branchId) return;
@@ -42,11 +33,7 @@ export default function ManageSlots() {
   return (
     <>
       <div className="page-tools">
-        {isAdmin(user) && branches.length > 1 && (
-          <select value={branchId} aria-label={t('Chi nhánh')} onChange={(e) => setBranchId(Number(e.target.value))}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
+        <BranchPicker branch={branch} />
         <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId}><Icon name="plus-lg" /> {t('Thêm khung')}</button>
       </div>
       <p className="muted page-hint">{t('AI so ảnh nhân viên gửi với ảnh mẫu và đọc giờ in trên ảnh. Ảnh giống mẫu từ 40% và chụp đúng giờ là đạt.')}</p>

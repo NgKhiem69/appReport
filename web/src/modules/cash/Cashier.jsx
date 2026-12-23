@@ -4,6 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { api, todayVN } from '../../core/api.js';
 import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import DayNav from '../../core/DayNav.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
 import ShiftClosing from './ShiftClosing.jsx';
 import DayHistory from './DayHistory.jsx';
 import MonthView from './MonthView.jsx';
@@ -24,29 +26,6 @@ function pickDefault(shifts) {
   );
 }
 
-/**
- * Quản trị (không gắn chi nhánh): chọn chi nhánh để xem chốt ca / lịch sử / sổ đồ khô.
- * Nhân viên, quản lý chi nhánh: luôn là chi nhánh của mình.
- */
-function useCashBranch(user) {
-  const [branches, setBranches] = useState([]);
-  // Quản trị luôn được chọn chi nhánh (kể cả khi tài khoản có gắn chi nhánh riêng)
-  const pick = isAdmin(user);
-  const [branchId, setBranchIdState] = useState((pick && Number(localStorage.getItem('cash_branch'))) || user.branch_id || '');
-  useEffect(() => {
-    if (!pick) return;
-    api('/branches').then((d) => {
-      setBranches(d.branches);
-      setBranchIdState((cur) => (d.branches.some((x) => x.id === cur) ? cur : d.branches[0]?.id || ''));
-    });
-  }, [pick]);
-  const setBranchId = (id) => {
-    localStorage.setItem('cash_branch', id);
-    setBranchIdState(id);
-  };
-  return { branches, branchId, setBranchId, canPick: pick };
-}
-
 export default function Cashier() {
   const { user } = useAuth();
   const manager = isManager(user);
@@ -58,7 +37,9 @@ export default function Cashier() {
   const [list, setList] = useState(null);
   const [err, setErr] = useState('');
   const code = params.get('s');
-  const { branches, branchId, setBranchId, canPick } = useCashBranch(user);
+  const canPick = isAdmin(user); // quản trị chọn chi nhánh; người khác luôn là chi nhánh của mình
+  const branch = useBranch({ one: true });
+  const branchId = branch.id;
   const ready = !canPick || branchId;
   const repick = useRef(false);
   const [sent, setSent] = useState(0); // tăng sau mỗi lần lưu / gửi để tải lại nhãn các ca
@@ -96,20 +77,14 @@ export default function Cashier() {
         ))}
       </div>
       <div className="book-tools">
-        {canPick && branches.length > 1 && (
-          <select
-            value={branchId}
-            aria-label={t('Chi nhánh')}
-            onChange={(e) => {
-              repick.current = true;
-              setList(null);
-              setBranchId(Number(e.target.value));
-              setParams(tab === 'shift' ? {} : { tab: params.get('tab'), ...(params.get('d') ? { d: params.get('d') } : {}) });
-            }}
-          >
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        )}
+        <BranchPicker
+          branch={branch}
+          onPick={() => {
+            repick.current = true;
+            setList(null);
+            setParams(tab === 'shift' ? {} : { tab: params.get('tab'), ...(params.get('d') ? { d: params.get('d') } : {}) });
+          }}
+        />
         {tab === 'shift' && <DayNav value={date} onChange={(d) => { repick.current = true; setList(null); setDate(d); setParams({}); }} />}
         {tab === 'history' && <DayNav value={histDate} onChange={(d) => setParams({ tab: 'lich-su', d }, { replace: true })} />}
       </div>
@@ -152,7 +127,7 @@ export default function Cashier() {
                   );
                 })}
               </div>
-              {code && <ShiftClosing key={code} code={code} manager={manager} onSent={() => setSent((n) => n + 1)} onSession={(s) => { if (canPick && s.branch_id !== branchId) setBranchId(s.branch_id); setDate(s.date); }} />}
+              {code && <ShiftClosing key={code} code={code} manager={manager} onSent={() => setSent((n) => n + 1)} onSession={(s) => { if (canPick && s.branch_id !== branchId) branch.view(s.branch_id); setDate(s.date); }} />}
             </>
           )}
         </>

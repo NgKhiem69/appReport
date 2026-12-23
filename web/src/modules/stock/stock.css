@@ -3,7 +3,6 @@
 .book-tabs button { font-size: 14.5px; padding: 0 4px; white-space: nowrap; }
 .book-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .book-tools:empty { display: none; }
-.book-tools select { width: auto; flex: 0 1 220px; min-height: 44px; background: var(--card); border-color: transparent; }
 .day-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .day-nav .round-btn:disabled { opacity: .4; box-shadow: none; }
 .day-nav .btn { padding: 0 11px; font-size: 14px; min-height: 44px; white-space: nowrap; }

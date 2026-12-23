@@ -45,6 +45,9 @@ main { min-width: 0; }
 .page-links { display: grid; gap: 12px; }
 .page-link { display: flex; align-items: center; gap: 15px; margin: 0; box-shadow: var(--raise); }
 .page-icon { width: 54px; height: 54px; flex: none; border-radius: 18px; background: var(--ac); color: var(--aci); display: grid; place-items: center; font-size: 24px; }
+.page-icon { position: relative; }
+.page-icon .count { position: absolute; top: -6px; right: -6px; }
+.report-tabs .count { display: inline-block; margin-left: 7px; font-style: normal; }
 .page-link b { display: block; font-size: 17.5px; font-weight: 600; letter-spacing: -.01em; }
 .page-link small { display: block; color: var(--muted); font-size: 14px; }
 .page-link > .bi { color: var(--muted); }
