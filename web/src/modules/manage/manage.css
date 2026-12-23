@@ -1,0 +1,51 @@
+/* Trang Khung & ảnh mẫu */
+.slot-grid { display: grid; gap: 14px; align-items: start; }
+.slot-card { margin: 0; min-width: 0; }
+.slot-card > header { display: flex; align-items: center; gap: 8px; }
+.slot-card h3 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.slot-card > header .muted { font-size: 14px; }
+.slot-card > p { margin: 6px 0 0; }
+.slot-times { width: 100%; margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.slot-times th { padding: 6px 0; font-size: 13.5px; font-weight: 500; text-align: left; color: var(--muted); }
+.slot-times td { padding: 8px 0; border-top: 1px solid var(--line); font-weight: 500; }
+.slot-times td:first-child { color: var(--muted); font-weight: 400; }
+.slot-card > p.slot-one { margin-top: 12px; font-weight: 500; }
+.slot-card > p.slot-label { margin-top: 16px; font-size: 14px; color: var(--muted); }
+.photo-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; margin: 9px 0 0; align-items: start; }
+.photo-items > button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.photo-items img, .photo-none { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 6px; border-radius: 14px; background: var(--sf2); color: var(--muted); font-size: 12.5px; text-align: center; }
+.photo-none .bi { font-size: 22px; }
+.slot-check { width: 100%; margin-top: 16px; }
+
+/* Bảng sửa ảnh phải chụp */
+.sample { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: var(--card); cursor: pointer; }
+.sample img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sample span { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 0 15px; border-radius: 15px; background: var(--card); box-shadow: var(--raise); font-size: 15px; }
+.drawer .sample input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.sample:focus-within { outline: 2.5px solid var(--act); outline-offset: 2px; }
+
+/* Bảng soạn checklist */
+.check-rows { display: grid; gap: 9px; margin-top: 14px; }
+.check-row { display: flex; align-items: center; gap: 3px; }
+.check-row textarea, .check-row input { flex: 1; min-width: 0; min-height: 46px; margin: 0; }
+.check-row textarea { resize: none; overflow: hidden; line-height: 1.4; }
+.check-row .icon-btn { width: 36px; height: 44px; }
+.check-row .icon-btn.add { width: 46px; margin-left: 5px; background: var(--ac); color: var(--aci); }
+
+/* Trang Nhân viên */
+.staff-grid { display: grid; gap: 12px; }
+.staff-card { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0; padding: 14px; color: var(--text); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--raise); }
+.staff-card b { display: block; font-size: 17px; font-weight: 600; }
+.staff-card small { display: block; color: var(--muted); font-size: 14px; }
+.staff-card > .bi { color: var(--muted); }
+.staff-card.left { opacity: .65; }
+.role-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.staff-grid + .narrow { margin-top: 8px; }
+.profile-top { display: grid; justify-items: center; gap: 4px; margin-bottom: 16px; text-align: center; }
+.profile-top h2 { font-size: 21px; }
+.profile-top .role-tags { justify-content: center; }
+@media (min-width: 940px) {
+  .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .photo-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .staff-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+}

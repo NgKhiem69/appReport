@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { api, hhmm } from '../../../core/api.js';
 import { ERR, Msg } from '../../../core/Icon.jsx';
+import { t } from '../../../core/lang/index.js';
 
 export default function ZaloPanel({ code, notifiedAt }) {
   const [preview, setPreview] = useState(null);
@@ -17,12 +18,12 @@ export default function ZaloPanel({ code, notifiedAt }) {
     }
   };
   const resend = async () => {
-    if (!confirm('Gửi lại tin báo cáo này vào nhóm Zalo của chi nhánh?')) return;
+    if (!confirm(t('Gửi lại tin báo cáo này vào nhóm Zalo của chi nhánh?'))) return;
     setBusy(true);
     setMsg('');
     try {
       await api(`/zalo/sessions/${code}/send`, { method: 'POST' });
-      setMsg('Đã gửi vào nhóm Zalo.');
+      setMsg(t('Đã gửi vào nhóm Zalo.'));
     } catch (e) {
       setMsg(ERR + e.message);
     } finally {
@@ -34,20 +35,20 @@ export default function ZaloPanel({ code, notifiedAt }) {
     <div className="card">
       <div className="item-head">
         <div className="grow">
-          <b>Tin Zalo</b>
-          <div className="muted small">{notifiedAt ? `Đã gửi vào nhóm lúc ${hhmm(notifiedAt)}` : 'Chưa gửi vào nhóm'}</div>
+          <b>{t('Tin Zalo')}</b>
+          <div className="muted small">{notifiedAt ? t`Đã gửi vào nhóm lúc ${hhmm(notifiedAt)}` : t('Chưa gửi vào nhóm')}</div>
         </div>
         <button className="btn small ghost" onClick={toggle}>
-          {preview ? 'Ẩn' : 'Xem trước'}
+          {preview ? t('Ẩn') : t('Xem trước')}
         </button>
         <button className="btn small" disabled={busy} onClick={resend}>
-          {busy ? 'Đang gửi…' : 'Gửi lại vào nhóm'}
+          {busy ? t('Đang gửi…') : t('Gửi lại vào nhóm')}
         </button>
       </div>
       <Msg text={msg} />
       {preview && (
         <div className="zalo-preview">
-          <img src={preview.image} alt="Ảnh QR gửi Zalo" />
+          <img src={preview.image} alt={t('Ảnh QR gửi Zalo')} />
           <pre>{preview.text}</pre>
         </div>
       )}

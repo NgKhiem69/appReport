@@ -1,12 +1,13 @@
-// Trang Khung & ảnh mẫu: danh sách nhóm khung báo cáo theo chi nhánh
+// Trang Khung & ảnh mẫu: mỗi thẻ là 1 nhóm khung, bấm vào từng phần để mở bảng sửa
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { useAuth, isAdmin } from '../../core/App.jsx';
-import GroupForm from './slots/GroupForm.jsx';
+import { Icon } from '../../core/Icon.jsx';
+import GroupSheet from './slots/GroupSheet.jsx';
 import GroupCard from './slots/GroupCard.jsx';
 import SlotCard from './slots/SlotCard.jsx';
-
-const EMPTY = { name: '', role: 'barista', moments: ['dau', 'cuoi'] };
+import { t } from '../../core/lang/index.js';
+import './manage.css';
 
 export default function ManageSlots() {
   const { user } = useAuth();
@@ -18,10 +19,12 @@ export default function ManageSlots() {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    api('/branches').then((d) => {
-      setBranches(d.branches);
-      if (!branchId && d.branches[0]) setBranchId(d.branches[0].id);
-    });
+    api('/branches')
+      .then((d) => {
+        setBranches(d.branches);
+        if (!branchId && d.branches[0]) setBranchId(d.branches[0].id);
+      })
+      .catch((e) => setErr(e.message));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reload = () => {
@@ -30,6 +33,7 @@ export default function ManageSlots() {
       .then(([g, s]) => {
         setGroups(g.groups);
         setSingles(s.slots);
+        setErr('');
       })
       .catch((e) => setErr(e.message));
   };
@@ -37,54 +41,36 @@ export default function ManageSlots() {
 
   return (
     <>
-      <div className="toolbar">
-        {isAdmin(user) && (
-          <select value={branchId} onChange={(e) => setBranchId(Number(e.target.value))}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
+      <div className="page-tools">
+        {isAdmin(user) && branches.length > 1 && (
+          <select value={branchId} aria-label={t('Chi nhánh')} onChange={(e) => setBranchId(Number(e.target.value))}>
+            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         )}
-        <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId || adding}>
-          + Thêm khung
-        </button>
+        <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId}><Icon name="plus-lg" /> {t('Thêm khung')}</button>
       </div>
-      <p className="muted small">
-        Khung ảnh báo cáo vệ sinh của pha chế, phục vụ, thu ngân. Nhập tên khung (vd Pha chế), chọn đầu / giữa / cuối ca → hệ thống tự tạo khung
-        cho 4 ca (00h–06h, 06h–12h, 12h–18h, 18h–24h). Mỗi khung nhận ảnh 15 phút: vd ca 18h–24h đầu ca 18h00–18h15, giữa ca 21h00–21h15, cuối ca
-        23h45–24h00. Hạng mục + ảnh mẫu nhập 1 lần dùng chung. AI đạt khi ảnh giống mẫu từ 40% và giờ in trên ảnh nằm trong giờ nhận.
-      </p>
+      <p className="muted page-hint">{t('AI so ảnh nhân viên gửi với ảnh mẫu và đọc giờ in trên ảnh. Ảnh giống mẫu từ 40% và chụp đúng giờ là đạt.')}</p>
       {err && <div className="error">{err}</div>}
-      {adding && (
-        <div className="card">
-          <GroupForm
-            isNew
-            initial={EMPTY}
-            onCancel={() => setAdding(false)}
-            onSave={async (v) => {
-              await api('/slot-groups', { method: 'POST', body: { ...v, branch_id: branchId } });
-              setAdding(false);
-              reload();
-            }}
-          />
+      {!groups ? (
+        !err && <div className="muted">{t('Đang tải…')}</div>
+      ) : (
+        <div className="slot-grid">
+          {!groups.length && !singles.length && (
+            <div className="card muted">{t('Chưa có khung nào. Bấm Thêm khung để tạo, vd Pha chế, Phục vụ, Thu ngân.')}</div>
+          )}
+          {groups.map((g) => <GroupCard key={g.key} group={g} reload={reload} />)}
+          {singles.map((s) => <SlotCard key={s.id} slot={s} reload={reload} />)}
         </div>
       )}
-      {!groups ? (
-        <div className="muted">Đang tải…</div>
-      ) : (
-        <>
-          {!groups.length && !singles.length && !adding && (
-            <div className="card muted">Chưa có khung nào. Bấm “+ Thêm khung” để tạo, vd Pha chế, Phục vụ, Thu ngân.</div>
-          )}
-          {groups.map((g) => (
-            <GroupCard key={g.key} group={g} reload={reload} />
-          ))}
-          {singles.map((s) => (
-            <SlotCard key={s.id} slot={s} reload={reload} />
-          ))}
-        </>
+      {adding && (
+        <GroupSheet
+          onClose={() => setAdding(false)}
+          onSave={async (v) => {
+            await api('/slot-groups', { method: 'POST', body: { ...v, branch_id: branchId } });
+            setAdding(false);
+            reload();
+          }}
+        />
       )}
     </>
   );

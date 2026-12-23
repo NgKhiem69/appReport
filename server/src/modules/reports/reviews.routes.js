@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
 import { auth, requireManager, isAdmin, canAccessBranch } from '../../core/auth.js';
 import { sessionLink } from './sessions.js';
+import { fileUrl } from '../../core/images.js';
 import { reviewNotice } from '../notifications/events.js';
 import { notifyResult } from '../zalo/notify.js';
 
@@ -34,7 +35,10 @@ r.get('/', (req, res) => {
      LIMIT 200`,
     ...params,
   );
-  res.json({ submissions: rows.map((x) => ({ ...x, link: sessionLink(x.code) })) });
+  // 3 ảnh đầu (còn lưu) của mỗi báo cáo để hiện thu nhỏ trong danh sách
+  const photosOf = (id) =>
+    q.all('SELECT path FROM submission_photos WHERE submission_id = ? AND deleted_at IS NULL AND path IS NOT NULL ORDER BY item_id LIMIT 3', id).map((p) => fileUrl(p.path));
+  res.json({ submissions: rows.map((x) => ({ ...x, photos: photosOf(x.id), link: sessionLink(x.code) })) });
 });
 
 // Duyệt: status = approved | rejected, photos = { [photoId]: 'dat' | 'khong_dat' }

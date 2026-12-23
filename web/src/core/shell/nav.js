@@ -1,0 +1,33 @@
+// Danh sách trang của app: tên, icon, ai được thấy. Menu trái, thanh tab và trang Sổ sách / Tôi đều lấy từ đây
+import { isManager } from '../App.jsx';
+import { t } from '../lang/index.js';
+
+const isCashier = (u) => isManager(u) || u.roles.includes('cashier');
+const isBar = (u) => isManager(u) || u.roles.includes('barista');
+
+export const PAGES = {
+  '/': { label: t('Trang chủ'), icon: 'house' },
+  '/gui-anh': { label: t('Gửi ảnh'), icon: 'camera', tab: '/gui-anh' },
+  '/bao-cao': { label: t('Báo cáo ca'), icon: 'camera', tab: '/danh-sach', back: '/danh-sach' },
+  '/danh-sach': { label: t('Báo cáo'), icon: 'clipboard-check' },
+  '/duyet': { label: t('Báo cáo'), icon: 'check2-square', tab: '/danh-sach' },
+  '/so-sach': { label: t('Sổ sách'), icon: 'journal-bookmark' },
+  '/so-ton-bar': { label: t('Sổ tồn bar'), icon: 'cup-straw', hint: t('Nguyên liệu pha chế'), tab: '/so-sach', back: '/so-sach', show: isBar },
+  '/so-ton-quay': { label: t('Sổ tồn quầy'), icon: 'receipt', hint: t('Đồ bán và đồ dùng ở quầy'), tab: '/so-sach', back: '/so-sach' },
+  '/thu-ngan': { label: t('Thu ngân'), icon: 'cash-coin', hint: t('Chốt ca, đếm tiền, xem theo tháng'), tab: '/so-sach', back: '/so-sach', show: isCashier },
+  '/tai-khoan': { label: t('Tôi'), icon: 'person' },
+  '/khung-bao-cao': { label: t('Khung & ảnh mẫu'), icon: 'images', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
+  '/nhan-vien': { label: t('Nhân viên'), icon: 'people', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
+  '/zalo': { label: t('Kết nối Zalo'), icon: 'chat-dots', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
+  '/tro-ly-ai': { label: t('Trợ lý AI'), icon: 'robot', tab: '/tai-khoan', back: '/tai-khoan', show: (u) => isManager(u) },
+};
+
+const pick = (paths) => (user) =>
+  paths.map((to) => ({ to, ...PAGES[to] })).filter((p) => !p.show || p.show(user));
+
+export const bookPages = pick(['/so-ton-bar', '/so-ton-quay', '/thu-ngan']);
+export const managePages = pick(['/khung-bao-cao', '/nhan-vien', '/zalo', '/tro-ly-ai']);
+
+/** 5 nút của thanh tab; nút giữa là máy ảnh */
+export const TABS = ['/', '/so-sach', '/gui-anh', '/danh-sach', '/tai-khoan'];
+export const tabOf = (path) => PAGES[path]?.tab || path;

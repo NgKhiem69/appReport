@@ -43,6 +43,9 @@ test('khung đang mở: chuông báo cho đúng vai trò', async () => {
 test('chỉ quản lý được duyệt, Không đạt phải có lý do', async () => {
   const sub = (await t.api('/sessions/' + session.code, { token: manager })).body.submission;
   assert.equal((await t.api('/reviews/' + sub.id, { token: barista, method: 'POST', body: { status: 'approved' } })).status, 403);
+  const queue = (await t.api('/reviews?status=pending', { token: manager })).body.submissions.find((x) => x.id === sub.id);
+  assert.ok(queue.photos.length > 0 && queue.photos.length <= 3, 'hàng chờ có tối đa 3 ảnh thu nhỏ');
+  assert.ok(queue.photos.every((u) => u.startsWith('/uploads/')));
   const noNote = await t.api('/reviews/' + sub.id, { token: manager, method: 'POST', body: { status: 'rejected' } });
   assert.equal(noNote.status, 400);
   const ok = await t.api('/reviews/' + sub.id, { token: manager, method: 'POST', body: { status: 'approved' } });

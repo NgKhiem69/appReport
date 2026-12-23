@@ -1,20 +1,9 @@
 // Các ca chốt của 1 ngày: 4 số tổng của ngày + thẻ từng ca (đã gửi / chưa gửi, khớp / lệch). Dùng ở tab Theo tháng và Lịch sử.
 import { hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
-import { money } from './form/fmt.js';
-import { MISMATCH, mismatchLabel } from './form/IssuesBox.jsx';
-
-const STATUS = { draft: ['Chưa gửi', 'gray'], submitted: ['Chờ xác nhận', 'yellow'], confirmed: ['Đã xác nhận', 'green'] };
-export const shortShift = (n) => n.replace(/^Chốt ca\s*/, '');
-
-/** Màu trạng thái 1 ca trên lịch: ok (đã xác nhận, khớp) · wait (đã gửi, chờ xác nhận) · bad (lệch) · miss (hết giờ chưa gửi) · none (chưa tới giờ) */
-export function shiftTone(s) {
-  if (s.status === 'draft') return s.closed ? 'miss' : 'none';
-  if (s.mismatch && s.mismatch !== 'khop') return 'bad';
-  return s.status === 'confirmed' ? 'ok' : 'wait';
-}
-
-const signed = (n) => (n > 0 ? '+' : '') + money(n);
+import { money, signed } from './form/fmt.js';
+import { MISMATCH, STATUS, mismatchLabel, shiftTone, shortShift } from './shift.js';
+import { t } from '../../core/lang/index.js';
 
 export default function DayShifts({ day, onOpen }) {
   const sent = day.shifts.filter((s) => s.status !== 'draft');
@@ -22,12 +11,12 @@ export default function DayShifts({ day, onOpen }) {
   return (
     <>
       <div className="stats">
-        <div className="card stat"><small>Tiền mặt</small><b>{money(day.cash_sales)}</b></div>
-        <div className="card stat"><small>Chuyển khoản</small><b>{money(day.transfer)}</b></div>
-        <div className="card stat"><small>App giao hàng</small><b>{money(day.delivery_app)}</b></div>
+        <div className="card stat"><small>{t('Tiền mặt')}</small><b>{money(day.cash_sales)}</b></div>
+        <div className="card stat"><small>{t('Chuyển khoản')}</small><b>{money(day.transfer)}</b></div>
+        <div className="card stat"><small>{t('App giao hàng')}</small><b>{money(day.delivery_app)}</b></div>
         <div className="card stat">
-          <small>Lệch két</small>
-          <b className={day.cash_diff ? 'text-red' : sent.length ? 'text-green' : ''}>{sent.length ? (day.cash_diff ? signed(day.cash_diff) : 'Khớp') : '–'}</b>
+          <small>{t('Lệch két')}</small>
+          <b className={day.cash_diff ? 'text-red' : sent.length ? 'text-green' : ''}>{sent.length ? (day.cash_diff ? signed(day.cash_diff) : t('Khớp')) : '–'}</b>
         </div>
       </div>
       <div className="day-shifts">
@@ -37,7 +26,7 @@ export default function DayShifts({ day, onOpen }) {
           return (
             <button key={s.code} className={'card day-shift tone-' + tone} onClick={() => onOpen(day.date, s.code)}>
               <div className="day-shift-head">
-                <b>Ca {shortShift(s.slot_name)}</b>
+                <b>{t('Ca')} {shortShift(s.slot_name)}</b>
                 <span className="closing-badges">
                   <span className={'badge ' + color}>{label}</span>
                   {s.mismatch && (
@@ -49,27 +38,27 @@ export default function DayShifts({ day, onOpen }) {
                 </span>
               </div>
               {s.status === 'draft' ? (
-                <div className="muted small">{s.closed ? 'Hết giờ mà chưa có phiếu chốt ca' : 'Chưa tới giờ chốt hoặc đang nhập'}{many ? ' · ' + s.branch_name : ''}</div>
+                <div className="muted small">{s.closed ? t('Hết giờ mà chưa có phiếu chốt ca') : t('Chưa tới giờ chốt hoặc đang nhập')}{many ? ' · ' + s.branch_name : ''}</div>
               ) : (
                 <>
                   <div className="muted small">
-                    {many ? s.branch_name + ' · ' : ''}{s.user_name || '—'} · gửi {s.submitted_at ? hhmm(s.submitted_at) : '—'}
-                    {s.confirmer_name ? ' · xác nhận: ' + s.confirmer_name : ''}
+                    {many ? s.branch_name + ' · ' : ''}{s.user_name || '—'} {t('· gửi')} {s.submitted_at ? hhmm(s.submitted_at) : '—'}
+                    {s.confirmer_name ? t(' · xác nhận: ') + s.confirmer_name : ''}
                   </div>
                   <div className="day-shift-money">
-                    <span><small>Tiền mặt</small>{money(s.cash_sales)}</span>
-                    <span><small>Chuyển khoản</small>{money(s.transfer)}</span>
-                    <span><small>Két dự kiến</small>{money(s.expected_cash)}</span>
-                    <span><small>Két thực tế</small>{money(s.closing_cash)}</span>
+                    <span><small>{t('Tiền mặt')}</small>{money(s.cash_sales)}</span>
+                    <span><small>{t('Chuyển khoản')}</small>{money(s.transfer)}</span>
+                    <span><small>{t('Két dự kiến')}</small>{money(s.expected_cash)}</span>
+                    <span><small>{t('Két thực tế')}</small>{money(s.closing_cash)}</span>
                   </div>
                   {(s.stock_match === 0 || (tone === 'bad' && s.note)) && (
                     <div className="small">
-                      {s.stock_match === 0 && <span className="badge red">Đồ khô lệch</span>} {tone === 'bad' && s.note ? 'Lý do: ' + s.note : ''}
+                      {s.stock_match === 0 && <span className="badge red">{t('Đồ khô lệch')}</span>} {tone === 'bad' && s.note ? t('Lý do: ') + s.note : ''}
                     </div>
                   )}
                 </>
               )}
-              <span className="day-shift-open muted small">Xem phiếu <Icon name="chevron-right" /></span>
+              <span className="day-shift-open muted small">{t('Xem phiếu')} <Icon name="chevron-right" /></span>
             </button>
           );
         })}

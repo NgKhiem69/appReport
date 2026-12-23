@@ -1,62 +1,66 @@
-// Trang Việc hôm nay: các khung đang mở và hạn còn lại của người đăng nhập
-import { useEffect, useState } from 'react';
-import { api, dateVN, todayVN } from '../../core/api.js';
+// Trang chủ: khung đang mở cần gửi ảnh, khung sắp tới, bảng cả ngày
+import { Link, useOutletContext } from 'react-router-dom';
+import { ROLE_LABEL, dateVN, hhmm } from '../../core/api.js';
 import { useAuth, isManager } from '../../core/App.jsx';
-import SessionList from './SessionList.jsx';
+import { Icon } from '../../core/Icon.jsx';
+import { needsPhotos, slotParts } from './state.js';
+import OpenCard from './home/OpenCard.jsx';
+import DayBoard from './home/DayBoard.jsx';
+import { t } from '../../core/lang/index.js';
+import './home/home.css';
 
 export default function Today() {
   const { user } = useAuth();
-  const [data, setData] = useState(null);
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    const load = () =>
-      api('/sessions?mine=1&date=' + todayVN())
-        .then(setData)
-        .catch((e) => setErr(e.message));
-    load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
-  }, []);
-
-  if (err) return <div className="error">{err}</div>;
-  if (!data) return <div className="muted">Đang tải…</div>;
+  const { data, err } = useOutletContext(); // Layout tải và tự làm mới danh sách này
+  if (!data) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
 
   const list = data.sessions;
-  const open = list.filter((s) => ['dang_mo', 'tre'].includes(s.state) && (!s.sub_status || s.sub_status === 'draft' || s.sub_status === 'rejected'));
-  const done = list.filter((s) => s.sub_status === 'approved').length;
+  const showBranch = new Set(list.map((s) => s.branch_id)).size > 1;
+  const open = list.filter(needsPhotos);
+  const next = list.filter((s) => s.state === 'chua_mo');
   const waiting = list.filter((s) => s.sub_status === 'pending').length;
 
   return (
-    <>
-      <div className="stats">
-        <div className="card stat">
-          <small>Ngày</small>
-          <b>{dateVN(data.date)}</b>
-        </div>
-        <div className="card stat">
-          <small>Cần làm ngay</small>
-          <b className={open.length ? 'text-orange' : ''}>{open.length}</b>
-        </div>
-        <div className="card stat">
-          <small>Chờ duyệt</small>
-          <b>{waiting}</b>
-        </div>
-        <div className="card stat">
-          <small>Đạt</small>
-          <b className="text-green">
-            {done}/{list.length}
-          </b>
-        </div>
+    <div className="home">
+      {err && <div className="error">{err}</div>}
+      <div className="home-top">
+        <section>
+          <h2 className="section">{t('Đang mở')} <small>{open.length ? t`${open.length} việc cần làm` : ''}</small></h2>
+          {open.map((s) => <OpenCard key={s.id} s={s} compact={open.length > 1} showBranch={showBranch} />)}
+          {!open.length && (
+            <div className="card home-empty">
+              <Icon name="check2-circle" />
+              <div>
+                <b>{t('Không có khung nào đang chờ ảnh')}</b>
+                <div className="muted">{next[0] ? t`Khung kế tiếp mở lúc ${hhmm(next[0].opens_at)}.` : t('Hôm nay không còn khung nào nữa.')}</div>
+              </div>
+            </div>
+          )}
+          {isManager(user) && waiting > 0 && (
+            <Link to="/duyet" className="card home-review">
+              <Icon name="check2-square" /> <span className="grow"><b>{t`${waiting} báo cáo chờ bạn duyệt`}</b></span> <Icon name="chevron-right" />
+            </Link>
+          )}
+        </section>
+        <section>
+          <h2 className="section">{t('Tiếp theo')} <small>{dateVN(data.date)}</small></h2>
+          <div className="card home-next">
+            {next.slice(0, 4).map((s) => {
+              const { group, moment } = slotParts(s);
+              return (
+                <Link key={s.id} to={'/bao-cao?s=' + s.code}>
+                  <time>{hhmm(s.opens_at)}</time>
+                  <span className="grow"><b>{group}</b>{moment && <small>{moment}</small>}</span>
+                  <small>{showBranch ? s.branch_name : group !== ROLE_LABEL[s.role] ? ROLE_LABEL[s.role] : ''}</small>
+                </Link>
+              );
+            })}
+            {!next.length && <div className="muted">{t('Hết khung hôm nay.')}</div>}
+          </div>
+        </section>
       </div>
-      {open.length > 0 && (
-        <>
-          <h2 className="section">Đang mở – cần gửi</h2>
-          <SessionList sessions={open} showBranch={!user.branch_id} />
-        </>
-      )}
-      <h2 className="section">{isManager(user) ? 'Tất cả khung hôm nay' : 'Khung của bạn hôm nay'}</h2>
-      <SessionList sessions={list} showBranch={!user.branch_id} />
-    </>
+      <h2 className="section">{t('Cả ngày hôm nay')}</h2>
+      {list.length ? <DayBoard sessions={list.filter((s) => s.date === data.date)} showBranch={showBranch} /> : <div className="card muted">{t('Không có khung báo cáo nào.')}</div>}
+    </div>
   );
 }

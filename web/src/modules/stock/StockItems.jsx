@@ -1,20 +1,25 @@
-// Danh mục món của sổ tồn: thêm, đổi tên, sắp xếp, tắt món, đổi nhóm
+// Danh mục món của sổ tồn (quản lý). Bấm vào 1 món để sửa, đổi chỗ hoặc bỏ khỏi sổ
 import { useEffect, useState } from 'react';
 import { api } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
+import { t } from '../../core/lang/index.js';
 
-/** Quản lý: danh mục món của sổ (thêm, đổi tên, đổi nhóm, sắp xếp, tắt) */
+const groupOf = (it) => it.grp || 'Khác';
+const BLANK = { name: '', brand: '', grp: '' };
+
+function ItemFields({ value, onChange, list }) {
+  const input = (k, label, more) => <label className="grow">{label}<input value={value[k] || ''} onChange={(e) => onChange({ ...value, [k]: e.target.value })} {...more} /></label>;
+  return <div className="edit-fields">{input('name', t('Tên món'), { autoFocus: true })}{input('brand', t('Hãng'))}{input('grp', t('Nhóm'), { list })}</div>;
+}
+
 export default function StockItems({ book, branchId }) {
   const [items, setItems] = useState(null);
-  const [edit, setEdit] = useState(null); // {id, name, brand, grp}
-  const [add, setAdd] = useState({ name: '', brand: '', grp: '' });
+  const [editing, setEditing] = useState(null); // món đang mở để sửa
+  const [adding, setAdding] = useState(null); // món mới đang nhập
+  const [group, setGroup] = useState(null); // { from, to } nhóm đang đổi tên
   const [err, setErr] = useState('');
-  const [grpEdit, setGrpEdit] = useState(null); // { from, to }
-  const qs = branchId ? '?branch_id=' + branchId : '';
-  const load = () => api(`/stock/${book}/items${qs}`).then((d) => setItems(d.items)).catch((e) => setErr(e.message));
-  useEffect(() => {
-    load();
-  }, [book, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = () => api(`/stock/${book}/items${branchId ? '?branch_id=' + branchId : ''}`).then((d) => setItems(d.items));
+  useEffect(() => { load().catch((e) => setErr(e.message)); }, [book, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (fn) => {
     setErr('');
     try {
@@ -24,110 +29,108 @@ export default function StockItems({ book, branchId }) {
       setErr(e.message);
     }
   };
-  if (!items) return <div className="muted">Đang tải…</div>;
-  const groups = [...new Set(items.map((i) => i.grp || 'Khác'))];
-  const move = (i, dir) =>
+  if (!items) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
+  const groups = [...new Set(items.map(groupOf))];
+  const save = (id, body) => api('/stock/items/' + id, { method: 'PUT', body });
+
+  // Đổi chỗ với món liền trên / dưới trong cùng nhóm
+  const neighbour = (it, dir) => {
+    const mates = items.filter((x) => groupOf(x) === groupOf(it));
+    return mates[mates.indexOf(it) + dir];
+  };
+  const move = (it, dir) => {
+    const other = neighbour(it, dir);
     run(async () => {
-      const a = items[i], b = items[i + dir];
-      if (!b) return;
-      await api('/stock/items/' + a.id, { method: 'PUT', body: { position: b.position } });
-      await api('/stock/items/' + b.id, { method: 'PUT', body: { position: a.position } });
+      await save(it.id, { position: other.position });
+      await save(other.id, { position: it.position });
     });
+  };
+  const renameGroup = (e) => {
+    e.preventDefault();
+    const to = group.to.trim();
+    if (to === group.from) return setGroup(null);
+    if (groups.includes(to) && !confirm(t`Đã có nhóm "${to}". Gộp các món của "${group.from}" vào nhóm đó?`)) return;
+    run(async () => {
+      await api(`/stock/${book}/groups`, { method: 'PUT', body: { from: group.from, to, branch_id: branchId } });
+      setGroup(null);
+    });
+  };
+  const removeGroup = () => {
+    const n = items.filter((it) => groupOf(it) === group.from).length;
+    if (!confirm(t`Xóa nhóm "${group.from}" và ${n} món trong nhóm khỏi sổ?\n\nSổ từ hôm nay sẽ không còn các món này. Sổ đã gửi vẫn giữ nguyên.`)) return;
+    run(async () => {
+      await api(`/stock/${book}/groups`, { method: 'DELETE', body: { name: group.from, branch_id: branchId } });
+      setGroup(null);
+    });
+  };
 
   return (
-    <div className="card stock-items">
-      <p className="muted small">Sửa danh mục chỉ áp dụng cho sổ từ hôm nay; sổ đã gửi giữ nguyên.</p>
+    <div className="book-list">
+      <p className="muted book-how">{t('Thay đổi áp dụng cho sổ từ hôm nay. Sổ đã gửi giữ nguyên.')}</p>
       {err && <div className="error">{err}</div>}
-      <form
-        className="item-add"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(async () => {
-            await api(`/stock/${book}/items`, { method: 'POST', body: { ...add, branch_id: branchId } });
-            setAdd({ name: '', brand: add.brand && '', grp: add.grp });
-          });
-        }}
-      >
-        <input placeholder="Tên món mới" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
-        <input placeholder="Hãng (nếu có)" value={add.brand} onChange={(e) => setAdd({ ...add, brand: e.target.value })} />
-        <input list={'grp-' + book} placeholder="Nhóm" value={add.grp} onChange={(e) => setAdd({ ...add, grp: e.target.value })} />
-        <datalist id={'grp-' + book}>{groups.map((g) => <option key={g} value={g} />)}</datalist>
-        <button className="btn primary small" disabled={!add.name.trim()}><Icon name="plus" /> Thêm</button>
-      </form>
+      <datalist id="stock-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+      {!adding ? (
+        <button className="btn primary" onClick={() => setAdding(BLANK)}><Icon name="plus-lg" /> {t('Thêm món')}</button>
+      ) : (
+        <form
+          className="card edit-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => {
+              await api(`/stock/${book}/items`, { method: 'POST', body: { ...adding, branch_id: branchId } });
+              setAdding({ ...BLANK, grp: adding.grp }); // giữ nhóm để thêm tiếp món cùng nhóm
+            });
+          }}
+        >
+          <ItemFields value={adding} onChange={setAdding} list="stock-groups" />
+          <div className="edit-btns">
+            <button type="button" className="btn ghost" onClick={() => setAdding(null)}>{t('Xong')}</button>
+            <button className="btn primary" disabled={!adding.name.trim()}>{t('Thêm vào sổ')}</button>
+          </div>
+        </form>
+      )}
+
       {groups.map((g) => (
-        <section key={g}>
-          {grpEdit?.from === g ? (
-            <form
-              className="item-add grp-edit"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (grpEdit.to.trim() === g) return setGrpEdit(null);
-                const merge = groups.includes(grpEdit.to.trim());
-                if (merge && !confirm(`Đã có nhóm "${grpEdit.to.trim()}". Gộp các món của "${g}" vào nhóm đó?`)) return;
-                run(async () => {
-                  await api(`/stock/${book}/groups`, { method: 'PUT', body: { from: g, to: grpEdit.to, branch_id: branchId } });
-                  setGrpEdit(null);
-                });
-              }}
-            >
-              <input value={grpEdit.to} onChange={(e) => setGrpEdit({ ...grpEdit, to: e.target.value })} autoFocus aria-label="Tên nhóm mới" />
-              <button className="btn primary small" disabled={!grpEdit.to.trim()}>Lưu tên nhóm</button>
-              <button type="button" className="btn ghost small" onClick={() => setGrpEdit(null)}>Hủy</button>
+        <section key={g} className="card edit-group">
+          {group?.from === g ? (
+            <form className="edit-form" onSubmit={renameGroup}>
+              <label>{t('Tên nhóm')}<input value={group.to} onChange={(e) => setGroup({ ...group, to: e.target.value })} autoFocus /></label>
+              <div className="edit-btns">
+                <button type="button" className="btn danger" onClick={removeGroup}><Icon name="trash" /> {t('Xóa nhóm')}</button>
+                <button type="button" className="btn ghost" onClick={() => setGroup(null)}>{t('Hủy')}</button>
+                <button className="btn primary" disabled={!group.to.trim()}>{t('Lưu')}</button>
+              </div>
             </form>
           ) : (
-            <h4 className="grp-head">
-              {g}
-              <button className="icon-btn" title="Sửa tên nhóm" onClick={() => setGrpEdit({ from: g, to: g === 'Khác' ? '' : g })}>
-                <Icon name="pencil" />
-              </button>
-              <button
-                className="icon-btn danger"
-                title="Xóa nhóm"
-                onClick={() => {
-                  const n = items.filter((it) => (it.grp || 'Khác') === g).length;
-                  if (!confirm(`Xóa nhóm "${g}" và ${n} món trong nhóm khỏi sổ?\n\nSổ từ hôm nay sẽ không còn các món này. Sổ đã gửi trước đây vẫn giữ nguyên.`)) return;
-                  run(() => api(`/stock/${book}/groups`, { method: 'DELETE', body: { name: g, branch_id: branchId } }));
-                }}
-              >
-                <Icon name="trash" />
-              </button>
-            </h4>
+            <header><h3 className="grow">{g === 'Khác' ? t('Khác') : g}</h3><button className="link" onClick={() => setGroup({ from: g, to: g === 'Khác' ? '' : g })}>{t('Sửa nhóm')}</button></header>
           )}
-          {items.map((it, i) =>
-            (it.grp || 'Khác') !== g ? null : edit?.id === it.id ? (
+          {items.filter((it) => groupOf(it) === g).map((it) =>
+            editing?.id === it.id ? (
               <form
                 key={it.id}
-                className="item-add"
+                className="edit-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   run(async () => {
-                    await api('/stock/items/' + it.id, { method: 'PUT', body: edit });
-                    setEdit(null);
+                    await save(it.id, editing);
+                    setEditing(null);
                   });
                 }}
               >
-                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} autoFocus />
-                <input placeholder="Hãng" value={edit.brand || ''} onChange={(e) => setEdit({ ...edit, brand: e.target.value })} />
-                <input list={'grp-' + book} placeholder="Nhóm" value={edit.grp || ''} onChange={(e) => setEdit({ ...edit, grp: e.target.value })} />
-                <button className="btn primary small">Lưu</button>
-                <button type="button" className="btn ghost small" onClick={() => setEdit(null)}>Hủy</button>
+                <ItemFields value={editing} onChange={setEditing} list="stock-groups" />
+                <div className="edit-btns">
+                  <button type="button" className="icon-btn" aria-label={t('Chuyển lên')} disabled={!neighbour(it, -1)} onClick={() => move(it, -1)}><Icon name="arrow-up" /></button>
+                  <button type="button" className="icon-btn" aria-label={t('Chuyển xuống')} disabled={!neighbour(it, 1)} onClick={() => move(it, 1)}><Icon name="arrow-down" /></button>
+                  <button type="button" className="icon-btn danger" aria-label={t('Bỏ khỏi sổ')} onClick={() => confirm(t`Bỏ "${it.name}" khỏi sổ?`) && run(() => api('/stock/items/' + it.id, { method: 'DELETE' }))}><Icon name="trash" /></button>
+                  <button type="button" className="btn ghost" onClick={() => setEditing(null)}>{t('Hủy')}</button>
+                  <button className="btn primary" disabled={!editing.name.trim()}>{t('Lưu')}</button>
+                </div>
               </form>
             ) : (
-              <div key={it.id} className="item-line">
-                <span className="grow">
-                  {it.name} {it.brand && <small className="muted">· {it.brand}</small>}
-                </span>
-                <button className="icon-btn" title="Lên" onClick={() => move(i, -1)}><Icon name="arrow-up" /></button>
-                <button className="icon-btn" title="Xuống" onClick={() => move(i, 1)}><Icon name="arrow-down" /></button>
-                <button className="icon-btn" title="Sửa" onClick={() => setEdit({ id: it.id, name: it.name, brand: it.brand, grp: it.grp })}><Icon name="pencil" /></button>
-                <button
-                  className="icon-btn danger"
-                  title="Bỏ khỏi sổ"
-                  onClick={() => confirm(`Bỏ "${it.name}" khỏi sổ?`) && run(() => api('/stock/items/' + it.id, { method: 'DELETE' }))}
-                >
-                  <Icon name="trash" />
-                </button>
-              </div>
+              <button key={it.id} className="edit-row" onClick={() => setEditing({ id: it.id, name: it.name, brand: it.brand, grp: it.grp })}>
+                <span className="grow">{it.name}{it.brand && <small>{it.brand}</small>}</span>
+                <Icon name="pencil" />
+              </button>
             ),
           )}
         </section>

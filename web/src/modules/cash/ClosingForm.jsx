@@ -1,20 +1,17 @@
 // Form chốt ca thu ngân: nhập tiền theo bước, đếm két, sổ đồ khô, kiểm tra lỗi ngay khi gõ, gửi
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../core/api.js';
-import { Icon, ERR, Msg } from '../../core/Icon.jsx';
+import { ERR, Msg } from '../../core/Icon.jsx';
 import MoneySteps from './form/MoneySteps.jsx';
 import Summary from './form/Summary.jsx';
 import StockCards from './form/StockCards.jsx';
-import IssuesBox from './form/IssuesBox.jsx';
-import { toNum } from './form/fmt.js';
+import IssueList from '../stock/IssueList.jsx';
+import { mismatchLabel } from './shift.js';
+import { cashCheck, signed, toNum } from './form/fmt.js';
+import { t } from '../../core/lang/index.js';
 
-export { money } from './form/fmt.js';
-
-/**
- * Form chốt ca thu ngân: tiền theo từng bước + sổ đồ khô dạng thẻ + kiểm tra lỗi ngay khi nhập.
- * onChange(closing) được gọi sau khi lưu / gửi để trang cha cập nhật.
- */
-export default function ClosingForm({ code, closing, canEdit, isManager, onChange }) {
+/** onChange được gọi sau khi lưu / gửi để trang cha tải lại. children: phần xử lý của quản lý, đặt ở cột phụ */
+export default function ClosingForm({ code, closing, canEdit, isManager, onChange, children }) {
   const [m, setM] = useState({});
   const [items, setItems] = useState([]);
   const [note, setNote] = useState('');
@@ -62,10 +59,10 @@ export default function ClosingForm({ code, closing, canEdit, isManager, onChang
   const act = async (kind) => {
     if (kind === 'submit') {
       if (hasError && !note.trim()) {
-        setMsg(ERR + 'Phiếu còn lệch – ghi lý do vào ô ghi chú rồi mới gửi (hoặc sửa lại số).');
+        setMsg(ERR + t('Phiếu còn lệch. Ghi lý do vào ô ghi chú rồi mới gửi, hoặc sửa lại số.'));
         return;
       }
-      if (!confirm(hasError ? 'Phiếu còn lệch. Vẫn gửi cho quản lý?' : 'Gửi chốt ca? Sau khi gửi bạn không sửa được nữa.')) return;
+      if (!confirm(hasError ? t('Phiếu còn lệch. Vẫn gửi cho quản lý?') : t('Gửi chốt ca? Sau khi gửi bạn không sửa được nữa.'))) return;
     }
     setBusy(true);
     setMsg('');
@@ -74,7 +71,7 @@ export default function ClosingForm({ code, closing, canEdit, isManager, onChang
         kind === 'submit'
           ? await api(`/cash/${code}/submit`, { method: 'POST', body: buildBody() })
           : await api(`/cash/${code}`, { method: 'PUT', body: buildBody() });
-      setMsg(kind === 'submit' ? 'Đã gửi chốt ca. Kế toán sẽ đối chiếu và xác nhận.' : 'Đã lưu nháp.');
+      setMsg(kind === 'submit' ? t('Đã gửi chốt ca. Quản lý sẽ đối chiếu.') : t('Đã lưu nháp.'));
       onChange?.(d.closing);
     } catch (e) {
       setMsg(ERR + e.message);
@@ -86,78 +83,64 @@ export default function ClosingForm({ code, closing, canEdit, isManager, onChang
   const setItem = (id, k, v) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, [k]: v } : x)));
   const lockedOpening = (it) => lockOpening && closing.items.find((x) => x.id === it.id)?.opening != null;
 
+  const { diff } = cashCheck(m);
+
   return (
-    <div className="closing-form">
-      <MoneySteps
-        m={m}
-        setField={(k, v) => setM((x) => ({ ...x, [k]: v }))}
-        editable={canEdit}
-        lockOpening={lockOpening}
-        counts={canEdit ? counts : closing.cash_counts}
-        setCounts={setCounts}
-        denoms={closing.denoms}
-        countMode={countMode}
-        setCountMode={setCountMode}
-      />
+    <div className={'book cash-form' + (canEdit ? '' : ' viewing')}>
+      <div className="book-main">
+        <MoneySteps
+          m={m}
+          setField={(k, v) => setM((x) => ({ ...x, [k]: v }))}
+          editable={canEdit}
+          lockOpening={lockOpening}
+          counts={canEdit ? counts : closing.cash_counts}
+          setCounts={setCounts}
+          denoms={closing.denoms}
+          countMode={countMode}
+          setCountMode={setCountMode}
+        />
+        <StockCards items={items} setItem={setItem} editable={canEdit} lockedOpening={lockedOpening} issues={issues} match={closing.stock_match} />
+      </div>
 
-      <Summary m={m} />
-
-      <section className="step card">
-        <header>
-          <span className={'step-no' + (items.length && items.every((it) => it.actual !== '') ? ' done' : '')}>
-            <Icon name="box-seam" />
-          </span>
-          <div>
-            <b>Sổ đồ khô</b>
-            <small>Tồn đầu + Nhập − Bán = Tồn cuối · sai / thiếu sẽ báo quản lý</small>
-          </div>
-        </header>
-        <StockCards items={items} setItem={setItem} editable={canEdit} lockedOpening={lockedOpening} issues={issues} />
-        {closing.stock_match === 1 && (
-          <div className="match good">
-            <Icon name="check-circle-fill" /> Đồ khô KHỚP
-          </div>
-        )}
-        {closing.stock_match === 0 && (
-          <div className="match bad">
-            <Icon name="x-circle-fill" /> Đồ khô KHÔNG KHỚP
+      <aside className="book-side">
+        <Summary m={m} />
+        {issues && (
+          <div className="issue-part">
+            <IssueList
+              issues={issues}
+              title={mismatch && mismatch !== 'khop' ? t`${mismatchLabel(mismatch, closing.edit_count)}, vì:` : null}
+              ai={canEdit ? null : closing.ai_note}
+              aiStatus={canEdit ? null : closing.ai_status}
+              okText={t('Không thấy chỗ sai.')}
+              foot={canEdit && hasError ? t('Kiểm tra lại số. Nếu đúng là lệch, ghi lý do rồi gửi.') : null}
+            />
           </div>
         )}
-      </section>
-
-      <IssuesBox
-        issues={issues}
-        mismatch={mismatch}
-        ai={canEdit ? null : closing.ai_note}
-        aiStatus={canEdit ? null : closing.ai_status}
-        editCount={closing.edit_count}
-        forManager={isManager && !canEdit}
-      />
-
-      {canEdit ? (
-        <div className="card">
-          <textarea
-            placeholder={hasError ? 'Lý do lệch (bắt buộc) – vd: trả thiếu tiền thối 36.000đ' : 'Ghi chú (nếu có) – vd: lý do chi, ai rút tiền két'}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <div className="seg">
-            <button className="btn" disabled={busy} onClick={() => act('save')}>
-              <Icon name="floppy" /> Lưu nháp
-            </button>
-            <button className="btn primary grow" disabled={busy} onClick={() => act('submit')}>
-              <Icon name="send" /> {busy ? 'Đang gửi…' : closing.status === 'submitted' ? 'Cập nhật chốt ca' : 'Gửi chốt ca'}
-            </button>
+        {canEdit ? (
+          <div className="card note-part">
+            <label htmlFor="cash-note">{hasError ? t('Lý do lệch (bắt buộc)') : t('Ghi chú (nếu có)')}</label>
+            <textarea id="cash-note" rows={2} placeholder={hasError ? t('Vd: trả thiếu tiền thối 36.000đ') : t('Vd: lý do chi, ai rút tiền két')} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
+        ) : (
+          closing.note && <div className="card note-part"><b>{t('Ghi chú của thu ngân:')}</b> {closing.note}</div>
+        )}
+        {canEdit ? (
+          <div className="card sticky-actions book-bar">
+            <Msg text={msg} />
+            <div className="book-bar-info">
+              <b className={diff == null ? 'muted' : diff ? 'text-red' : 'text-green'}>{diff == null ? t('Két chưa đủ số') : diff ? t`Két lệch ${signed(diff)}` : t('Két khớp')}</b>
+              <span className="muted">{items.filter((it) => it.actual !== '').length}/{t`${items.length} món`}</span>
+            </div>
+            <div className="book-bar-btns">
+              <button className="btn ghost" disabled={busy} onClick={() => act('save')}>{t('Lưu nháp')}</button>
+              <button className="btn primary" disabled={busy} onClick={() => act('submit')}>{busy ? t('Đang gửi…') : closing.status === 'submitted' ? t('Cập nhật phiếu') : t('Gửi chốt ca')}</button>
+            </div>
+          </div>
+        ) : (
           <Msg text={msg} />
-        </div>
-      ) : (
-        closing.note && (
-          <div className="card small">
-            <b>Ghi chú của thu ngân:</b> {closing.note}
-          </div>
-        )
-      )}
+        )}
+        {children}
+      </aside>
     </div>
   );
 }

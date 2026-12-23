@@ -2,20 +2,23 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { api, getToken, setToken } from './api.js';
-import Layout from './Layout.jsx';
+import Layout from './shell/Layout.jsx';
 import Login from '../modules/auth/Login.jsx';
 import Today from '../modules/reports/Today.jsx';
+import SendPhotos from '../modules/reports/SendPhotos.jsx';
 import Reports from '../modules/reports/Reports.jsx';
 import Session from '../modules/reports/Session.jsx';
 import ReviewQueue from '../modules/reports/ReviewQueue.jsx';
 import ManageSlots from '../modules/manage/ManageSlots.jsx';
 import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
+import Books from '../modules/stock/Books.jsx';
 import StockBook from '../modules/stock/StockBook.jsx';
 import StockPrint from '../modules/stock/StockPrint.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
 import Cashier from '../modules/cash/Cashier.jsx';
 import AiPage from '../modules/assistant/AiPage.jsx';
+import { t } from './lang/index.js';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -52,7 +55,7 @@ export default function App() {
     setUser(null);
   };
 
-  if (!ready) return <div className="center muted">Đang tải…</div>;
+  if (!ready) return <div className="center muted">{t('Đang tải…')}</div>;
 
   return (
     <AuthCtx.Provider value={{ user, login, logout, setUser }}>
@@ -67,9 +70,11 @@ export default function App() {
           }
         >
           <Route index element={<Today />} />
+          <Route path="gui-anh" element={<SendPhotos />} />
           <Route path="bao-cao" element={<Session />} />
           <Route path="danh-sach" element={<Reports />} />
           <Route path="tai-khoan" element={<Account />} />
+          <Route path="so-sach" element={<Books />} />
           <Route path="so-ton-bar" element={<StockBook key="bar" book="bar" />} />
           <Route path="so-ton-quay" element={<StockBook key="quay" book="quay" />} />
           <Route path="duyet" element={<RequireAuth manager><ReviewQueue /></RequireAuth>} />

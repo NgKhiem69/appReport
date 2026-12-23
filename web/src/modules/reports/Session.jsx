@@ -1,196 +1,137 @@
-// Trang 1 phiên báo cáo (/bao-cao?s=mã): nộp ảnh, tích checklist, gửi; quản lý xem kết quả
+// Trang 1 báo cáo (/bao-cao?s=mã). Nhân viên: chụp ảnh, tích checklist, gửi. Quản lý: so ảnh, duyệt
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import QRCode from 'qrcode';
-import { api, ROLE_LABEL, hhmm, dateVN } from '../../core/api.js';
-import { StatusBadges } from './SessionList.jsx';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { api } from '../../core/api.js';
 import { useAuth, isManager } from '../../core/App.jsx';
-import { Icon, ERR, Msg } from '../../core/Icon.jsx';
-import ItemCard from './session/ItemCard.jsx';
-import ZaloPanel from './session/ZaloPanel.jsx';
+import SessionHead from './session/SessionHead.jsx';
+import PhotoCard from './session/PhotoCard.jsx';
+import PhotoViewer from './session/PhotoViewer.jsx';
 import ChecklistCard from './session/ChecklistCard.jsx';
+import ReviewBar from './session/ReviewBar.jsx';
+import DoneCard from './session/DoneCard.jsx';
+import ZaloPanel from './session/ZaloPanel.jsx';
+import { t } from '../../core/lang/index.js';
+import './session/session.css';
 
 export default function Session() {
-  const { user } = useAuth();
   const [params] = useSearchParams();
   const code = params.get('s');
+  if (!code) return <div className="error">{t('Thiếu mã báo cáo trong đường link.')}</div>;
+  return <SessionPage key={code} code={code} />; // đổi sang báo cáo khác thì bắt đầu lại từ đầu
+}
+
+function SessionPage({ code }) {
+  const { user } = useAuth();
+  const { reload } = useOutletContext();
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
-  const [msg, setMsg] = useState('');
-  const [verdicts, setVerdicts] = useState({});
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [qr, setQr] = useState('');
   const [ck, setCk] = useState({ checklist: [], incident: '' });
+  const [verdicts, setVerdicts] = useState({}); // { idẢnh: 'dat' | 'khong_dat' } quản lý vừa chọn, chưa lưu
+  const [viewing, setViewing] = useState(null); // { item, side }
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(''); // 'sent' | 'approved' | 'rejected'
 
-  const load = useCallback(() => {
-    if (!code) return;
-    return api('/sessions/' + code)
-      .then((d) => {
-        setData(d);
-        setCk({ checklist: d.checklist || [], incident: d.incident || '' });
-        setErr('');
-      })
-      .catch((e) => setErr(e.message));
+  const load = useCallback(async () => {
+    try {
+      const d = await api('/sessions/' + code);
+      setData(d);
+      return d;
+    } catch (e) {
+      setErr(e.message);
+    }
   }, [code]);
-
   useEffect(() => {
-    load();
+    load().then((d) => d && setCk({ checklist: d.checklist || [], incident: d.incident || '' }));
   }, [load]);
 
   // Tự làm mới khi AI còn đang chấm
-  const pendingAi = data?.items.some((i) => i.photo?.ai_status === 'pending');
+  const waitingAi = data?.items.some((i) => i.photo?.ai_status === 'pending');
   useEffect(() => {
-    if (!pendingAi) return;
+    if (!waitingAi) return;
     const t = setInterval(load, 4000);
     return () => clearInterval(t);
-  }, [pendingAi, load]);
+  }, [waitingAi, load]);
 
-  useEffect(() => {
-    if (data?.session.link) QRCode.toDataURL(data.session.link, { margin: 1, width: 220 }).then(setQr);
-  }, [data?.session.link]);
+  if (!data) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
+  if (done) return <DoneCard kind={done} code={code} />;
 
-  if (!code) return <div className="error">Thiếu mã báo cáo trong đường link.</div>;
-  if (err && !data) return <div className="error">{err}</div>;
-  if (!data) return <div className="muted">Đang tải…</div>;
+  const { session: s, items, submission: sub, can_edit: canEdit, can_review: canReview, ai_enabled: aiEnabled } = data;
+  const judging = canReview && !canEdit;
+  const empty = !items.length && !ck.checklist.length;
+  const missing = items.filter((i) => !i.photo?.url).length;
+  const undone = ck.checklist.filter((c) => !c.done).length;
 
-  const { session: s, items, submission: sub, can_edit, can_review, ai_enabled } = data;
-  const uploaded = items.filter((i) => i.photo?.url).length;
-
+  const run = async (kind, send) => {
+    setBusy(true);
+    setErr('');
+    try {
+      await send();
+      setDone(kind);
+      window.scrollTo(0, 0);
+      reload(); // cập nhật số đỏ trên nút máy ảnh
+    } catch (e) {
+      setErr(e.message);
+      load();
+    } finally {
+      setBusy(false);
+    }
+  };
   const upload = async (itemId, file) => {
     const form = new FormData();
     form.append('photo', file);
     await api(`/sessions/${code}/items/${itemId}/photo`, { method: 'POST', form });
     await load();
   };
-
-  const submit = async () => {
-    setBusy(true);
-    setMsg('');
-    try {
-      await api(`/sessions/${code}/submit`, {
-        method: 'POST',
-        body: { done: ck.checklist.filter((c) => c.done).map((c) => c.id), incident: ck.incident },
-      });
-      setMsg('Đã gửi báo cáo, chờ quản lý duyệt.');
-      await load();
-    } catch (e) {
-      setMsg(ERR + e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const review = async (status) => {
-    setBusy(true);
-    setMsg('');
-    try {
-      await api(`/reviews/${sub.id}`, { method: 'POST', body: { status, note, photos: verdicts } });
-      setMsg(status === 'approved' ? 'Đã duyệt: Đạt.' : 'Đã đánh dấu Không đạt.');
-      setVerdicts({});
-      await load();
-    } catch (e) {
-      setMsg(ERR + e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const fillFromAi = () => {
-    const v = {};
-    for (const i of items) if (i.photo?.ai_verdict) v[i.photo.id] = i.photo.ai_verdict === 'dat' ? 'dat' : 'khong_dat';
-    setVerdicts(v);
-  };
+  const submit = () =>
+    run('sent', () =>
+      api(`/sessions/${code}/submit`, { method: 'POST', body: { done: ck.checklist.filter((c) => c.done).map((c) => c.id), incident: ck.incident } }),
+    );
+  const review = (status, note) => run(status, () => api('/reviews/' + sub.id, { method: 'POST', body: { status, note, photos: verdicts } }));
+  const useAi = () =>
+    setVerdicts(Object.fromEntries(items.filter((i) => i.photo?.ai_verdict).map((i) => [i.photo.id, i.photo.ai_verdict === 'dat' ? 'dat' : 'khong_dat'])));
+  const badTitles = items.filter((i) => i.photo && (verdicts[i.photo.id] ?? i.photo.manager_verdict) === 'khong_dat').map((i) => i.title);
 
   return (
-    <>
-      <Link to="/danh-sach" className="back">
-        <Icon name="chevron-left" /> Danh sách báo cáo
-      </Link>
-      <div className="card head-card">
-        <div className="grow">
-          <h2>{s.slot_name}</h2>
-          <div className="muted">
-            {s.branch_name} · {dateVN(s.date)} · khung {hhmm(s.opens_at)} · hạn {hhmm(s.deadline_at)} · nhận đến {hhmm(s.closes_at)}
-          </div>
-          <div className="muted">
-            Vai trò: {ROLE_LABEL[s.role]}
-            {sub?.submitter_name && ` · Phụ trách: ${sub.submitter_name}`}
-            {sub?.submitted_at && ` · nộp lúc ${hhmm(sub.submitted_at)}`}
-          </div>
-          <StatusBadges state={s.state} subStatus={sub?.status} timeliness={sub?.timeliness} />
-          {sub?.reviewed_at && (
-            <div className="muted small">
-              Duyệt bởi {sub.reviewer_name} lúc {hhmm(sub.reviewed_at)}
-              {sub.review_note && ` – "${sub.review_note}"`}
-            </div>
-          )}
-          {s.state === 'het_gio' && (!sub || sub.status === 'draft') && <div className="text-red">Khung này đã hết giờ nhận báo cáo.</div>}
-          {s.state === 'chua_mo' && <div className="text-orange">Khung chưa mở, quay lại lúc {hhmm(s.opens_at)}.</div>}
-          {sub?.status === 'rejected' && can_edit && <div className="text-orange">Báo cáo không đạt – hãy chụp lại và gửi lại.</div>}
-        </div>
-        {qr && (
-          <div className="qr">
-            <img src={qr} alt="QR" />
-            <small className="muted">Quét để mở form</small>
-          </div>
-        )}
+    <div className="ses">
+      <SessionHead s={s} sub={sub} canEdit={canEdit} />
+      {empty && <div className="card muted">{t('Khung này chưa có ảnh nào phải chụp. Quản lý thêm ở trang Khung & ảnh mẫu.')}</div>}
+
+      <div className="ses-photos">
+        {items.map((it) => (
+          <PhotoCard
+            key={it.id}
+            item={it}
+            canEdit={canEdit}
+            canJudge={judging}
+            verdict={it.photo && verdicts[it.photo.id]}
+            setVerdict={(id, v) => setVerdicts((x) => ({ ...x, [id]: v }))}
+            onUpload={upload}
+            onView={(item, side) => setViewing({ item, side })}
+            aiEnabled={aiEnabled}
+          />
+        ))}
       </div>
 
-      {!items.length && !ck.checklist.length && <div className="card muted">Khung này chưa có hạng mục nào. Quản lý cần thêm trong “Khung & ảnh mẫu”.</div>}
-
-      {items.map((it, i) => (
-        <ItemCard
-          key={it.id}
-          idx={i + 1}
-          item={it}
-          canEdit={can_edit}
-          canReview={can_review}
-          verdict={it.photo ? verdicts[it.photo.id] : undefined}
-          setVerdict={(pid, v) => setVerdicts((x) => ({ ...x, [pid]: v }))}
-          onUpload={upload}
-          aiEnabled={ai_enabled}
-        />
-      ))}
-
-      <ChecklistCard code={code} value={ck} onChange={setCk} canEdit={can_edit} />
-
-      <Msg text={msg} />
-
-      {can_edit && (items.length > 0 || ck.checklist.length > 0) && (
-        <div className="card sticky-actions">
-          <span className="muted">
-            {[items.length ? `Đã có ${uploaded}/${items.length} ảnh` : '', ck.checklist.length ? `tích ${ck.checklist.filter((c) => c.done).length}/${ck.checklist.length} mục` : '']
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-          <button className="btn primary" disabled={busy || uploaded < items.length} onClick={submit}>
-            {busy ? 'Đang gửi…' : 'Gửi báo cáo'}
-          </button>
-        </div>
-      )}
-
-      {isManager(user) && <ZaloPanel code={s.code} notifiedAt={s.notified_at} />}
-
-      {can_review && (
-        <div className="card review-box">
-          <b>Quản lý duyệt</b>
-          {ai_enabled && (
-            <button className="btn small ghost" onClick={fillFromAi}>
-              Điền theo gợi ý AI
-            </button>
-          )}
-          <textarea placeholder="Ghi chú / lý do (bắt buộc khi Không đạt)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <div className="seg">
-            <button className="btn primary" disabled={busy} onClick={() => review('approved')}>
-              <Icon name="check-lg" /> Đạt
-            </button>
-            <button className="btn danger" disabled={busy} onClick={() => review('rejected')}>
-              <Icon name="x-lg" /> Không đạt
-            </button>
+      <aside className="ses-side">
+        <ChecklistCard code={code} value={ck} onChange={setCk} canEdit={canEdit} />
+        {isManager(user) && <ZaloPanel code={s.code} notifiedAt={s.notified_at} />}
+        {err && <div className="error">{err}</div>}
+        {canEdit && !empty && (
+          <div className="card sticky-actions ses-actions">
+            <div className="ses-steps">
+              {items.length > 0 && <Step done={!missing} text={missing ? t`Còn ${missing} ảnh` : t('Đủ ảnh')} />}
+              {ck.checklist.length > 0 && <Step done={!undone} text={undone ? t`${undone} việc chưa tích` : t('Xong checklist')} />}
+            </div>
+            <button className="btn primary block" disabled={busy || missing > 0} onClick={submit}>{busy ? t('Đang gửi…') : t('Gửi báo cáo')}</button>
           </div>
-        </div>
-      )}
-    </>
+        )}
+        {judging && (
+          <ReviewBar decided={sub.status !== 'pending'} badTitles={badTitles} aiReady={items.some((i) => i.photo?.ai_verdict)} onUseAi={useAi} busy={busy} onReview={review} />
+        )}
+      </aside>
+      {viewing && <PhotoViewer item={viewing.item} start={viewing.side} onClose={() => setViewing(null)} />}
+    </div>
   );
 }
+
+const Step = ({ done, text }) => <span className={done ? 'on' : ''}><i className={'bi bi-' + (done ? 'check-circle-fill' : 'circle')} /> {text}</span>;

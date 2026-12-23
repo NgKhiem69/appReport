@@ -1,0 +1,15 @@
+/* Trang Trợ lý AI (quản lý) */
+.ai-page section > .section:first-child { margin-top: 8px; }
+.ask { display: grid; gap: 12px; }
+.ask > * { margin: 0; }
+.ask h3 { font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ask > .muted { margin-bottom: -8px; font-size: 14px; }
+.ai-knowledge > .btn { width: 100%; min-height: 48px; margin-bottom: 14px; }
+.ai-knowledge > input { margin-bottom: 14px; }
+.card.ai-bot { padding-top: 8px; }
+.ai-bot p { margin: 4px 0 0; font-size: 14px; }
+@media (min-width: 940px) {
+  .ai-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
+  .ai-knowledge { grid-column: 2; grid-row: 1 / span 2; }
+  .ai-knowledge > .btn { width: auto; }
+}

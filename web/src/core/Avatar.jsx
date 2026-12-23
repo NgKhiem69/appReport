@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { api } from './api.js';
 import { Icon } from './Icon.jsx';
+import { t } from './lang/index.js';
 
 const initial = (name) => (String(name || '?').trim().split(/\s+/).pop()[0] || '?').toUpperCase();
 
@@ -42,18 +43,18 @@ export function AvatarEditor({ user, size = 96, onChange }) {
   };
   return (
     <div className="avatar-edit">
-      <button type="button" className="avatar-btn" onClick={() => input.current?.click()} disabled={busy} title="Đổi ảnh đại diện">
+      <button type="button" className="avatar-btn" onClick={() => input.current?.click()} disabled={busy} title={t('Đổi ảnh đại diện')}>
         <Avatar user={user} size={size} />
         <span className="avatar-cam"><Icon name={busy ? 'hourglass-split' : 'camera-fill'} /></span>
       </button>
       <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
       <div className="avatar-actions">
         <button type="button" className="link" disabled={busy} onClick={() => input.current?.click()}>
-          {user.avatar ? 'Đổi ảnh' : 'Thêm ảnh'}
+          {user.avatar ? t('Đổi ảnh') : t('Thêm ảnh')}
         </button>
         {user.avatar && (
-          <button type="button" className="link danger" disabled={busy} onClick={() => confirm('Xóa ảnh đại diện?') && run(() => api(`/users/${user.id}/avatar`, { method: 'DELETE' }))}>
-            Xóa ảnh
+          <button type="button" className="link danger" disabled={busy} onClick={() => confirm(t('Xóa ảnh đại diện?')) && run(() => api(`/users/${user.id}/avatar`, { method: 'DELETE' }))}>
+            {t('Xóa ảnh')}
           </button>
         )}
       </div>

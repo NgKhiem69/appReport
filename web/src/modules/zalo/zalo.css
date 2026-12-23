@@ -1,0 +1,18 @@
+/* Trang Kết nối Zalo */
+.zalo-account header { display: flex; align-items: flex-start; gap: 12px; }
+.zalo-account h3, .zalo-branches h3 { font-size: 18px; font-weight: 600; }
+.zalo-account .notice { margin: 14px 0 0; }
+.zalo-account .seg { margin-top: 16px; }
+.zalo-account .seg .btn { min-height: 48px; flex: 1; }
+.zalo-qr { display: grid; justify-items: center; gap: 10px; margin-top: 16px; text-align: center; }
+.zalo-qr img { width: 220px; height: 220px; padding: 8px; border-radius: 16px; background: #fff; }
+.zalo-qr p { margin: 0; max-width: 300px; }
+.zalo-branches { display: grid; gap: 14px; align-items: start; }
+.zalo-branches .card { margin: 0; min-width: 0; }
+.zalo-branches .field { margin: 12px 0 6px; }
+.save-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+.section .link { font-size: 14px; font-weight: 600; min-height: 32px; }
+@media (min-width: 940px) {
+  .zalo-branches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .zalo-account .seg .btn { flex: none; }
+}

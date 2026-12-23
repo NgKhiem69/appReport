@@ -1,0 +1,8 @@
+/* Vòng đếm ngược */
+.ring { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; text-align: center; font-variant-numeric: tabular-nums; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 7; stroke: var(--sf2); }
+.ring circle + circle { stroke: var(--act); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.ring.low circle + circle { stroke: var(--red); }
+.ring b { display: block; font-size: 18px; font-weight: 600; line-height: 1.1; }
+.ring small { display: block; font-size: 12px; color: var(--muted); }

@@ -1,20 +1,29 @@
 // Trang Sổ tồn bar / Sổ tồn quầy: tab Sổ theo ngày, Lịch sử, Danh mục món
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, dateVN, todayVN } from '../../core/api.js';
+import { api, dateVN } from '../../core/api.js';
 import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import StockSheet from './StockSheet.jsx';
 import StockItems from './StockItems.jsx';
 import MonthExports from './MonthExports.jsx';
-import '../cash/cash.css';
 import './stock.css';
-import DateInput from '../../core/DateInput.jsx';
+import DayNav from '../../core/DayNav.jsx';
+import { t } from '../../core/lang/index.js';
 
+const TABS = [['sheet', t('Ghi sổ')], ['history', t('Lịch sử')], ['items', t('Danh mục')]];
 const META = {
-  bar: { roles: ['barista'], who: 'pha chế', path: '/so-ton-bar' },
-  quay: { roles: ['barista', 'server', 'cashier'], who: 'nhân viên', path: '/so-ton-quay' },
+  bar: { roles: ['barista'], who: t('pha chế'), path: '/so-ton-bar' },
+  quay: { roles: ['barista', 'server', 'cashier'], who: t('nhân viên'), path: '/so-ton-quay' },
 };
+
+/** Kết quả 1 sổ trong danh sách: [màu nhãn, chữ] */
+function resultOf(r) {
+  if (r.status === 'draft') return ['red', t('Không gửi')];
+  if (r.errors) return ['red', t`${r.errors} chỗ sai`];
+  if (r.warns) return ['orange', t`${r.warns} cần xem`];
+  return ['green', t('Khớp')];
+}
 
 function History({ book, manager, admin }) {
   const [rows, setRows] = useState(null);
@@ -22,7 +31,7 @@ function History({ book, manager, admin }) {
   const load = () => api(`/stock/${book}/history`).then((d) => setRows(d.sheets)).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = async (r) => {
-    if (!confirm(`Xóa hẳn sổ ngày ${dateVN(r.date)} (${r.branch_name})? Không khôi phục được.\nSổ ngày sau sẽ lấy tồn đầu từ sổ gần nhất còn lại.`)) return;
+    if (!confirm(t`Xóa hẳn sổ ngày ${dateVN(r.date)} (${r.branch_name})? Không khôi phục được.\nSổ ngày sau sẽ lấy tồn đầu từ sổ gần nhất còn lại.`)) return;
     try {
       await api('/stock/sheets/' + r.code, { method: 'DELETE' });
       load();
@@ -30,33 +39,36 @@ function History({ book, manager, admin }) {
       setErr(e.message);
     }
   };
-  if (!rows) return err ? <div className="error">{err}</div> : <div className="muted">Đang tải…</div>;
+  if (!rows) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
   return (
-    <div className="history">
-      {manager && <MonthExports admin={admin} onDone={load} />}
+    <>
       {err && <div className="error">{err}</div>}
-      {!rows.length && <div className="card muted">Chưa có sổ nào trong 30 ngày qua.</div>}
-      {rows.map((r) => (
-        <div key={r.code} className="card closing-row">
-          <Link to={`${META[book].path}?s=${r.code}`} className="grow plain">
-            <b>{dateVN(r.date)}</b> <span className="muted">· {r.branch_name}</span>
-            <div className="muted small">{r.user_name || 'Chưa ai nhập'}{r.edit_count ? ` · sửa ${r.edit_count} lần` : ''}</div>
-          </Link>
-          {r.status === 'draft' ? (
-            <span className="badge red">Không gửi</span>
-          ) : r.errors ? (
-            <span className="badge red">{r.errors} sai sót</span>
-          ) : r.warns ? (
-            <span className="badge orange">{r.warns} cần xem</span>
-          ) : (
-            <span className="badge green">Khớp</span>
+      <div className="book">
+        <div className="book-main">
+          {!rows.length && <div className="card muted">{t('Chưa có sổ nào trong 30 ngày qua.')}</div>}
+          {rows.length > 0 && (
+            <div className="card hist">
+              {rows.map((r) => {
+                const [tone, label] = resultOf(r);
+                return (
+                  <div key={r.code} className="hist-row">
+                    <Link to={`${META[book].path}?s=${r.code}`} className="grow">
+                      <b>{dateVN(r.date)}</b>
+                      <small>{[admin && r.branch_name, r.user_name || t('Chưa ai ghi'), r.edit_count && t`sửa ${r.edit_count} lần`].filter(Boolean).join(' · ')}</small>
+                    </Link>
+                    {r.status === 'confirmed' && <span className="text-green" title={t('Quản lý đã xác nhận')}><Icon name="check2-circle" /></span>}
+                    <span className={'badge ' + tone}>{label}</span>
+                    <Link className="icon-btn" aria-label={t('Xem hoặc tải PDF')} title={t('Xem hoặc tải PDF')} to={`/so-ton/in/${r.code}`}><Icon name="file-earmark-pdf" /></Link>
+                    {admin && <button className="icon-btn danger" aria-label={t('Xóa sổ này')} title={t('Xóa sổ này')} onClick={() => remove(r)}><Icon name="trash" /></button>}
+                  </div>
+                );
+              })}
+            </div>
           )}
-          {r.status === 'confirmed' && <span className="badge green"><Icon name="check2" /></span>}
-          <Link className="icon-btn" title="Xem / tải PDF, sao chép ảnh" to={`/so-ton/in/${r.code}`}><Icon name="file-earmark-pdf" /></Link>
-          {admin && <button className="icon-btn danger" title="Xóa sổ này" onClick={() => remove(r)}><Icon name="trash" /></button>}
         </div>
-      ))}
-    </div>
+        {manager && <aside className="book-side"><MonthExports admin={admin} onDone={load} /></aside>}
+      </div>
+    </>
   );
 }
 
@@ -95,25 +107,23 @@ export default function StockBook({ book }) {
   }, [book, code, date, branchId, tab, allowed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
 
-  if (!allowed) return <div className="card muted">Sổ này dành cho {META[book].who} và quản lý.</div>;
+  if (!allowed) return <div className="card muted">{t('Sổ này dành cho')} {META[book].who} {t('và quản lý.')}</div>;
 
   return (
     <>
-      <div className="tabs">
-        <button className={tab === 'sheet' ? 'on' : ''} onClick={() => setParams({})}><Icon name="journal-text" /> Sổ theo ngày</button>
-        <button className={tab === 'history' ? 'on' : ''} onClick={() => setParams({ tab: 'history' })}><Icon name="clock-history" /> Lịch sử</button>
-        {manager && <button className={tab === 'items' ? 'on' : ''} onClick={() => setParams({ tab: 'items' })}><Icon name="list-ul" /> Danh mục món</button>}
+      <div className="switch book-tabs">
+        {TABS.map(([k, label]) => (k !== 'items' || manager) && (
+          <button key={k} aria-pressed={tab === k} onClick={() => tab !== k && setParams(k === 'sheet' ? {} : { tab: k })}>{label}</button>
+        ))}
       </div>
-      {(tab === 'sheet' || tab === 'items') && (
-        <div className="toolbar">
+      {tab !== 'history' && (
+        <div className="book-tools">
           {branches.length > 1 && (
-            <select value={branchId} onChange={(e) => { setBranchId(Number(e.target.value)); setParams(tab === 'items' ? { tab } : {}); }}>
+            <select value={branchId} aria-label={t('Chi nhánh')} onChange={(e) => { setBranchId(Number(e.target.value)); setParams(tab === 'items' ? { tab } : {}); }}>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           )}
-          {tab === 'sheet' && (
-            <DateInput value={date} max={todayVN()} onChange={(e) => { setDate(e.target.value); setParams({}); }} />
-          )}
+          {tab === 'sheet' && <DayNav value={date} onChange={(d) => { setDate(d); setParams({}); }} />}
         </div>
       )}
       {err && <div className="error">{err}</div>}
@@ -122,7 +132,7 @@ export default function StockBook({ book }) {
       ) : tab === 'items' ? (
         <StockItems book={book} branchId={branchId} />
       ) : !data ? (
-        !err && <div className="muted">Đang tải…</div>
+        !err && <div className="muted">{t('Đang tải…')}</div>
       ) : (
         <StockSheet key={data.sheet.code} data={data} reload={load} manager={manager} />
       )}

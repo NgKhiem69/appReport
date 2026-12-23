@@ -1,26 +1,18 @@
-// Ô nhập số tiền có định dạng 1.000.000
-import { Icon } from '../../../core/Icon.jsx';
+// 1 ô tiền: nhãn bên trái, ô nhập bên phải, tự thêm dấu chấm hàng nghìn
 import { digits, money } from './fmt.js';
 
-/** Một ô tiền: nhãn + giải thích bên trái, ô nhập lớn bên phải (hoặc số khi chỉ xem) */
-export default function MoneyField({ label, icon, help, value, onChange, editable, locked, count, big, lockText }) {
-  const shown = value === '' || value == null ? '' : !count && value !== '-' ? Number(value).toLocaleString('vi-VN') : value;
+export default function MoneyField({ label, help, value, onChange, count }) {
+  const shown = value === '' || value == null ? '' : value !== '-' ? Number(value).toLocaleString('vi-VN') : value;
   return (
-    <label className={'mf' + (big ? ' big' : '') + (locked ? ' locked' : '')}>
-      <span className="mf-icon">
-        <Icon name={icon} />
-      </span>
-      <span className="mf-text">
-        <b>{label}</b>
-        {(locked ? lockText : help) && <small>{locked ? lockText : help}</small>}
-      </span>
-      {editable && !locked ? (
+    <label className="mf">
+      <span className="grow">{label}{help && <small>{help}</small>}</span>
+      {onChange ? (
         <span className="mf-input">
-          <input inputMode="numeric" value={shown} placeholder="0" onChange={(e) => onChange(digits(e.target.value))} />
+          <input inputMode="numeric" autoComplete="off" value={shown} placeholder="0" onChange={(e) => onChange(digits(e.target.value))} />
           <em>{count ? 'bill' : 'đ'}</em>
         </span>
       ) : (
-        <span className="mf-value">{count ? (value ?? '–') : money(value)}</span>
+        <b>{count ? (value === '' || value == null ? '–' : value) : money(value)}</b>
       )}
     </label>
   );

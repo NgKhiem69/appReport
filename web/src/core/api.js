@@ -1,4 +1,5 @@
 // Gọi API (tự gắn token đăng nhập), định dạng ngày giờ theo giờ Việt Nam, nhãn cờ cảnh báo
+import { t, ts } from './lang/index.js';
 const KEY = 'sr_token';
 
 export const getToken = () => localStorage.getItem(KEY);
@@ -20,54 +21,54 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     setToken(null);
     const next = encodeURIComponent(location.pathname + location.search);
     location.href = '/dang-nhap?next=' + next;
-    throw new Error(data.error || 'Phiên đăng nhập hết hạn');
+    throw new Error(ts(data.error) || t('Phiên đăng nhập hết hạn'));
   }
-  if (!res.ok) throw new Error(data.error || 'Lỗi ' + res.status);
+  if (!res.ok) throw new Error(ts(data.error) || t('Lỗi ') + res.status);
   return data;
 }
 
 export const ROLE_LABEL = {
-  admin: 'Quản trị',
-  manager: 'Quản lý',
-  barista: 'Pha chế',
-  server: 'Phục vụ',
-  cashier: 'Thu ngân',
+  admin: t('Quản trị'),
+  manager: t('Quản lý'),
+  barista: t('Pha chế'),
+  server: t('Phục vụ'),
+  cashier: t('Thu ngân'),
 };
 export const STAFF_ROLES = ['barista', 'server', 'cashier'];
 
 export const STATE_LABEL = {
-  chua_mo: 'Chưa mở',
-  dang_mo: 'Đang mở',
-  tre: 'Đang trễ',
-  het_gio: 'Hết giờ',
+  chua_mo: t('Chưa mở'),
+  dang_mo: t('Đang mở'),
+  tre: t('Đang trễ'),
+  het_gio: t('Hết giờ'),
 };
 
 export const SUB_LABEL = {
-  none: 'Chưa nộp',
-  draft: 'Đang làm',
-  pending: 'Chờ duyệt',
-  approved: 'Đạt',
-  rejected: 'Không đạt',
+  none: t('Chưa nộp'),
+  draft: t('Đang làm'),
+  pending: t('Chờ duyệt'),
+  approved: t('Đạt'),
+  rejected: t('Không đạt'),
 };
 
 export const FLAG_LABEL = {
-  anh_trung_lap: 'Ảnh trùng với ảnh đã nộp trước đây',
-  khong_dau_thoi_gian: 'Không thấy dấu thời gian (Timemark)',
-  sai_ngay: 'Ngày trên ảnh khác ngày báo cáo',
-  ngoai_gio: 'Giờ trên ảnh nằm ngoài giờ nhận báo cáo',
-  chup_tre: 'Chụp trễ (sau giờ đổi ca, trong 15 phút cho phép)',
-  trung_ma_anh: 'Mã ảnh đã được dùng ở báo cáo khác',
-  khac_vi_tri: 'AI cho rằng chụp sai khu vực',
+  anh_trung_lap: t('Ảnh trùng với ảnh đã nộp trước đây'),
+  khong_dau_thoi_gian: t('Không thấy dấu thời gian (Timemark)'),
+  sai_ngay: t('Ngày trên ảnh khác ngày báo cáo'),
+  ngoai_gio: t('Giờ trên ảnh nằm ngoài giờ nhận báo cáo'),
+  chup_tre: t('Chụp trễ (sau giờ đổi ca, trong 15 phút cho phép)'),
+  trung_ma_anh: t('Mã ảnh đã được dùng ở báo cáo khác'),
+  khac_vi_tri: t('AI cho rằng chụp sai khu vực'),
 };
 
 export const WEEKDAYS = [
-  ['1', 'T2'],
-  ['2', 'T3'],
-  ['3', 'T4'],
-  ['4', 'T5'],
-  ['5', 'T6'],
-  ['6', 'T7'],
-  ['0', 'CN'],
+  ['1', t('T2')],
+  ['2', t('T3')],
+  ['3', t('T4')],
+  ['4', t('T5')],
+  ['5', t('T6')],
+  ['6', t('T7')],
+  ['0', t('CN')],
 ];
 
 export const hhmm = (iso) =>

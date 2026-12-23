@@ -4,9 +4,10 @@ import { Link, useParams } from 'react-router-dom';
 import { api, dateVN, hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import { fmt } from './calc.js';
+import { t } from '../../core/lang/index.js';
 import './print.css';
 
-const STATUS = { draft: 'Chưa gửi', submitted: 'Đã gửi', confirmed: 'Quản lý đã xác nhận' };
+const STATUS = { draft: t('Chưa gửi'), submitted: t('Đã gửi'), confirmed: t('Quản lý đã xác nhận') };
 const back = (s) => `/${s.book === 'bar' ? 'so-ton-bar' : 'so-ton-quay'}?s=${s.code}`;
 
 /** Trang sổ tồn dạng giấy (giống sổ của quán): xem, in, tải PDF */
@@ -39,7 +40,7 @@ export default function StockPrint() {
       if (navigator.clipboard && window.ClipboardItem) {
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          setMsg('Đã sao chép ảnh – dán (Ctrl+V, hoặc giữ ô nhập → Dán) vào Zalo hoặc tin nhắn.');
+          setMsg(t('Đã sao chép ảnh – dán (Ctrl+V, hoặc giữ ô nhập → Dán) vào Zalo hoặc tin nhắn.'));
           return;
         } catch {
           /* thử cách khác */
@@ -54,9 +55,9 @@ export default function StockPrint() {
       a.href = URL.createObjectURL(blob);
       a.download = file.name;
       a.click();
-      setMsg('Máy không cho sao chép ảnh – đã tải ảnh về.');
+      setMsg(t('Máy không cho sao chép ảnh – đã tải ảnh về.'));
     } catch (e) {
-      if (e.name !== 'AbortError') setErr('Không tạo được ảnh: ' + e.message);
+      if (e.name !== 'AbortError') setErr(t('Không tạo được ảnh: ') + e.message);
     } finally {
       setBusy(false);
     }
@@ -78,14 +79,14 @@ export default function StockPrint() {
         .from(paper.current)
         .save();
     } catch (e) {
-      setErr('Không tạo được PDF: ' + e.message);
+      setErr(t('Không tạo được PDF: ') + e.message);
     } finally {
       setBusy(false);
     }
   };
 
   if (err) return <div className="print-page"><div className="error">{err}</div></div>;
-  if (!s) return <div className="print-page muted">Đang tải…</div>;
+  if (!s) return <div className="print-page muted">{t('Đang tải…')}</div>;
 
   // Đánh số + gộp ô nhóm như sổ giấy
   const rows = [];
@@ -100,10 +101,10 @@ export default function StockPrint() {
   return (
     <div className="print-page">
       <div className="print-bar no-print">
-        <Link className="btn ghost" to={back(s)}><Icon name="arrow-left" /> Quay lại sổ</Link>
-        <button className="btn primary" onClick={download} disabled={busy}><Icon name="download" /> {busy === 'pdf' ? 'Đang tạo PDF…' : 'Tải PDF'}</button>
-        <button className="btn ghost" onClick={copyImage} disabled={busy}><Icon name="copy" /> {busy === 'img' ? 'Đang tạo ảnh…' : 'Sao chép ảnh'}</button>
-        <button className="btn ghost" onClick={() => window.print()}><Icon name="printer" /> In</button>
+        <Link className="btn ghost" to={back(s)}><Icon name="arrow-left" /> {t('Quay lại sổ')}</Link>
+        <button className="btn primary" onClick={download} disabled={busy}><Icon name="download" /> {busy === 'pdf' ? t('Đang tạo PDF…') : t('Tải PDF')}</button>
+        <button className="btn ghost" onClick={copyImage} disabled={busy}><Icon name="copy" /> {busy === 'img' ? t('Đang tạo ảnh…') : t('Sao chép ảnh')}</button>
+        <button className="btn ghost" onClick={() => window.print()}><Icon name="printer" /> {t('In')}</button>
       </div>
 
       {msg && <div className="print-bar no-print ok-msg">{msg}</div>}

@@ -1,0 +1,100 @@
+// Bố cục chung: máy tính có menu trái, điện thoại có thanh 5 nút; thanh trên cùng có trợ lý AI, chuông, cài đặt
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth, isManager } from '../App.jsx';
+import { ROLE_LABEL, api, todayVN } from '../api.js';
+import { Icon } from '../Icon.jsx';
+import Bell from '../Bell.jsx';
+import ChatBox from '../../modules/assistant/ChatBox.jsx';
+import { needsPhotos } from '../../modules/reports/state.js';
+import { PAGES } from './nav.js';
+import Sidebar from './Sidebar.jsx';
+import TabBar from './TabBar.jsx';
+import Settings from './Settings.jsx';
+import { t } from '../lang/index.js';
+
+/** Tên gọi trong lời chào: hai chữ cuối, vd "Nguyễn Quốc Bảo" → "Quốc Bảo". Tên chức danh ("Quản trị hệ thống") thì giữ nguyên */
+function shortName(name) {
+  const last = String(name || '').trim().split(/\s+/).slice(-2);
+  return last.every((w) => w[0] !== w[0]?.toLowerCase()) ? last.join(' ') : name;
+}
+
+/** Khung báo cáo hôm nay của người đăng nhập, tự tải lại mỗi 30 giây và khi đổi trang */
+function useToday(path) {
+  const [today, setToday] = useState({ data: null, err: '' });
+  const load = useCallback(
+    () =>
+      api('/sessions?mine=1&date=' + todayVN())
+        .then((data) => setToday({ data, err: '' }))
+        .catch((e) => setToday((t) => ({ ...t, err: e.message }))),
+    [],
+  );
+  useEffect(() => {
+    load();
+    const id = setInterval(load, 30000);
+    return () => clearInterval(id);
+  }, [load, path]);
+  return { ...today, reload: load };
+}
+
+/** Quản lý: số phiếu chốt ca bị lệch đang chờ xác nhận */
+function useCashAlerts(user, path) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!isManager(user)) return;
+    const load = () => api('/cash/pending-count').then((d) => setCount(d.count)).catch(() => {});
+    load();
+    const id = setInterval(load, 60000);
+    return () => clearInterval(id);
+  }, [user, path]);
+  return count;
+}
+
+export default function Layout() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const nav = useNavigate();
+  const [settings, setSettings] = useState(false);
+  const [chat, setChat] = useState(false);
+  const today = useToday(pathname);
+  const cashAlerts = useCashAlerts(user, pathname);
+  const todo = useMemo(() => (today.data?.sessions || []).filter(needsPhotos).length, [today.data]);
+
+  useEffect(() => {
+    setSettings(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  const page = PAGES[pathname];
+  // Về trang vừa xem; mở thẳng từ link Zalo thì chưa có trang trước, về trang cha
+  const goBack = () => (window.history.state?.idx > 0 ? nav(-1) : nav(page.back, { replace: true }));
+  const home = pathname === '/';
+  const place = `${user.branch_name || t('Tất cả chi nhánh')} · ${user.roles.map((r) => ROLE_LABEL[r] || r).join(', ')}`;
+
+  return (
+    <div className="shell">
+      <Sidebar user={user} todo={todo} cashAlerts={cashAlerts} place={place} />
+      <main>
+        <header className="topbar">
+          {page?.back && (
+            <button className={'round-btn' + (pathname === '/bao-cao' ? '' : ' only-phone')} onClick={goBack} aria-label={t('Quay lại')}><Icon name="chevron-left" /></button>
+          )}
+          <div className="topbar-title">
+            <h1>{home ? t`Chào ${shortName(user.name)}` : page?.label}</h1>
+            {home && <small>{place}</small>}
+          </div>
+          <button className={'round-btn' + (page?.back ? ' only-desk' : '')} onClick={() => setChat(true)} aria-label={t('Hỏi trợ lý AI')} title={t('Hỏi trợ lý AI')}><Icon name="robot" /></button>
+          <Bell manager={isManager(user)} />
+          <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
+        </header>
+        <div className="content">
+          <Outlet context={today} />
+        </div>
+      </main>
+      {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
+      {pathname !== '/bao-cao' && <TabBar todo={todo} cashAlerts={cashAlerts} />}
+      <ChatBox open={chat} setOpen={setChat} />
+      {settings && <Settings onClose={() => setSettings(false)} />}
+    </div>
+  );
+}

@@ -1,13 +1,15 @@
 // Tab "Theo tháng": lịch cả tháng (giống lịch Windows), mỗi ngày 4 chấm = 4 ca (khớp / chờ / lệch / chưa gửi).
-// Bấm 1 ngày → hiện các ca chốt của ngày đó ngay bên dưới; nút mở sang tab Lịch sử của ngày đó.
+// Bấm 1 ngày → hiện các ca chốt của ngày đó; nút mở sang tab Lịch sử của ngày đó.
 import { useEffect, useMemo, useState } from 'react';
 import { api, dateVN, todayVN } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
-import { money } from './form/fmt.js';
-import DayShifts, { shiftTone } from './DayShifts.jsx';
+import { money, signed } from './form/fmt.js';
+import DayShifts from './DayShifts.jsx';
+import { isOff, shiftTone } from './shift.js';
 import CashExports from './CashExports.jsx';
+import { t } from '../../core/lang/index.js';
 
-export const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+export const WEEKDAY = [t('CN'), t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7')];
 export const weekday = (ymd) => WEEKDAY[new Date(ymd + 'T12:00:00+07:00').getDay()];
 const pad = (n) => String(n).padStart(2, '0');
 const ymOf = (y, m) => `${y}-${pad(m)}`; // m: 1..12
@@ -16,7 +18,7 @@ export const addMonths = (ym, n) => {
   const t = y * 12 + (m - 1) + n;
   return ymOf(Math.floor(t / 12), (t % 12) + 1);
 };
-const short = (n) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('vi-VN') + 'tr' : n ? Math.round(n / 1000) + 'k' : '');
+const short = (n) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('vi-VN') + t('tr') : n ? Math.round(n / 1000) + 'k' : '');
 
 /** Tải dữ liệu 1 tháng (/api/cash/month) – bỏ kết quả cũ khi đổi tháng / chi nhánh liên tục */
 export function useCashMonth(month, branchId) {
@@ -36,12 +38,13 @@ export function useCashMonth(month, branchId) {
   return { data, err };
 }
 
-/** 6 tuần × 7 ngày bắt đầu từ Chủ nhật, có cả ngày cuối tháng trước / đầu tháng sau (mờ) như lịch Windows */
+/** Đủ các tuần của tháng × 7 ngày bắt đầu từ Chủ nhật, có cả ngày cuối tháng trước / đầu tháng sau (mờ) như lịch Windows */
 function calendarDays(ym) {
   const [y, m] = ym.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
   const start = new Date(first.getTime() - first.getUTCDay() * 86400000);
-  return Array.from({ length: 42 }, (_, i) => new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10));
+  const weeks = Math.ceil((first.getUTCDay() + new Date(Date.UTC(y, m, 0)).getUTCDate()) / 7);
+  return Array.from({ length: weeks * 7 }, (_, i) => new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10));
 }
 
 export default function MonthView({ branchId, manager, admin, onOpen, onHistory }) {
@@ -56,7 +59,7 @@ export default function MonthView({ branchId, manager, admin, onOpen, onHistory 
   const shifts = days.flatMap((d) => d.shifts);
   const due = shifts.filter((s) => s.status !== 'draft' || s.closed);
   const sent = shifts.filter((s) => s.status !== 'draft');
-  const bad = sent.filter((s) => s.mismatch !== 'khop');
+  const bad = sent.filter(isOff);
   const revenue = days.reduce((a, d) => a + d.cash_sales + d.transfer + d.delivery_app, 0);
   const diff = days.reduce((a, d) => a + d.cash_diff, 0);
 
@@ -74,17 +77,23 @@ export default function MonthView({ branchId, manager, admin, onOpen, onHistory 
 
   return (
     <>
-      {manager && <CashExports admin={admin} branchId={branchId} />}
+      {err && <div className="error">{err}</div>}
+      {data && (
+        <div className="stats">
+          <div className="card stat"><small>{t('Doanh thu tháng')}</small><b>{money(revenue)}</b></div>
+          <div className="card stat"><small>{t('Ca đã gửi')}</small><b>{sent.length}/{due.length}</b></div>
+          <div className="card stat"><small>{t('Ca lệch')}</small><b className={bad.length ? 'text-red' : 'text-green'}>{bad.length}</b></div>
+          <div className="card stat"><small>{t('Tổng lệch két')}</small><b className={diff ? 'text-red' : 'text-green'}>{diff ? signed(diff) : t('Khớp')}</b></div>
+        </div>
+      )}
+
+      <div className="month">
       <div className="card cal">
         <div className="cal-head">
-          <b>Tháng {month.split('-').reverse().join('/')}</b>
-          <div className="cal-nav">
-            {month !== thisMonth && (
-              <button className="btn ghost small" onClick={() => go(thisMonth)}>Hôm nay</button>
-            )}
-            <button className="cal-arrow" aria-label="Tháng trước" onClick={() => go(addMonths(month, -1))}><Icon name="caret-up-fill" /></button>
-            <button className="cal-arrow" aria-label="Tháng sau" disabled={month >= thisMonth} onClick={() => go(addMonths(month, 1))}><Icon name="caret-down-fill" /></button>
-          </div>
+          <h3 className="grow">{t('Tháng')} {month.split('-').reverse().join('/')}</h3>
+          {month !== thisMonth && <button className="btn small" onClick={() => go(thisMonth)}>{t('Hôm nay')}</button>}
+          <button className="icon-btn" aria-label={t('Tháng trước')} onClick={() => go(addMonths(month, -1))}><Icon name="chevron-left" /></button>
+          <button className="icon-btn" aria-label={t('Tháng sau')} disabled={month >= thisMonth} onClick={() => go(addMonths(month, 1))}><Icon name="chevron-right" /></button>
         </div>
         <div className="cal-grid">
           {WEEKDAY.map((w) => <div key={w} className="cal-wd">{w}</div>)}
@@ -110,33 +119,22 @@ export default function MonthView({ branchId, manager, admin, onOpen, onHistory 
           })}
         </div>
         <div className="cal-legend muted small">
-          <span><i className="tone-ok" /> Đã xác nhận, khớp</span>
-          <span><i className="tone-wait" /> Đã gửi, chờ xác nhận</span>
-          <span><i className="tone-bad" /> Lệch</span>
-          <span><i className="tone-miss" /> Hết giờ chưa gửi</span>
-          <span>4 chấm = 4 ca trong ngày</span>
+          <span>{t('Mỗi chấm là 1 ca:')}</span>
+          <span><i className="tone-ok" /> {t('Khớp')}</span>
+          <span><i className="tone-wait" /> {t('Chờ xác nhận')}</span>
+          <span><i className="tone-bad" /> {t('Lệch')}</span>
+          <span><i className="tone-miss" /> {t('Bỏ lỡ')}</span>
         </div>
       </div>
 
-      {err && <div className="error">{err}</div>}
-      {data && (
-        <div className="stats">
-          <div className="card stat"><small>Doanh thu tháng</small><b>{money(revenue)}</b></div>
-          <div className="card stat"><small>Ca đã gửi</small><b>{sent.length}/{due.length}</b></div>
-          <div className="card stat"><small>Ca lệch</small><b className={bad.length ? 'text-red' : 'text-green'}>{bad.length}</b></div>
-          <div className="card stat"><small>Tổng lệch két</small><b className={diff ? 'text-red' : 'text-green'}>{diff ? (diff > 0 ? '+' : '') + money(diff) : 'Khớp'}</b></div>
-        </div>
-      )}
-
       {picked && data && (
         <div className="cal-picked">
-          <div className="cal-picked-head">
-            <h3>Ca chốt ngày {weekday(picked)} {dateVN(picked)}</h3>
-            <button className="btn ghost small" onClick={() => onHistory(picked)}><Icon name="clock-history" /> Mở trong Lịch sử</button>
-          </div>
-          {pickedDay ? <DayShifts day={pickedDay} onOpen={onOpen} /> : <div className="card muted">Ngày này không có ca chốt nào.</div>}
+          <h2 className="section">{weekday(picked)}, {dateVN(picked)} <button className="link" onClick={() => onHistory(picked)}>{t('Mở trong Lịch sử')}</button></h2>
+          {pickedDay ? <DayShifts day={pickedDay} onOpen={onOpen} /> : <div className="card muted">{t('Ngày này không có ca chốt nào.')}</div>}
         </div>
       )}
+      </div>
+      {manager && <CashExports admin={admin} branchId={branchId} />}
     </>
   );
 }
