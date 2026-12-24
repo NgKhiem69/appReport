@@ -17,3 +17,13 @@
 .bcard-shifts small { display: block; margin-bottom: 7px; white-space: nowrap; font-size: 12px; }
 .bcard-dots { display: flex; flex-wrap: wrap; gap: 4px; }
 .bcard-dots i { flex: none; width: 17px; height: 17px; min-height: 0; padding: 0; margin: 0; border-radius: 5px; }
+
+/* Tổng quan: hàng nút ghi nhanh, các ô số tiền */
+.home-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.home-tools:empty { display: none; }
+.home-tools .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; }
+.figure { display: block; }
+.figure .bi { color: var(--act); font-size: 15px; margin-right: 3px; }
+@media (hover: hover) { .figure:hover { border-color: var(--act); } }
+@media (min-width: 1200px) { .home-figures { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .home-tools .btn { flex: 1 1 0; padding: 9px 8px; white-space: nowrap; } }

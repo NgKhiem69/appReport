@@ -18,13 +18,14 @@ export const upload = multer({
 export const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 /** Nén ảnh thành JPEG (cạnh dài tối đa 1600px, vẫn đọc được dấu Timemark), trả về đường dẫn tương đối */
-export async function saveJpeg(buffer, subdir) {
+export async function saveJpeg(buffer, subdir, size = 1600) {
   const dir = path.join(UPLOAD_DIR, subdir);
   fs.mkdirSync(dir, { recursive: true });
   const name = crypto.randomBytes(12).toString('hex') + '.jpg';
   await sharp(buffer)
     .rotate()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' }) // ảnh nền trong suốt: JPEG không có trong suốt nên lót nền trắng
     .jpeg({ quality: 82 })
     .toFile(path.join(dir, name));
   return path.posix.join(subdir.replace(/\\/g, '/'), name);

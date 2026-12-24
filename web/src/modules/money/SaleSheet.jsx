@@ -34,7 +34,7 @@ export default function SaleSheet({ branchId, funds, onClose, onDone }) {
               <span>{t('phần')}</span>
             </div>
           ))}
-          {data && !dishes.length && <p className="muted">{t('Chưa có món nào. Thêm món ở Sổ tồn kho, mục Món.')}</p>}
+          {data && !dishes.length && <p className="muted">{t('Chưa có món nào. Thêm ở trang Món và giá vốn.')}</p>}
         </div>
       )}
       <Picks label={t('Kênh bán')} options={CHANNELS} value={v.channel} onPick={set('channel')} />

@@ -2,10 +2,12 @@
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'sr_ui';
-const DEFAULTS = { color: 'la', mode: 'light', bar: 'pill', lang: 'vi' };
+const VERSION = 2; // tăng khi đổi màu mặc định: máy nào còn lưu bản cũ thì về màu mặc định mới
+const DEFAULTS = { v: VERSION, color: 'do', mode: 'light', bar: 'pill', lang: 'vi' };
 
-// [nền nút, chữ trên nút, chữ màu chủ đạo trên nền sáng, tên]
+// [nền nút, chữ trên nút, chữ màu chủ đạo trên nền sáng, tên, (nền tối) nền nút, (nền tối) chữ chủ đạo]
 export const COLORS = {
+  do: ['#890016', '#ffffff', '#890016', 'Đỏ', '#b3263c', '#ffa9b1'],
   la: ['#bbd0ae', '#2c3f25', '#3d5a33', 'Lá'],
   bien: ['#a9cbe0', '#16384d', '#1f5474', 'Biển'],
   dat: ['#f0b79a', '#592510', '#8a3d1c', 'Đất'],
@@ -19,8 +21,9 @@ export const LANGS = [['vi', 'Tiếng Việt'], ['en', 'English']];
 
 const read = () => {
   try {
-    const v = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    return COLORS[v.color] ? v : { ...v, color: DEFAULTS.color };
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const v = { ...DEFAULTS, ...saved, v: VERSION };
+    return saved.v === VERSION && COLORS[v.color] ? v : { ...v, color: DEFAULTS.color };
   } catch {
     return DEFAULTS;
   }
@@ -34,14 +37,14 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)');
 export function applyPrefs() {
   const root = document.documentElement;
   const dark = prefs.mode === 'dark' || (prefs.mode === 'auto' && systemDark.matches);
-  const [ac, aci, act] = COLORS[prefs.color];
+  const [ac, aci, act, , darkAc = ac, darkAct = ac] = COLORS[prefs.color];
   root.dataset.mode = dark ? 'dark' : 'light';
   root.dataset.bar = prefs.bar;
   root.lang = prefs.lang;
-  root.style.setProperty('--ac', ac);
+  root.style.setProperty('--ac', dark ? darkAc : ac);
   root.style.setProperty('--aci', aci);
-  root.style.setProperty('--act', dark ? ac : act);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1c1d1a' : '#e5dfd5');
+  root.style.setProperty('--act', dark ? darkAct : act);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#191415' : '#ffffff');
 }
 systemDark.addEventListener('change', applyPrefs);
 

@@ -1,4 +1,4 @@
-// Trang Danh sách báo cáo: lọc theo ngày, trạng thái
+// Trang Danh sách báo cáo: lọc theo ngày, trạng thái. mine=1: nhân viên chỉ thấy khung của vai trò mình, quản lý vẫn thấy hết
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, todayVN } from '../../core/api.js';
@@ -23,7 +23,7 @@ export default function Reports() {
     setData(null);
     setErr('');
     setTone('');
-    api(`/sessions?date=${date}${branch.id ? '&branch_id=' + branch.id : ''}`)
+    api(`/sessions?mine=1&date=${date}${branch.id ? '&branch_id=' + branch.id : ''}`)
       .then(setData)
       .catch((e) => setErr(e.message));
   }, [date, branch.id]);

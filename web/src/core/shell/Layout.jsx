@@ -1,4 +1,4 @@
-// Bố cục chung: máy tính có menu trái, điện thoại có thanh 5 nút; thanh trên cùng có chuông, cài đặt
+// Bố cục chung. Máy tính: menu trái. Điện thoại: nhân viên có thanh nút dưới cùng, quản lý có nút 3 gạch mở menu từ bên trái
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, isManager } from '../App.jsx';
@@ -7,7 +7,7 @@ import { Icon } from '../Icon.jsx';
 import Bell from '../Bell.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
 import { useSavedBranch } from '../branch.js';
-import { PAGES, pageBadges } from './nav.js';
+import { pageAt, pageBadges } from './nav.js';
 import Sidebar from './Sidebar.jsx';
 import TabBar from './TabBar.jsx';
 import Settings from './Settings.jsx';
@@ -55,23 +55,26 @@ export default function Layout() {
   const { pathname } = useLocation();
   const nav = useNavigate();
   const [settings, setSettings] = useState(false);
+  const [menu, setMenu] = useState(false); // menu 3 gạch của quản lý trên điện thoại
+  const manager = isManager(user);
   const branch = useSavedBranch();
   const all = useToday(pathname);
-  // Quản trị đang chọn 1 chi nhánh: trang chủ, trang gửi ảnh và số trên menu chỉ tính chi nhánh đó
+  // Quản trị đang chọn 1 chi nhánh: trang chủ và số trên menu chỉ tính chi nhánh đó
   const today = useMemo(
     () => (branch && all.data ? { ...all, data: { ...all.data, sessions: all.data.sessions.filter((s) => s.branch_id === branch) } } : all),
     [all.data, all.err, branch], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const work = useWork(user, pathname, branch);
   const todo = useMemo(() => (today.data?.sessions || []).filter(needsPhotos).length, [today.data]);
-  const badges = pageBadges(todo, work);
+  const badges = pageBadges(user, todo, work);
 
   useEffect(() => {
     setSettings(false);
+    setMenu(false);
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const page = PAGES[pathname];
+  const page = pageAt(user, pathname);
   // Về trang vừa xem; mở thẳng từ link Zalo thì chưa có trang trước, về trang cha
   const goBack = () => (window.history.state?.idx > 0 ? nav(-1) : nav(page.back, { replace: true }));
   const home = pathname === '/';
@@ -79,26 +82,32 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <Sidebar user={user} badges={badges} place={place} />
+      <Sidebar user={user} badges={badges} place={place} open={menu} onClose={() => setMenu(false)} />
       <main>
         <header className="topbar">
-          {page?.back && (
+          {manager && !page.back && (
+            <button className="round-btn only-phone menu-btn" onClick={() => setMenu(true)} aria-label={t('Mở menu')} aria-expanded={menu}>
+              <Icon name="list" />{badges['/danh-sach'] > 0 && <span className="count">{badges['/danh-sach']}</span>}
+            </button>
+          )}
+          {page.back && (
             <button className={'round-btn' + (pathname === '/bao-cao' ? '' : ' only-phone')} onClick={goBack} aria-label={t('Quay lại')}><Icon name="chevron-left" /></button>
           )}
           <div className="topbar-title">
-            <h1>{home ? t`Chào ${shortName(user.name)}` : page?.label}</h1>
+            <h1>{home && !manager ? t`Chào ${shortName(user.name)}` : page.label}</h1>
             {home && <small>{place}</small>}
           </div>
-          <Bell manager={isManager(user)} />
+          <Bell manager={manager} />
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
         <div className="content">
+          {page.hint && <p className="page-hint muted">{page.hint}</p>}
           <Outlet context={{ ...today, badges }} />
         </div>
       </main>
-      {/* Đang gửi ảnh thì ẩn thanh tab, nhường chỗ cho nút Gửi báo cáo */}
-      {pathname !== '/bao-cao' && <TabBar badges={badges} />}
-      {settings && <Settings onClose={() => setSettings(false)} />}
+      {/* Thanh dưới chỉ nhân viên có. Đang gửi ảnh thì ẩn, nhường chỗ cho nút Gửi báo cáo */}
+      {!manager && pathname !== '/bao-cao' && <TabBar user={user} badges={badges} />}
+      {settings && <Settings manager={manager} onClose={() => setSettings(false)} />}
     </div>
   );
 }

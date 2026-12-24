@@ -53,12 +53,13 @@ server/src/
     notifications/      chuông thông báo
     zalo/               đăng nhập Zalo, soạn tin, gửi tin theo giờ
     stock/              Sổ tồn kho: nguyên liệu, nhập / hủy / kiểm kê, món và công thức
+    daily/              Sổ bánh, Sổ tủ lạnh: nhân viên ghi số mỗi ngày, quản lý xem và sửa
     hours/              chấm công, mức lương, trả lương
     money/              thu chi, 4 quỹ, công nợ, lãi lỗ, nhắc nhở
 web/src/
   main.jsx
   core/                 App (đăng nhập, định tuyến), Layout (menu), api.js, Bell, Icon, styles.css
-  modules/              auth/  reports/  stock/  hours/  money/  manage/  zalo/
+  modules/              auth/  reports/  daily/  stock/  hours/  money/  manage/  zalo/
 ```
 
 ## Test
@@ -94,7 +95,10 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 ## Quy tắc
 
 - Mỗi chi nhánh tự đặt **ca làm** ở trang Khung & ảnh mẫu → **Chỉnh ca**: có mấy ca, giờ vào ca / tan ca, giờ chụp đầu ca, giữa ca, cuối ca. Mặc định 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mọi khung ảnh đều theo ca này.
-- **Sổ tồn kho**: nhân viên chỉ xem số còn lại. Quản lý nhập hàng, hủy hàng, kiểm kê, ghi món và công thức. Giá vốn là bình quân gia quyền, luôn tính lại từ bảng `ingredient_moves`.
+- **Hai giao diện** tự chọn theo vai trò khi đăng nhập. Nhân viên: Chụp báo cáo, Sổ bánh, Sổ tủ lạnh, Tôi (điện thoại có thanh dưới cùng). Quản trị và quản lý: menu trái chia nhóm Tài chính (chỉ quản trị), Kho và món, Nhân sự, Cài đặt (điện thoại mở bằng nút 3 gạch, không có thanh dưới). Menu khai báo ở `web/src/core/shell/nav.js`.
+- **Sổ bánh**: ca sáng ghi số lấy ra, ca tối ghi lấy thêm, cuối ca tối ghi còn lại rồi chốt sổ. Đã hết = lấy ra - còn lại. Chốt rồi hoặc sang ngày khác thì chỉ quản lý sửa được. Thêm sẵn 12 loại bánh kèm ảnh: `npm run menu-banh -- --chi-nhanh "Tên"` (trong `server`).
+- **Sổ tủ lạnh**: quản lý lập danh sách món, nhân viên ghi số lượng mỗi ngày. Hai sổ này đứng riêng, không trừ kho và không vào lãi lỗ.
+- **Sổ tồn kho**: nhân viên không vào được. Quản lý nhập hàng, hủy hàng, kiểm kê, ghi món và công thức. Giá vốn là bình quân gia quyền, luôn tính lại từ bảng `ingredient_moves`.
 - **Chấm công**: quản lý ghi giờ của chi nhánh mình, không thấy tiền lương. Quản trị đặt mức lương, trả lương. Giờ tăng ca tính 150%.
 - **Tài chính** (chỉ quản trị): lãi = doanh thu + thu khác - giá vốn - chi phí - hao hụt - lương theo giờ công. Tiền nhập hàng, trả lương và chuyển quỹ chỉ đổi số dư quỹ, không trừ thẳng vào lãi (riêng phí chuyển tính là chi phí). Số dư quỹ luôn tính từ bảng `money_entries`.
 - Sổ tồn bar, sổ tồn quầy và chốt ca thu ngân đã bỏ (12/2026).
@@ -117,5 +121,5 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 2. ✅ Zalo (zca-js): đăng nhập bằng QR, gửi tin kèm QR và link vào nhóm chi nhánh đúng giờ
 3. ✅ Chuông thông báo
 4. ✅ Nhiều chi nhánh, ca làm riêng từng chi nhánh, chạy thật tại https://hethongquantri.id.vn
-5. ✅ Sổ tồn kho, chấm công, tài chính
+5. ✅ Sổ tồn kho, chấm công, tài chính, sổ bánh, sổ tủ lạnh
 6. Bảng điểm chi nhánh

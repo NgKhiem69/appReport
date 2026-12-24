@@ -9,7 +9,7 @@ import { t } from '../../../core/lang/index.js';
 const ROWS = [
   ['staff', 'people', t('Nhân viên')],
   ['reports', 'camera', t('Báo cáo ảnh')],
-  ['books', 'journal-text', t('Dòng kho, tiền và chấm công')],
+  ['books', 'journal-text', t('Dòng kho, tiền, chấm công, bánh và tủ lạnh')],
 ];
 
 export default function DeleteBranch({ branch, others, onClose, onDone }) {

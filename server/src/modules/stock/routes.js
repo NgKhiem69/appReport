@@ -1,30 +1,27 @@
-// Sổ tồn kho: nguyên liệu, nhập hàng, hủy hàng, kiểm kê, lịch sử. Nhân viên chỉ xem được số lượng còn lại
+// Sổ tồn kho: nguyên liệu, nhập hàng, hủy hàng, kiểm kê, lịch sử. Chỉ quản trị và quản lý dùng, nhân viên không vào được
 import { Router } from 'express';
 import { q, tx } from '../../core/db.js';
-import { auth, isManager, requireManager } from '../../core/auth.js';
+import { auth, requireManager } from '../../core/auth.js';
 import { Refuse, bookBranch, ownRow, pastDay, anyDay, dayRange, money, amountOf, text, log, nowIso, num, vnd } from '../../core/book.js';
 import { vnDateStr } from '../../core/time.js';
 import { fundsOf, fundOf } from '../money/funds.js';
+import { stockAlerts } from '../money/alerts.js';
 import { addEntry, removeEntry } from '../money/entries.js';
 import { addMove, removeMoves, replay } from './ledger.js';
 import dishes from './dishes.js';
 
 const r = Router();
-r.use(auth);
+r.use(auth, requireManager);
 
 r.get('/', (req, res) => {
   const branchId = bookBranch(req);
   const rows = q.all('SELECT * FROM ingredients WHERE branch_id = ? AND active = 1 ORDER BY name', branchId);
-  if (!isManager(req.user)) {
-    return res.json({ ingredients: rows.map((i) => ({ id: i.id, name: i.name, unit: i.unit, qty: i.qty, low: i.qty <= i.min_qty, expiry: i.expiry })) });
-  }
   res.json({
     ingredients: rows.map(({ active, created_at, branch_id, ...i }) => ({ ...i, low: i.qty <= i.min_qty })),
     funds: fundsOf(branchId).map((f) => ({ id: f.id, kind: f.kind })), // quản lý chọn quỹ khi nhập hàng, không kèm số dư
+    alerts: stockAlerts(branchId),
   });
 });
-
-r.use(requireManager);
 
 // ---------- Nguyên liệu ----------
 function cleanIngredient(b, branchId, id = 0) {
@@ -172,7 +169,7 @@ r.get('/moves', (req, res) => {
 r.delete('/moves/:id', (req, res) => {
   const branchId = bookBranch(req);
   const m = ownRow('ingredient_moves', req.params.id, branchId);
-  if (m.kind === 'sale') throw new Refuse('Đơn bán thì xóa ở trang Tài chính');
+  if (m.kind === 'sale') throw new Refuse('Đơn bán thì xóa ở trang Thu chi và bán hàng');
   if (m.kind === 'open') throw new Refuse('Không xóa được tồn ban đầu. Hãy kiểm kê để sửa số');
   const ing = q.get('SELECT name, unit FROM ingredients WHERE id = ?', m.ingredient_id);
   tx(() => {

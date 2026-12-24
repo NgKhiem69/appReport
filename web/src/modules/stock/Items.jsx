@@ -5,7 +5,7 @@ import { Icon } from '../../core/Icon.jsx';
 import Sheet from '../../core/Sheet.jsx';
 import InfoRows from '../../core/InfoRows.jsx';
 import { Field, useSave } from '../../core/Form.jsx';
-import { vnd, num, Empty, FormSheet, QtyInput, DayField } from '../../core/book.jsx';
+import { useOpenFirst, vnd, num, Empty, FormSheet, QtyInput, DayField } from '../../core/book.jsx';
 import ItemForm from './ItemForm.jsx';
 import PurchaseSheet from './PurchaseSheet.jsx';
 import CountSheet from './CountSheet.jsx';
@@ -16,7 +16,8 @@ const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g
 export default function Items({ branchId, stock, reload }) {
   const list = stock.ingredients;
   const [search, setSearch] = useState('');
-  const [sheet, setSheet] = useState(null); // { name: 'view' | 'add' | 'edit' | 'buy' | 'waste' | 'count', id }
+  const first = useOpenFirst();
+  const [sheet, setSheet] = useState(first && { name: list.length ? first : 'add' }); // { name: 'view' | 'add' | 'edit' | 'buy' | 'waste' | 'count', id }
   const item = list.find((i) => i.id === sheet?.id);
   const found = list.filter((i) => plain(i.name).includes(plain(search.trim())));
   const value = list.reduce((s, i) => s + Math.max(0, i.qty) * i.avg_cost, 0);
@@ -43,7 +44,7 @@ export default function Items({ branchId, stock, reload }) {
       </div>
 
       {!list.length ? (
-        <Empty icon="box-seam">{t('Thêm từng nguyên liệu quán đang dùng, kèm số lượng còn lại. Sau đó sang mục Món để ghi công thức.')}</Empty>
+        <Empty icon="box-seam">{t('Thêm từng nguyên liệu quán đang dùng, kèm số lượng còn lại. Sau đó sang trang Món và giá vốn để ghi công thức.')}</Empty>
       ) : (
         <>
           <p className="page-hint muted">{t`${list.length} nguyên liệu, giá trị tồn ${vnd(value)}`}</p>

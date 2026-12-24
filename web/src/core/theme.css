@@ -1,49 +1,52 @@
 /* Bảng màu của app. Mọi file CSS khác chỉ dùng tên biến ở đây, không viết mã màu cứng.
    --ac / --aci / --act (màu chủ đạo) do core/prefs.js đặt theo lựa chọn trong Cài đặt. */
+/* Quy ước: đỏ chủ đạo = nút và mục đang chọn; xanh lá = đã xong / đạt; đỏ cam = lỗi, thiếu. */
 :root {
-  --bg: #e5dfd5;       /* nền trang */
-  --card: #f4f2ec;     /* thẻ, menu */
+  --bg: #ffffff;       /* nền trang */
+  --card: #ffffff;     /* thẻ, menu */
   --panel: var(--card);
-  --sf2: #ebe7de;      /* ô nhập, vùng lõm trong thẻ */
-  --text: #35342e;
-  --muted: #625e54;
-  --line: #d9d3c7;
-  --hi: #fffefa;       /* viền sáng phía trên nút nổi */
-  --sh: 90, 74, 48;    /* màu bóng đổ */
-  --sha: .2;
+  --sf2: #fcf2f3;      /* ô nhập, vùng lõm trong thẻ */
+  --text: #2b1d1f;
+  --muted: #6d5a5c;
+  --line: #efd6d9;     /* kẻ dòng, viền thẻ, viền ô nhập */
+  --hi: #ffffff;       /* viền sáng phía trên nút nổi */
+  --sh: 96, 20, 32;    /* màu bóng đổ */
+  --sha: .08;
+  --shine: rgba(255, 255, 255, .22); /* vệt sáng trên nút màu */
 
-  --ac: #bbd0ae;       /* nền nút chính */
-  --aci: #2c3f25;      /* chữ trên nền --ac */
-  --act: #3d5a33;      /* chữ, viền màu chủ đạo trên nền sáng */
+  --ac: #890016;       /* nền nút chính */
+  --aci: #ffffff;      /* chữ trên nền --ac */
+  --act: #890016;      /* chữ, viền màu chủ đạo trên nền sáng */
+  --soft: color-mix(in srgb, var(--act) 9%, var(--card)); /* nền nhạt cùng tông */
 
-  --green: #3a6b35;  --green-bg: #d5e4cb;
-  --red: #a5372a;    --red-bg: #f3d2ca;
-  --orange: #80560a; --orange-bg: #f3e0b5;
-  --yellow: #80560a; --yellow-bg: #f3e0b5;
-  --blue: #2d5a7b;   --blue-bg: #d2e1ea;
+  --done: #2c7a3c;   --done-ink: #ffffff; /* dấu tích "đã xong" */
+  --green: #2b6a34;  --green-bg: #e2f1e2;
+  --red: #b23508;    --red-bg: #fde7dc;
+  --orange: #80560a; --orange-bg: #fbefcf;
+  --yellow: #80560a; --yellow-bg: #fbefcf;
+  --blue: #2d5a7b;   --blue-bg: #e0ecf4;
   --c1: #2a7fb0;       /* biểu đồ: tiền thu */
   --c2: #c2621b;       /* biểu đồ: chi phí */
 
   --radius: 22px;
-  --raise: inset 0 1px 0 var(--hi), 0 6px 16px rgba(var(--sh), var(--sha)), 0 1px 3px rgba(var(--sh), .14);
+  --raise: 0 0 0 1px var(--line), 0 6px 16px rgba(var(--sh), var(--sha)), 0 1px 3px rgba(var(--sh), .06);
   --spring: cubic-bezier(.34, 1.45, .5, 1);
   --out: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
   accent-color: var(--act);
 }
 :root[data-mode='dark'] {
-  --bg: #1c1d1a;
-  --card: #292b27;
-  --sf2: #33352f;
-  --text: #efede4;
-  --muted: #b3b0a4;
-  --line: #45473f;
-  --hi: #3a3d36;
+  --bg: #191415;
+  --card: #251d1e;
+  --sf2: #322829;
+  --text: #f6eced;
+  --muted: #bfaeb0;
+  --line: #4a3b3d;
+  --hi: #3b3031;
   --sh: 0, 0, 0;
-  --sha: .45;
-  --act: var(--ac);
-  --green: #a9d49b;  --green-bg: #2f4229;
-  --red: #f2a294;    --red-bg: #4e2a24;
+  --sha: .4;
+  --green: #a9d49b;  --green-bg: #2c4229;
+  --red: #ffab8a;    --red-bg: #55291a;
   --orange: #efc66f; --orange-bg: #46391b;
   --yellow: #efc66f; --yellow-bg: #46391b;
   --blue: #a5cbe6;   --blue-bg: #263c4c;

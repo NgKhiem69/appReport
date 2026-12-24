@@ -11,7 +11,7 @@
 .shot img, .shot-ph { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; margin-bottom: 6px; background: var(--sf2); font-size: 22px; }
 .shot:not(.done) img { opacity: .5; filter: saturate(.35); }
 .shot > i { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--card); font-size: 13px; font-style: normal; }
-.shot.done > i { background: var(--ac); color: var(--aci); }
+.shot.done > i { background: var(--done); color: var(--done-ink); }
 
 .home-empty, .home-review { display: flex; align-items: center; gap: 14px; }
 .home-empty > .bi { font-size: 34px; color: var(--act); }
@@ -52,5 +52,4 @@
   .open-card.compact { display: flex; align-items: center; gap: 18px; }
   .open-card.compact .open-head { flex: 1; min-width: 0; }
   .open-card.compact .open-go { margin: 0; flex: none; }
-  .send-list { max-width: 720px; }
 }

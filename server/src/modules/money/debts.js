@@ -48,7 +48,7 @@ r.post('/debts/:id/pay', (req, res) => {
 r.delete('/debts/:id', (req, res) => {
   const branchId = bookBranch(req);
   const d = debtOf(req.params.id, branchId);
-  if (d.from_purchase) throw new Refuse('Khoản nợ này từ lần nhập hàng. Xóa lần nhập ở Sổ tồn kho');
+  if (d.from_purchase) throw new Refuse('Khoản nợ này từ lần nhập hàng. Xóa lần nhập ở Kho nguyên liệu');
   if (d.paid) throw new Refuse('Khoản nợ đã trả một phần. Xóa lần trả trước');
   tx(() => {
     q.run('UPDATE money_entries SET debt_id = NULL WHERE debt_id = ?', d.id);

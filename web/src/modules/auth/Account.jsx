@@ -1,12 +1,10 @@
-// Trang Tôi: ảnh, thông tin của mình, đổi mã PIN, đăng xuất. Quản lý có thêm lối vào các trang quản lý
+// Trang Tôi: ảnh, thông tin của mình, đổi mã PIN, đăng xuất.
 import { useState } from 'react';
 import { dateVN, ROLE_LABEL } from '../../core/api.js';
 import { useAuth } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { AvatarEditor } from '../../core/Avatar.jsx';
 import InfoRows from '../../core/InfoRows.jsx';
-import PageLinks from '../../core/shell/PageLinks.jsx';
-import { managePages } from '../../core/shell/nav.js';
 import InfoSheet from './InfoSheet.jsx';
 import PinSheet from './PinSheet.jsx';
 import { t } from '../../core/lang/index.js';
@@ -19,7 +17,6 @@ const ACTIONS = [
 
 export default function Account() {
   const { user, setUser, logout } = useAuth();
-  const manage = managePages(user);
   const [sheet, setSheet] = useState(''); // '' | 'info' | 'pin'
   const [note, setNote] = useState('');
   const done = (text) => {
@@ -34,13 +31,6 @@ export default function Account() {
         <h2>{user.name}</h2>
         <span className="muted">{user.branch_name || t('Tất cả chi nhánh')}, {user.roles.map((r) => ROLE_LABEL[r]).join(', ')}</span>
       </div>
-
-      {manage.length > 0 && (
-        <section className="only-phone account-manage">
-          <h2 className="section">{t('Quản lý quán')}</h2>
-          <PageLinks pages={manage} />
-        </section>
-      )}
 
       <section className="account-actions">
         <h2 className="section">{t('Tài khoản')}</h2>

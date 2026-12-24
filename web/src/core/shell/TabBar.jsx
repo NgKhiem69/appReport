@@ -1,9 +1,9 @@
-// Thanh 5 nút dưới cùng trên điện thoại; nút giữa (máy ảnh) là gửi ảnh báo cáo
+// Thanh nút dưới cùng trên điện thoại, chỉ nhân viên có
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from '../Icon.jsx';
 import { usePrefs } from '../prefs.js';
-import { PAGES, TABS, tabOf } from './nav.js';
+import { pageAt, tabPages } from './nav.js';
 import { t } from '../lang/index.js';
 
 /** Vị trí viên màu nằm dưới tab đang chọn, đo từ chính nút đó */
@@ -27,34 +27,26 @@ function usePill(active, style) {
   return [box, pos];
 }
 
-export default function TabBar({ badges }) {
+export default function TabBar({ user, badges }) {
   const { pathname } = useLocation();
   const { bar } = usePrefs();
-  const active = tabOf(pathname);
+  const active = pageAt(user, pathname).tab;
   const [box, pill] = usePill(active, bar);
 
-  const tab = (to) => (
-    <Link key={to} to={to} className="tb-item" aria-current={active === to ? 'page' : undefined}>
-      <span className="tb-icon">
-        <Icon name={PAGES[to].icon + (active === to ? '-fill' : '')} />
-        {badges[to] > 0 && <span className="count">{badges[to]}</span>}
-      </span>
-      <span className="tb-label">{PAGES[to].short || PAGES[to].label}</span>
-    </Link>
-  );
   return (
     <nav className="tabbar" aria-label={t('Thanh chính')}>
       <div className="tb-bg" />
-      <svg className="tb-swell" viewBox="0 0 138 24" aria-hidden="true"><path d="M0 24C24 24 30 0 69 0s45 24 69 24z" /></svg>
       <div className="tb-row" ref={box}>
         {pill && <span className="tb-pill" style={pill} />}
-        <div className="tb-half">{TABS.slice(0, 2).map(tab)}</div>
-        <Link to="/gui-anh" className="tb-cam" aria-current={active === '/gui-anh' ? 'page' : undefined}>
-          <span className="tb-disc"><Icon name="camera-fill" /></span>
-          {badges['/gui-anh'] > 0 && <span className="count">{badges['/gui-anh']}</span>}
-          <span className="tb-label">{t('Gửi ảnh')}</span>
-        </Link>
-        <div className="tb-half">{TABS.slice(3).map(tab)}</div>
+        {tabPages().map(({ to, icon, label, short }) => (
+          <Link key={to} to={to} className="tb-item" aria-current={active === to ? 'page' : undefined}>
+            <span className="tb-icon">
+              <Icon name={icon + (active === to ? '-fill' : '')} />
+              {badges[to] > 0 && <span className="count">{badges[to]}</span>}
+            </span>
+            <span className="tb-label">{short || label}</span>
+          </Link>
+        ))}
       </div>
     </nav>
   );

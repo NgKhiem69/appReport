@@ -5,16 +5,18 @@ import { api, getToken, setToken } from './api.js';
 import Layout from './shell/Layout.jsx';
 import Login from '../modules/auth/Login.jsx';
 import Today from '../modules/reports/Today.jsx';
-import SendPhotos from '../modules/reports/SendPhotos.jsx';
 import Reports from '../modules/reports/Reports.jsx';
 import Session from '../modules/reports/Session.jsx';
 import ReviewQueue from '../modules/reports/ReviewQueue.jsx';
 import ManageSlots from '../modules/manage/ManageSlots.jsx';
 import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
-import Stock from '../modules/stock/Stock.jsx';
+import Stock, { DishPage } from '../modules/stock/Stock.jsx';
 import Hours from '../modules/hours/Hours.jsx';
-import Money from '../modules/money/Money.jsx';
+import { ProfitPage, EntriesPage, FundsPage } from '../modules/money/Money.jsx';
+import Cakes from '../modules/daily/Cakes.jsx';
+import Fridge from '../modules/daily/Fridge.jsx';
+import Daily from '../modules/daily/Daily.jsx';
 import ZaloPage from '../modules/zalo/ZaloPage.jsx';
 import { t } from './lang/index.js';
 
@@ -31,6 +33,8 @@ function RequireAuth({ children, manager, admin }) {
   if ((manager && !isManager(user)) || (admin && !isAdmin(user))) return <Navigate to="/" replace />;
   return children;
 }
+/** Trang ghi sổ của nhân viên. Quản lý mở link này thì sang trang quản lý có cùng nội dung */
+const StaffPage = ({ children, to }) => (isManager(useAuth().user) ? <Navigate to={to} replace /> : children);
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -67,16 +71,21 @@ export default function App() {
           }
         >
           <Route index element={<Today />} />
-          <Route path="gui-anh" element={<SendPhotos />} />
           <Route path="bao-cao" element={<Session />} />
           <Route path="danh-sach" element={<Reports />} />
           <Route path="tai-khoan" element={<Account />} />
-          <Route path="so-ton-kho" element={<Stock />} />
+          <Route path="so-banh" element={<StaffPage to="/banh-tu-lanh"><Cakes /></StaffPage>} />
+          <Route path="so-tu-lanh" element={<StaffPage to="/banh-tu-lanh?muc=tu-lanh"><Fridge /></StaffPage>} />
+          <Route path="banh-tu-lanh" element={<RequireAuth manager><Daily /></RequireAuth>} />
+          <Route path="so-ton-kho" element={<RequireAuth manager><Stock /></RequireAuth>} />
           <Route path="duyet" element={<RequireAuth manager><ReviewQueue /></RequireAuth>} />
           <Route path="khung-bao-cao" element={<RequireAuth manager><ManageSlots /></RequireAuth>} />
           <Route path="nhan-vien" element={<RequireAuth manager><ManageStaff /></RequireAuth>} />
           <Route path="cham-cong" element={<RequireAuth manager><Hours /></RequireAuth>} />
-          <Route path="tai-chinh" element={<RequireAuth admin><Money /></RequireAuth>} />
+          <Route path="mon" element={<RequireAuth manager><DishPage /></RequireAuth>} />
+          <Route path="thu-chi" element={<RequireAuth admin><EntriesPage /></RequireAuth>} />
+          <Route path="quy" element={<RequireAuth admin><FundsPage /></RequireAuth>} />
+          <Route path="tai-chinh" element={<RequireAuth admin><ProfitPage /></RequireAuth>} />
           <Route path="zalo" element={<RequireAuth manager><ZaloPage /></RequireAuth>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

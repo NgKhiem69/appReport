@@ -16,6 +16,7 @@ import todoRoutes from '../modules/todo/routes.js';
 import stockRoutes from '../modules/stock/routes.js';
 import hoursRoutes from '../modules/hours/routes.js';
 import moneyRoutes from '../modules/money/routes.js';
+import dailyRoutes from '../modules/daily/routes.js';
 
 export function createApp() {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/stock', stockRoutes);
   app.use('/api/hours', hoursRoutes);
   app.use('/api/money', moneyRoutes);
+  app.use('/api/daily', dailyRoutes);
   app.use('/api', manageRoutes);
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không có API này' }));
 

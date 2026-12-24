@@ -7,10 +7,11 @@ import common from './en/common.js';
 import reports from './en/reports.js';
 import manage from './en/manage.js';
 import books from './en/books.js';
+import daily from './en/daily.js';
 import help from './en/help.js';
 import server from './en/server.js';
 
-const UI = { ...common, ...reports, ...manage, ...books, ...help };
+const UI = { ...common, ...reports, ...manage, ...books, ...daily, ...help };
 
 // Đọc 1 lần khi mở trang. Đổi ngôn ngữ thì trang tải lại (xem Settings.jsx)
 export const isEn = currentLang() === 'en';

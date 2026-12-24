@@ -1,4 +1,4 @@
-// Bảng của Sổ tồn kho, Chấm công và Tài chính (db.js chạy khi khởi động).
+// Bảng của Sổ tồn kho, Chấm công, Tài chính, Sổ bánh và Sổ tủ lạnh (db.js chạy khi khởi động).
 // Không đặt lại tên bảng nằm trong danh sách "Phần đã bỏ" của db.js, vì tên đó bị xóa mỗi lần khởi động
 export const BOOK_TABLES = `
 -- ---- Sổ tồn kho ----
@@ -146,4 +146,35 @@ CREATE TABLE IF NOT EXISTS work_hours (
   UNIQUE (branch_id, user_id, date)
 );
 CREATE INDEX IF NOT EXISTS idx_work_hours ON work_hours(branch_id, date);
+
+-- ---- Sổ bánh, Sổ tủ lạnh (modules/daily). Đứng riêng: không trừ kho, không ảnh hưởng lãi lỗ ----
+CREATE TABLE IF NOT EXISTS daily_items (
+  id INTEGER PRIMARY KEY,
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  book TEXT NOT NULL,                     -- cake: loại bánh | fridge: món trong tủ lạnh
+  name TEXT NOT NULL,
+  unit TEXT NOT NULL,
+  price INTEGER NOT NULL DEFAULT 0,       -- giá bán, chỉ dùng cho bánh
+  photo TEXT,                             -- đường dẫn trong uploads/
+  active INTEGER NOT NULL DEFAULT 1       -- 0 = đã ẩn, số liệu cũ vẫn giữ
+);
+CREATE INDEX IF NOT EXISTS idx_daily_items ON daily_items(branch_id, book);
+CREATE TABLE IF NOT EXISTS daily_counts (
+  item_id INTEGER NOT NULL REFERENCES daily_items(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  step TEXT NOT NULL,                     -- bánh: am sáng lấy ra | pm tối lấy thêm | left còn lại. Tủ lạnh: count
+  qty REAL NOT NULL,
+  user_id INTEGER REFERENCES users(id),   -- người ghi sau cùng
+  user_name TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (item_id, date, step)
+);
+CREATE TABLE IF NOT EXISTS cake_closings ( -- ngày đã chốt sổ bánh: nhân viên không sửa được nữa
+  branch_id INTEGER NOT NULL REFERENCES branches(id),
+  date TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id),
+  user_name TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (branch_id, date)
+);
 `;

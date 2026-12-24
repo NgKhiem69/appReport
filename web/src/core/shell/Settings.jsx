@@ -14,7 +14,7 @@ function Choice({ name, value, options, onPick = (k) => setPref(name, k) }) {
   );
 }
 
-export default function Settings({ onClose }) {
+export default function Settings({ manager, onClose }) {
   const prefs = usePrefs();
   return (
     <Sheet title={t('Cài đặt')} onClose={onClose}>
@@ -38,10 +38,12 @@ export default function Settings({ onClose }) {
         <p>{t('Nền')}</p>
         <Choice name="mode" value={prefs.mode} options={MODES} />
       </section>
-      <section className="only-phone">
-        <p>{t('Kiểu thanh dưới cùng')}</p>
-        <Choice name="bar" value={prefs.bar} options={BARS} />
-      </section>
+      {!manager && (
+        <section className="only-phone">
+          <p>{t('Kiểu thanh dưới cùng')}</p>
+          <Choice name="bar" value={prefs.bar} options={BARS} />
+        </section>
+      )}
       <div className="muted small">{t('Lựa chọn được nhớ riêng trên máy này.')}</div>
     </Sheet>
   );

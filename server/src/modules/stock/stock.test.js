@@ -103,12 +103,10 @@ test('nhập ghi nợ: có công nợ, không trừ quỹ; đã trả một ph�
   assert.equal((await item('Bột')).qty, 0);
 });
 
-test('nhân viên chỉ thấy số lượng, không thấy giá; không sửa được kho; quản lý không vào được tài chính', async () => {
-  const { ingredients, funds } = await call(staff, 'GET', '/stock');
+test('nhân viên không vào được kho, chấm công, tài chính; quản lý không vào được tài chính', async () => {
+  const { ingredients } = await call(manager, 'GET', '/stock');
   assert.ok(ingredients.length);
-  assert.equal(funds, undefined);
-  assert.deepEqual(Object.keys(ingredients[0]).sort(), ['expiry', 'id', 'low', 'name', 'qty', 'unit']);
-  for (const p of ['/stock/moves', '/stock/dishes', '/hours/month', '/money/report']) assert.equal((await t.api(p, { token: staff })).status, 403, p);
+  for (const p of ['/stock', '/stock/moves', '/stock/dishes', '/hours/month', '/money/report']) assert.equal((await t.api(p, { token: staff })).status, 403, p);
   for (const p of ['/money/report', '/money/funds', '/money/entries', '/money/debts', '/money/log']) assert.equal((await t.api(p, { token: manager })).status, 403, p);
   // Quản lý gửi mã chi nhánh khác vẫn chỉ thấy chi nhánh của mình
   t.q.run("INSERT INTO branches (id, name) VALUES (99, 'Khác')");

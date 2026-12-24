@@ -3,7 +3,7 @@
 .book-tabs button { white-space: nowrap; font-size: 15px; }
 .book-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .book-top .btn { min-height: 48px; }
-.book-top input[type='search'] { flex: 1 1 220px; width: auto; min-height: 48px; background-color: var(--card); border-color: transparent; }
+.book-top input[type='search'] { flex: 1 1 220px; width: auto; min-height: 48px; background-color: var(--card); border-color: var(--line); }
 .book-top .btn:not(.primary) { background: var(--card); box-shadow: var(--raise); }
 .book-empty { padding: 36px 24px; text-align: center; color: var(--muted); }
 .book-empty .bi { font-size: 36px; }

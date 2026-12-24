@@ -1,6 +1,6 @@
 // Mảnh ghép dùng chung cho Sổ tồn kho, Chấm công, Tài chính: viết số tiền, ô nhập tiền, chọn quỹ, chọn khoảng ngày, tab trong trang
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, dateVN, todayVN } from './api.js';
 import { Field, useSave } from './Form.jsx';
 import { Icon } from './Icon.jsx';
@@ -47,6 +47,15 @@ export function useTab(options) {
     </div>
   );
   return [tab, bar];
+}
+
+/** Tổng quan bấm "Bán hàng" thì mở trang kia kèm tên bảng cần hiện: <Link state={{ open: 'sale' }}>. Trả về tên đó đúng 1 lần */
+export function useOpenFirst() {
+  const { state, pathname } = useLocation();
+  const nav = useNavigate();
+  const [first] = useState(state?.open || null);
+  useEffect(() => { if (state?.open) nav(pathname, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return first;
 }
 
 /** Ô nhập tiền, tự chấm phần nghìn. value và onChange dùng số (hoặc '' khi trống) */

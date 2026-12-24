@@ -32,10 +32,7 @@ export default {
   '{}/{} khung đạt': '{}/{} slots passed',
 
   // Gửi ảnh
-  'Chưa có khung nào đang mở': 'No slot is open',
-  '{} mở lúc {}, quay lại lúc đó để gửi ảnh.': '{} opens at {}. Come back then to send photos.',
   'Hôm nay không còn khung nào nữa.': 'No more slots today.',
-  'Bạn gửi ảnh cho khung nào?': 'Which slot are the photos for?',
   'Thiếu mã báo cáo trong đường link.': 'The link has no report code.',
   'Khung này chưa có ảnh nào phải chụp. Quản lý thêm ở trang Khung & ảnh mẫu.': 'This slot has no photos to take yet. A manager can add them in Slots & samples.',
   'Còn {} ảnh': '{} photo{s} left',

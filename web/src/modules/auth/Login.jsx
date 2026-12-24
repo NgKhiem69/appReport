@@ -17,10 +17,12 @@ export default function Login() {
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const next = params.get('next') || '/';
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  // Vào trang đầu của đúng giao diện: nhân viên → Chụp báo cáo, quản lý → Tổng quan (cùng địa chỉ "/", Today.jsx chọn theo vai trò).
+  // Riêng link báo cáo gửi trong nhóm Zalo thì mở thẳng báo cáo đó
+  const next = params.get('next') || '';
+  const start = next.startsWith('/bao-cao?') ? next : '/';
 
-  if (user) return <Navigate to={safeNext} replace />;
+  if (user) return <Navigate to={start} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -30,7 +32,7 @@ export default function Login() {
       const d = await api('/auth/login', { method: 'POST', body: { phone, pin } });
       localStorage.setItem('sr_phone', phone);
       login(d.token, d.user);
-      nav(safeNext, { replace: true });
+      nav(start, { replace: true });
     } catch (e) {
       setErr(e.message);
     } finally {
