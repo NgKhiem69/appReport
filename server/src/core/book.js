@@ -36,13 +36,13 @@ export function anyDay(v) {
   if (!isDay(String(v))) throw new Refuse('Ngày không hợp lệ');
   return String(v);
 }
-/** Khoảng ngày xem báo cáo, tối đa 1 năm */
-export function dayRange({ from, to }) {
+/** Khoảng ngày xem báo cáo, mặc định tối đa 1 năm */
+export function dayRange({ from, to }, years = 1) {
   const today = vnDateStr();
   const a = anyDay(from) || today.slice(0, 8) + '01';
   const b = anyDay(to) || today;
   if (a > b) throw new Refuse('Ngày bắt đầu phải trước ngày kết thúc');
-  if (new Date(b) - new Date(a) > 366 * 86400000) throw new Refuse('Xem tối đa 1 năm mỗi lần');
+  if (new Date(b) - new Date(a) > 366 * years * 86400000) throw new Refuse(`Xem tối đa ${years} năm mỗi lần`);
   return [a, b];
 }
 export function cleanMonth(v) {

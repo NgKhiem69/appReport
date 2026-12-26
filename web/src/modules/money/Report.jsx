@@ -1,41 +1,40 @@
-// Lãi lỗ của 1 khoảng ngày, so với khoảng liền trước, kèm biểu đồ và món bán chạy
+// Lãi lỗ của 1 khoảng ngày: các ô số so với khoảng liền trước, biểu đồ, cách tính, món bán chạy
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Icon } from '../../core/Icon.jsx';
 import { useLoad, vnd, num, Loading, RangePicker, rangeOf } from '../../core/book.jsx';
 import { ts, t } from '../../core/lang/index.js';
 import { CHANNEL_LABEL, catLabel } from './labels.js';
 import AlertSheet from './AlertSheet.jsx';
-import Chart from './Chart.jsx';
+import Chart, { CASH_FLOW } from './Chart.jsx';
+import CostRing from './CostRing.jsx';
+import Figures from './Figures.jsx';
 
 const pct = (part, whole) => (whole ? num((part / whole) * 100, 1) + '%' : '');
-/** "tăng 12%" so với kỳ trước */
-function change(now, before) {
-  if (!before) return t('kỳ trước chưa có số');
-  const p = ((now - before) / Math.abs(before)) * 100;
-  return Math.abs(p) < 0.5 ? t('bằng kỳ trước') : p > 0 ? t`tăng ${num(p, 0)}% so với kỳ trước` : t`giảm ${num(-p, 0)}% so với kỳ trước`;
-}
 
 export default function Report({ branchId }) {
   const [range, setRange] = useState(() => rangeOf('month'));
   const [alerts, setAlerts] = useState(false);
-  const { data, err, reload } = useLoad(`/money/report?branch_id=${branchId}&from=${range.from}&to=${range.to}`);
+  const { data, err, reload } = useLoad(`/money/report?branch_id=${branchId}&${range.key === 'all' ? 'all=1' : `from=${range.from}&to=${range.to}`}`);
   const m = data?.now;
   return (
     <>
-      <RangePicker range={range} onChange={setRange} />
+      <RangePicker long range={range} onChange={setRange} />
       {!data ? <Loading err={err} /> : (
         <>
-          <div className="figures">
-            {[[t('Doanh thu'), m.revenue, data.before.revenue], [t('Lợi nhuận gộp'), m.gross, data.before.gross], [m.profit < 0 ? t('Lỗ') : t('Lãi'), m.profit, data.before.profit], [t('Tiền vào trừ tiền ra'), m.cash_in - m.cash_out, data.before.cash_in - data.before.cash_out]].map(([label, now, before]) => (
-              <div key={label} className="card"><small>{label}</small><b className={now < 0 ? 'text-red' : ''}>{vnd(now)}</b><small>{change(now, before)}</small></div>
-            ))}
+          <Figures money={{ ...data, stock: data.stock_value, funds: Object.fromEntries(data.funds.map((f) => [f.kind, f.balance])) }} />
+          <div className="chart-cols">
+            <Chart title={t('Tiền thu và chi phí')} series={data.series} />
+            <CostRing now={m} />
           </div>
+          <Chart title={t('Tiền thật vào và ra')} series={data.series} bars={CASH_FLOW}>
+            <div className="flow-sum">
+              {[[t('Tiền vào'), m.cash_in], [t('Tiền ra'), m.cash_out], [t('Vào trừ ra'), m.cash_in - m.cash_out]].map(([label, n]) => <span key={label}><small>{label}</small><b className={n < 0 ? 'text-red' : ''}>{vnd(n)}</b></span>)}
+            </div>
+          </Chart>
 
           <div className="money-cols">
             <section>
-              <Chart series={data.series} />
-              <h2 className="section">{t('Cách tính')}</h2>
+              <h2 className="section first">{t('Cách tính')}</h2>
               <div className="card pl">
                 <Line label={t('Doanh thu bán hàng')} value={m.revenue} />
                 <Line label={t('Trừ giá vốn')} value={-m.cogs} hint={pct(m.cogs, m.revenue) && t`${pct(m.cogs, m.revenue)} doanh thu`} />
@@ -47,7 +46,6 @@ export default function Report({ branchId }) {
                 <Line sum label={m.profit < 0 ? t('Lỗ') : t('Lãi')} value={m.profit} />
               </div>
               {m.no_dish > 0 && <div className="notice warn">{t`${vnd(m.no_dish)} doanh thu chỉ ghi tổng tiền, chưa có món, nên chưa trừ giá vốn. Lãi thật thấp hơn số trên.`}</div>}
-              <p className="muted small">{t('Tiền nhập hàng không trừ thẳng vào lãi: nó thành hàng trong kho, bán món nào mới trừ vốn món đó. Tiền trả lương cũng vậy, lãi trừ theo giờ đã chấm công.')}</p>
             </section>
 
             <section>
@@ -66,12 +64,6 @@ export default function Report({ branchId }) {
               )}
               {data.channels.length > 0 && <Shares title={t('Kênh bán')} rows={data.channels.map((c) => [CHANNEL_LABEL[c.channel], c.revenue])} whole={m.revenue} />}
               {data.expenses.length > 0 && <Shares title={t('Chi phí')} rows={data.expenses.map((e) => [catLabel(e.category), e.amount])} whole={m.expense} />}
-              <h2 className="section">{t('Tiền và hàng')}</h2>
-              <div className="card pl">
-                <Line label={t('Tiền vào')} value={m.cash_in} />
-                <Line label={t('Tiền ra')} value={-m.cash_out} hint={t`nhập hàng ${vnd(m.purchases)}, trả lương ${vnd(m.payroll)}`} />
-                <Line label={<Link to="/so-ton-kho">{t('Giá trị hàng trong kho')}</Link>} value={data.stock_value} />
-              </div>
             </section>
           </div>
         </>

@@ -118,16 +118,22 @@ const RANGES = [
   ['7d', t('7 ngày'), (d) => [plus(d, -6), d]],
   ['month', t('Tháng này'), (d) => [d.slice(0, 8) + '01', d]],
   ['last', t('Tháng trước'), (d) => { const end = plus(d.slice(0, 8) + '01', -1); return [end.slice(0, 8) + '01', end]; }],
+  ['quarter', t('Quý này'), (d) => [d.slice(0, 5) + String(Math.floor((d.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0') + '-01', d]],
   ['year', t('Năm nay'), (d) => [d.slice(0, 5) + '01-01', d]],
 ];
-export const rangeOf = (key) => { const [from, to] = RANGES.find(([k]) => k === key)[2](todayVN()); return { key, from, to }; };
+// Chỉ trang Lãi lỗ có: khoảng dài, máy chủ gom số theo tháng
+const LONG = [
+  ['5y', t('5 năm'), (d) => [plus(d, -1825), d]],
+  ['all', t('Từ trước đến nay'), (d) => [plus(d, -1825), d]], // trang gửi all=1, máy chủ tự lấy từ ngày đầu có số
+];
+export const rangeOf = (key) => { const [from, to] = [...RANGES, ...LONG].find(([k]) => k === key)[2](todayVN()); return { key, from, to }; };
 
-/** Hàng nút chọn khoảng ngày, có thể tự chọn từ ngày – đến ngày */
-export function RangePicker({ range, onChange }) {
+/** Hàng nút chọn khoảng ngày, có thể tự chọn từ ngày – đến ngày. long = thêm 5 năm, từ trước đến nay */
+export function RangePicker({ range, onChange, long }) {
   return (
     <div className="range">
       <div className="days">
-        {RANGES.map(([k, label]) => <button key={k} type="button" className={'chip' + (range.key === k ? ' on' : '')} aria-pressed={range.key === k} onClick={() => onChange(rangeOf(k))}>{label}</button>)}
+        {(long ? [...RANGES, ...LONG] : RANGES).map(([k, label]) => <button key={k} type="button" className={'chip' + (range.key === k ? ' on' : '')} aria-pressed={range.key === k} onClick={() => onChange(rangeOf(k))}>{label}</button>)}
         <button type="button" className={'chip' + (range.key === 'own' ? ' on' : '')} aria-pressed={range.key === 'own'} onClick={() => onChange({ ...range, key: 'own' })}>{t('Chọn ngày')}</button>
       </div>
       {range.key === 'own' && (

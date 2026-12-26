@@ -96,7 +96,7 @@ export default {
   'Ngày không hợp lệ': 'Invalid date',
   'Chưa tới ngày này': 'That day has not come yet',
   'Ngày bắt đầu phải trước ngày kết thúc': 'The start date must be before the end date',
-  'Xem tối đa 1 năm mỗi lần': 'At most 1 year at a time',
+  'Xem tối đa {} năm mỗi lần': 'At most {} year{s} at a time',
   'Tháng không hợp lệ': 'Invalid month',
   'Số tiền không hợp lệ': 'Invalid amount',
   'Nhập số tiền': 'Enter an amount',

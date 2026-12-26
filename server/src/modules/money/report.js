@@ -39,6 +39,14 @@ export function metrics(branchId, from, to) {
 const shift = (day, n) => new Date(new Date(day).getTime() + n * 86400000).toISOString().slice(0, 10);
 export const addDays = shift;
 
+/** Ngày đầu tiên có số liệu, dùng cho "Từ trước đến nay" */
+export const firstDay = (branchId) =>
+  q.get(
+    `SELECT MIN(d) AS d FROM (SELECT MIN(date) AS d FROM money_entries WHERE branch_id = $b AND deleted_at IS NULL
+     UNION ALL SELECT MIN(date) FROM ingredient_moves WHERE branch_id = $b UNION ALL SELECT MIN(date) FROM work_hours WHERE branch_id = $b)`,
+    { $b: branchId },
+  ).d;
+
 export function report(branchId, from, to) {
   const at = [branchId, from, to];
   const days = (new Date(to) - new Date(from)) / 86400000 + 1;
@@ -48,7 +56,7 @@ export function report(branchId, from, to) {
   // Từng ngày (khoảng dài thì gom theo tháng) để vẽ biểu đồ
   const len = days > 62 ? 7 : 10;
   const series = new Map();
-  for (let d = from; d <= to; d = shift(d, 1)) series.set(d.slice(0, len), { key: d.slice(0, len), revenue: 0, cost: 0 });
+  for (let d = from; d <= to; d = shift(d, 1)) series.set(d.slice(0, len), { key: d.slice(0, len), revenue: 0, cost: 0, cash_in: 0, cash_out: 0 });
   const add = (rows, field) => rows.forEach((x) => { series.get(x.k)[field] += x.n; });
   const key = (col) => `substr(${col}, 1, ${len}) AS k`;
   add(q.all(`SELECT ${key('date')}, SUM(amount) AS n FROM money_entries e WHERE ${ALIVE} AND kind IN ('sale', 'income') GROUP BY k`, ...at), 'revenue');
@@ -57,9 +65,13 @@ export function report(branchId, from, to) {
   add(q.all(`SELECT ${key('e.date')}, SUM(s.qty * s.extra_cost) AS n FROM sale_items s JOIN money_entries e ON e.id = s.entry_id WHERE ${ALIVE} GROUP BY k`, ...at), 'cost');
   add(q.all(`SELECT ${key('w.date')}, SUM(${PAY}) AS n FROM work_hours w LEFT JOIN pay_rates p ON p.user_id = w.user_id WHERE w.branch_id = ? AND w.date BETWEEN ? AND ? GROUP BY k`, ...at), 'cost');
 
+  // Tiền thật vào, ra các quỹ (nhập hàng, trả lương, trả nợ cũng là tiền ra)
+  add(q.all(`SELECT ${key('date')}, SUM(amount) AS n FROM money_entries e WHERE ${ALIVE} AND kind IN (${MONEY_IN}) GROUP BY k`, ...at), 'cash_in');
+  add(q.all(`SELECT ${key('date')}, SUM(CASE WHEN kind = 'transfer' THEN fee ELSE amount END) AS n FROM money_entries e WHERE ${ALIVE} AND kind IN (${MONEY_OUT}, 'transfer') GROUP BY k`, ...at), 'cash_out');
+
   return {
     from, to, now, before,
-    series: [...series.values()].map((x) => ({ key: x.key, revenue: Math.round(x.revenue), cost: Math.round(x.cost) })),
+    series: [...series.values()].map((x) => ({ key: x.key, revenue: Math.round(x.revenue), cost: Math.round(x.cost), cash_in: x.cash_in, cash_out: x.cash_out })),
     dishes: q.all(
       `SELECT s.name, SUM(s.qty) AS qty, SUM(s.qty * s.price) AS revenue,
          ROUND(SUM(s.qty * s.extra_cost) + SUM(COALESCE((SELECT SUM(-m.value) FROM ingredient_moves m WHERE m.sale_item_id = s.id), 0))) AS cost

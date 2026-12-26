@@ -163,7 +163,6 @@ export default {
   'Lợi nhuận gộp': 'Gross profit',
   'Lãi': 'Profit',
   'Lỗ': 'Loss',
-  'Tiền vào trừ tiền ra': 'Net cash flow',
   'kỳ trước chưa có số': 'no figures for the period before',
   'bằng kỳ trước': 'same as the period before',
   'tăng {}% so với kỳ trước': 'up {}% on the period before',
@@ -177,8 +176,6 @@ export default {
   'Trừ hao hụt, hủy hàng': 'Less losses and write-offs',
   'Trừ lương theo giờ công': 'Less pay for hours worked',
   '{} doanh thu chỉ ghi tổng tiền, chưa có món, nên chưa trừ giá vốn. Lãi thật thấp hơn số trên.': '{} of sales has only a total and no dishes, so its cost is not deducted. Real profit is lower.',
-  'Tiền nhập hàng không trừ thẳng vào lãi: nó thành hàng trong kho, bán món nào mới trừ vốn món đó. Tiền trả lương cũng vậy, lãi trừ theo giờ đã chấm công.':
-    'Purchases are not deducted straight away: they become stock, and each dish sold deducts its cost. Wages work the same way: profit deducts the hours recorded.',
   'Cần để ý': 'Needs attention',
   'Đặt mức nhắc': 'Set alerts',
   'Chưa có gì cần để ý.': 'Nothing needs attention.',
@@ -186,12 +183,8 @@ export default {
   '{} phần, vốn {}': '{} sold, cost {}',
   'lãi gộp {}': 'gross {}',
   'Kênh bán': 'Channel',
-  'Tiền và hàng': 'Cash and stock',
-  'nhập hàng {}, trả lương {}': 'purchases {}, wages {}',
-  'Giá trị hàng trong kho': 'Value of stock',
   'Tiền thu': 'Income',
   'Giá vốn, lương và chi phí': 'Goods, pay and expenses',
-  '{}: thu {}, chi phí {}': '{}: income {}, costs {}',
   'Chạm vào một cột để xem số.': 'Tap a bar to see the figures.',
   'Mục tiêu doanh thu mỗi ngày (đ)': 'Daily sales goal (đ)',
   'Để 0 thì không nhắc': '0 means no alert',
@@ -328,7 +321,6 @@ export default {
   'không gồm nhập hàng': 'purchases not included',
   'thành hàng trong kho': 'became stock',
   'giá trị lúc này': 'value right now',
-  'số dư lúc này': 'balance right now',
   'tổng 4 quỹ {}': 'all 4 funds {}',
 
   // Nút dấu cộng và thẻ món
@@ -350,4 +342,19 @@ export default {
   'Bao bì phụ thêm': 'Extra packaging',
   'Bao bì phụ thêm mỗi phần (đ)': 'Extra packaging per serving (đ)',
   'Sửa món và công thức': 'Edit dish and recipe',
+
+  // Lãi lỗ: ô số, biểu đồ, khoảng dài
+  'Quý này': 'This quarter',
+  '5 năm': '5 years',
+  'Từ trước đến nay': 'All time',
+  'mục tiêu mỗi ngày {}': 'daily goal {}',
+  'biên gộp {}%': 'gross margin {}%',
+  'còn nợ phải trả {}': 'still owed to suppliers {}',
+  'chờ POS và app trả {}': 'POS and apps still to pay {}',
+  'Tỷ trọng chi phí': 'Where the money goes',
+  'Hao hụt, hủy hàng': 'Losses and waste',
+  'Kỳ này chưa có số.': 'No figures for this period.',
+  'Tiền thu và chi phí': 'Income and costs',
+  'Tiền thật vào và ra': 'Cash in and out',
+  'Vào trừ ra': 'In minus out',
 };

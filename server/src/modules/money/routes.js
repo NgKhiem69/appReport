@@ -7,9 +7,9 @@ import { addMove, replay } from '../stock/ledger.js';
 import { vnDateStr } from '../../core/time.js';
 import { balances, fundOf } from './funds.js';
 import { addEntry, removeEntry } from './entries.js';
-import { report } from './report.js';
+import { report, firstDay } from './report.js';
 import { moneyAlerts, stockAlerts, settingsOf } from './alerts.js';
-import debts from './debts.js';
+import debts, { debtsOf } from './debts.js';
 
 const r = Router();
 r.use(auth, requireAdmin);
@@ -141,7 +141,14 @@ r.post('/funds/:id/adjust', (req, res) => {
 // ---------- Lãi lỗ, ngưỡng nhắc, lịch sử ----------
 r.get('/report', (req, res) => {
   const branchId = bookBranch(req);
-  res.json({ ...report(branchId, ...dayRange(req.query)), alerts: [...moneyAlerts(branchId, vnDateStr()), ...stockAlerts(branchId)] });
+  const days = req.query.all ? [firstDay(branchId) || vnDateStr(), vnDateStr()] : dayRange(req.query, 5);
+  res.json({
+    ...report(branchId, ...days),
+    funds: balances(branchId).map(({ kind, balance }) => ({ kind, balance })),
+    payable: debtsOf(branchId).reduce((sum, d) => sum + (d.direction === 'payable' ? Math.max(0, d.left) : 0), 0),
+    goal: settingsOf(branchId).revenue_goal,
+    alerts: [...moneyAlerts(branchId, vnDateStr()), ...stockAlerts(branchId)],
+  });
 });
 
 r.get('/settings', (req, res) => res.json({ settings: settingsOf(bookBranch(req)) }));

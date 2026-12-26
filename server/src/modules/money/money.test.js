@@ -43,7 +43,7 @@ test('lãi lỗ: lương tính theo giờ công, trả lương và chuyển qu�
   assert.equal(now.no_dish, 2000000);
   assert.equal(now.profit, 2000000 + 50000 - 320000 - 330000);
   assert.equal(now.cash_in - now.cash_out, 2000000 + 50000 - 300000 - 20000 - 100000);
-  assert.deepEqual(series, [{ key: today, revenue: 2050000, cost: 650000 }]);
+  assert.deepEqual(series, [{ key: today, revenue: 2050000, cost: 650000, cash_in: 2050000, cash_out: 420000 }]);
   assert.deepEqual(expenses.map((e) => e.category), ['Điện, nước, internet', 'Phí chuyển tiền']);
   assert.deepEqual([await balance('pos'), await balance('bank'), await balance('cash')], [1000000, 880000, -250000]);
 });
@@ -72,6 +72,21 @@ test('sửa số dư quỹ: sửa số đầu kỳ không vào báo cáo, ghi ch
   await call('POST', `/money/funds/${funds.cash}/adjust`, { balance: 480000, how: 'diff' });
   assert.equal(await balance('cash'), 480000);
   assert.equal((await get('/money/report')).now.profit, before - 20000);
+});
+
+test('báo cáo: từ trước đến nay, tiền nợ và mục tiêu cho trang Lãi lỗ', async () => {
+  const day = await get(`/money/report?from=${today}&to=${today}`);
+  const all = await get('/money/report?all=1');
+  assert.equal(all.to, today);
+  assert.equal(all.now.revenue, day.now.revenue);
+  assert.equal(all.before.revenue, 0);
+  assert.equal(day.payable, 0);
+  await call('POST', '/money/debts', { direction: 'payable', partner: 'Nhà cung cấp thử', amount: 700000 });
+  const after = await get('/money/report?all=1');
+  assert.equal(after.payable, 700000);
+  assert.equal(after.now.profit, all.now.profit); // nợ không phải chi phí
+  assert.deepEqual(after.funds.map((f) => f.kind), ['cash', 'bank', 'pos', 'app']);
+  assert.equal((await t.api(`/money/report?branch_id=${branch}&from=2020-01-01&to=${today}`, { token: admin })).status, 400);
 });
 
 test('từ chối số liệu sai', async () => {
