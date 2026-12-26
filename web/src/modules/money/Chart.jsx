@@ -1,4 +1,4 @@
-// Biểu đồ 2 cột theo ngày hoặc tháng: tiền thu với chi phí, hoặc tiền vào với tiền ra. Dùng ở Tổng quan và Lãi lỗ
+// Biểu đồ 2 cột theo ngày hoặc tháng: tiền thu với chi phí, hoặc tiền vào với tiền ra. Dùng ở Tổng quan
 import { useState } from 'react';
 import { dateVN } from '../../core/api.js';
 import { vnd, short } from '../../core/book.jsx';

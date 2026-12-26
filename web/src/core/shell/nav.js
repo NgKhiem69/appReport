@@ -20,7 +20,6 @@ const MANAGE_PAGES = {
   '/banh-tu-lanh': { label: t('Bánh và tủ lạnh'), icon: 'basket' },
   '/thu-chi': { label: t('Thu chi và bán hàng'), icon: 'receipt' },
   '/quy': { label: t('Quỹ và công nợ'), icon: 'wallet2' },
-  '/tai-chinh': { label: t('Lãi lỗ'), icon: 'bar-chart' },
   '/so-ton-kho': { label: t('Kho nguyên liệu'), icon: 'box-seam' },
   '/mon': { label: t('Món và giá vốn'), icon: 'cup-hot' },
   '/cham-cong': { label: t('Chấm công'), icon: 'clock' },
@@ -38,7 +37,7 @@ const groupsOf = (user) => {
   if (!isManager(user)) return [['', STAFF_TABS.slice(0, 3)]];
   return [
     ['', ['/', '/danh-sach', '/banh-tu-lanh']],
-    ...(isAdmin(user) ? [[t('Tài chính'), ['/thu-chi', '/quy', '/tai-chinh']]] : []),
+    ...(isAdmin(user) ? [[t('Tài chính'), ['/thu-chi', '/quy']]] : []),
     [t('Kho và món'), ['/so-ton-kho', '/mon']],
     [t('Nhân sự'), ['/cham-cong', '/nhan-vien']],
     [t('Cài đặt'), ['/khung-bao-cao', '/zalo']],
@@ -46,7 +45,7 @@ const groupsOf = (user) => {
 };
 
 /** Trang tiền và kho của quản lý thì có nút dấu cộng thêm nhanh giao dịch */
-const ADD_PAGES = ['/', '/thu-chi', '/quy', '/tai-chinh', '/so-ton-kho', '/mon'];
+const ADD_PAGES = ['/', '/thu-chi', '/quy', '/so-ton-kho', '/mon'];
 export const canQuickAdd = (user, path) => isManager(user) && ADD_PAGES.includes(path);
 
 /** Các nút của thanh dưới trên điện thoại, chỉ nhân viên có. Quản lý dùng nút 3 gạch */

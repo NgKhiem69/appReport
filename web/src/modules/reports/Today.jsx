@@ -1,21 +1,23 @@
-// Trang đầu tiên sau khi đăng nhập. Nhân viên: khung đang mở cần chụp, khung sắp tới, kết quả cả ngày. Quản trị và quản lý: home/AdminHome.jsx
+// Trang đầu tiên sau khi đăng nhập. Nhân viên: khung đang mở cần chụp, khung sắp tới, kết quả cả ngày. Quản lý: home/ManagerHome.jsx. Quản trị: money/Overview.jsx
 import { Link, useOutletContext } from 'react-router-dom';
 import { ROLE_LABEL, dateVN, hhmm } from '../../core/api.js';
-import { useAuth, isManager } from '../../core/App.jsx';
+import { useAuth, isManager, isAdmin } from '../../core/App.jsx';
 import { Icon } from '../../core/Icon.jsx';
 import { needsPhotos, slotParts } from './state.js';
 import OpenCard from './home/OpenCard.jsx';
 import DayBoard from './home/DayBoard.jsx';
-import AdminHome from './home/AdminHome.jsx';
+import ManagerHome from './home/ManagerHome.jsx';
+import Overview from '../money/Overview.jsx';
 import { t } from '../../core/lang/index.js';
 import './home/home.css';
 
 export default function Today() {
   const { user } = useAuth();
   const { data, err } = useOutletContext(); // Layout tải và tự làm mới danh sách này
+  if (isAdmin(user)) return <Overview />;
   if (!data) return err ? <div className="error">{err}</div> : <div className="muted">{t('Đang tải…')}</div>;
 
-  if (isManager(user)) return <AdminHome data={data} err={err} />;
+  if (isManager(user)) return <ManagerHome data={data} err={err} />;
 
   const list = data.sessions;
   const showBranch = new Set(list.map((s) => s.branch_id)).size > 1;

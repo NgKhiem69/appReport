@@ -156,7 +156,6 @@ export default {
   'Tạm ứng': 'Advance',
 
   // Lãi lỗ
-  'Lãi lỗ': 'Profit',
   'Thu chi': 'Entries',
   'Công nợ': 'Debts',
   'Doanh thu': 'Sales',
@@ -177,8 +176,7 @@ export default {
   'Trừ lương theo giờ công': 'Less pay for hours worked',
   '{} doanh thu chỉ ghi tổng tiền, chưa có món, nên chưa trừ giá vốn. Lãi thật thấp hơn số trên.': '{} of sales has only a total and no dishes, so its cost is not deducted. Real profit is lower.',
   'Cần để ý': 'Needs attention',
-  'Đặt mức nhắc': 'Set alerts',
-  'Chưa có gì cần để ý.': 'Nothing needs attention.',
+  'Mục tiêu và mức nhắc': 'Goal and alerts',
   'Món bán': 'Dishes sold',
   '{} phần, vốn {}': '{} sold, cost {}',
   'lãi gộp {}': 'gross {}',
@@ -314,7 +312,6 @@ export default {
   'Lương theo giờ công': 'Wages for hours worked',
   'Tiền nhập hàng': 'Purchases',
   'Hàng trong kho': 'Stock on hand',
-  'tiền bán hàng': 'from sales',
   'chưa có doanh thu': 'no sales yet',
   'doanh thu trừ giá vốn': 'sales minus cost of goods',
   'sau chi phí, hao hụt, lương': 'after expenses, losses, wages',

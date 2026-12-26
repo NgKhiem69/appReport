@@ -1,27 +1,37 @@
-// Lãi lỗ của 1 khoảng ngày: các ô số so với khoảng liền trước, biểu đồ, cách tính, món bán chạy
+// Tổng quan của quản trị: lãi lỗ của 1 khoảng ngày, xem 1 chi nhánh hoặc cộng mọi chi nhánh.
+// Các ô số so với khoảng liền trước, biểu đồ, cách tính lãi, món bán chạy, kênh bán, chi phí
 import { useState } from 'react';
 import { Icon } from '../../core/Icon.jsx';
-import { useLoad, vnd, num, Loading, RangePicker, rangeOf } from '../../core/book.jsx';
-import { ts, t } from '../../core/lang/index.js';
+import { vnd, num, Loading, RangePicker, rangeOf } from '../../core/book.jsx';
+import { useBranch } from '../../core/branch.js';
+import BranchPicker from '../../core/BranchPicker.jsx';
+import { t } from '../../core/lang/index.js';
 import { CHANNEL_LABEL, catLabel } from './labels.js';
 import AlertSheet from './AlertSheet.jsx';
 import Chart, { CASH_FLOW } from './Chart.jsx';
 import CostRing from './CostRing.jsx';
 import Figures from './Figures.jsx';
+import { useTotals } from './totals.js';
 
 const pct = (part, whole) => (whole ? num((part / whole) * 100, 1) + '%' : '');
 
-export default function Report({ branchId }) {
+export default function Overview() {
+  const branch = useBranch();
+  const viewing = branch.id ? branch.branches.filter((b) => b.id === branch.id) : branch.branches;
   const [range, setRange] = useState(() => rangeOf('month'));
   const [alerts, setAlerts] = useState(false);
-  const { data, err, reload } = useLoad(`/money/report?branch_id=${branchId}&${range.key === 'all' ? 'all=1' : `from=${range.from}&to=${range.to}`}`);
+  const { data, err, reload } = useTotals(viewing, range);
   const m = data?.now;
   return (
     <>
+      <div className="overview-top">
+        <BranchPicker branch={branch} />
+        {viewing.length === 1 && <button type="button" className="btn" onClick={() => setAlerts(true)}><Icon name="bell" /> {t('Mục tiêu và mức nhắc')}</button>}
+      </div>
       <RangePicker long range={range} onChange={setRange} />
       {!data ? <Loading err={err} /> : (
         <>
-          <Figures money={{ ...data, stock: data.stock_value, funds: Object.fromEntries(data.funds.map((f) => [f.kind, f.balance])) }} />
+          <Figures money={data} />
           <div className="chart-cols">
             <Chart title={t('Tiền thu và chi phí')} series={data.series} />
             <CostRing now={m} />
@@ -49,14 +59,9 @@ export default function Report({ branchId }) {
             </section>
 
             <section>
-              <h2 className="section first">{t('Cần để ý')} <button type="button" className="link" onClick={() => setAlerts(true)}>{t('Đặt mức nhắc')}</button></h2>
-              <div className="card rows">
-                {data.alerts.map((a) => <div key={a.key}><Icon name="exclamation-circle" /><span className="grow"><b>{ts(a.title)}</b><small>{a.body}</small></span></div>)}
-                {!data.alerts.length && <div><Icon name="check-circle" /><span>{t('Chưa có gì cần để ý.')}</span></div>}
-              </div>
               {data.dishes.length > 0 && (
                 <>
-                  <h2 className="section">{t('Món bán')}</h2>
+                  <h2 className="section first">{t('Món bán')}</h2>
                   <div className="card rows">
                     {data.dishes.slice(0, 10).map((d) => <div key={d.name}><span className="grow"><b>{d.name}</b><small>{t`${d.qty} phần, vốn ${vnd(d.cost)}`}</small></span><span className="amount">{vnd(d.revenue)}<small>{t`lãi gộp ${vnd(d.revenue - d.cost)}`}</small></span></div>)}
                   </div>
@@ -68,7 +73,7 @@ export default function Report({ branchId }) {
           </div>
         </>
       )}
-      {alerts && <AlertSheet branchId={branchId} onClose={() => setAlerts(false)} onDone={() => { setAlerts(false); reload(); }} />}
+      {alerts && <AlertSheet branchId={viewing[0].id} onClose={() => setAlerts(false)} onDone={() => { setAlerts(false); reload(); }} />}
     </>
   );
 }

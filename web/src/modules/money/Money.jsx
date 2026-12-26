@@ -1,8 +1,7 @@
-// 3 trang tài chính của quản trị: Thu chi và bán hàng, Quỹ và công nợ, Lãi lỗ. Mỗi trang xem 1 chi nhánh
+// 2 trang tài chính của quản trị: Thu chi và bán hàng, Quỹ và công nợ. Mỗi trang xem 1 chi nhánh. Lãi lỗ nằm ở Tổng quan (Overview.jsx)
 import { useBranch } from '../../core/branch.js';
 import BranchPicker from '../../core/BranchPicker.jsx';
 import { useTab, Loading } from '../../core/book.jsx';
-import Report from './Report.jsx';
 import Entries from './Entries.jsx';
 import Funds from './Funds.jsx';
 import Debts from './Debts.jsx';
@@ -20,7 +19,6 @@ function BranchPage({ page: Page, bar }) {
   );
 }
 
-export const ProfitPage = () => <BranchPage page={Report} />;
 export const EntriesPage = () => <BranchPage page={Entries} />;
 export function FundsPage() {
   const [tab, bar] = useTab([['quy', t('Quỹ')], ['cong-no', t('Công nợ')]]);

@@ -13,7 +13,7 @@ import ManageStaff from '../modules/manage/ManageStaff.jsx';
 import Account from '../modules/auth/Account.jsx';
 import Stock, { DishPage } from '../modules/stock/Stock.jsx';
 import Hours from '../modules/hours/Hours.jsx';
-import { ProfitPage, EntriesPage, FundsPage } from '../modules/money/Money.jsx';
+import { EntriesPage, FundsPage } from '../modules/money/Money.jsx';
 import Cakes from '../modules/daily/Cakes.jsx';
 import Fridge from '../modules/daily/Fridge.jsx';
 import Daily from '../modules/daily/Daily.jsx';
@@ -85,7 +85,7 @@ export default function App() {
           <Route path="mon" element={<RequireAuth manager><DishPage /></RequireAuth>} />
           <Route path="thu-chi" element={<RequireAuth admin><EntriesPage /></RequireAuth>} />
           <Route path="quy" element={<RequireAuth admin><FundsPage /></RequireAuth>} />
-          <Route path="tai-chinh" element={<RequireAuth admin><ProfitPage /></RequireAuth>} />
+          <Route path="tai-chinh" element={<Navigate to="/" replace />} /> {/* trang Lãi lỗ cũ, nay là Tổng quan */}
           <Route path="zalo" element={<RequireAuth manager><ZaloPage /></RequireAuth>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

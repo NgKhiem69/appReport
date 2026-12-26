@@ -74,12 +74,16 @@ test('sửa số dư quỹ: sửa số đầu kỳ không vào báo cáo, ghi ch
   assert.equal((await get('/money/report')).now.profit, before - 20000);
 });
 
-test('báo cáo: từ trước đến nay, tiền nợ và mục tiêu cho trang Lãi lỗ', async () => {
+test('báo cáo: từ trước đến nay, tiền nợ và mục tiêu cho trang Tổng quan', async () => {
   const day = await get(`/money/report?from=${today}&to=${today}`);
   const all = await get('/money/report?all=1');
   assert.equal(all.to, today);
   assert.equal(all.now.revenue, day.now.revenue);
   assert.equal(all.before.revenue, 0);
+  t.q.run("INSERT INTO branches (id, name) VALUES (97, 'Chưa có số')");
+  const first = async (id, all) => (await t.api(`/money/report?branch_id=${id}&all=${all}`, { token: admin })).body.from;
+  assert.equal(await first(97, 'rieng'), today);
+  assert.equal(await first(97, 'chung'), all.from); // cộng nhiều chi nhánh thì cùng tính từ ngày sớm nhất
   assert.equal(day.payable, 0);
   await call('POST', '/money/debts', { direction: 'payable', partner: 'Nhà cung cấp thử', amount: 700000 });
   const after = await get('/money/report?all=1');

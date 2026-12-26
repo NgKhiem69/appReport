@@ -141,7 +141,7 @@ r.post('/funds/:id/adjust', (req, res) => {
 // ---------- Lãi lỗ, ngưỡng nhắc, lịch sử ----------
 r.get('/report', (req, res) => {
   const branchId = bookBranch(req);
-  const days = req.query.all ? [firstDay(branchId) || vnDateStr(), vnDateStr()] : dayRange(req.query, 5);
+  const days = req.query.all ? [firstDay(req.query.all === 'chung' ? null : branchId) || vnDateStr(), vnDateStr()] : dayRange(req.query, 5);
   res.json({
     ...report(branchId, ...days),
     funds: balances(branchId).map(({ kind, balance }) => ({ kind, balance })),

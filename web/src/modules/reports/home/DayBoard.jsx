@@ -21,7 +21,7 @@ function byGroup(sessions, showBranch) {
 }
 
 /** Chú thích màu dưới bảng */
-export const Legend = () => (
+const Legend = () => (
   <div className="day-legend">
     {LEGEND.map(([tone, label]) => <span key={tone}><i className={'day-cell ' + tone} /> {label}</span>)}
   </div>

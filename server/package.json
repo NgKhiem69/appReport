@@ -13,6 +13,7 @@
     "test:watch": "node --test --watch",
     "add-users": "node src/add-users.js",
     "demo-kho": "node src/demo-kho.js",
+    "lam-lai-tien": "node src/lam-lai-tien.js",
     "menu-banh": "node src/menu-banh.js"
   },
   "dependencies": {

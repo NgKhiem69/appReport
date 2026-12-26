@@ -121,10 +121,10 @@ const RANGES = [
   ['quarter', t('Quý này'), (d) => [d.slice(0, 5) + String(Math.floor((d.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0') + '-01', d]],
   ['year', t('Năm nay'), (d) => [d.slice(0, 5) + '01-01', d]],
 ];
-// Chỉ trang Lãi lỗ có: khoảng dài, máy chủ gom số theo tháng
+// Chỉ trang Tổng quan có: khoảng dài, máy chủ gom số theo tháng
 const LONG = [
   ['5y', t('5 năm'), (d) => [plus(d, -1825), d]],
-  ['all', t('Từ trước đến nay'), (d) => [plus(d, -1825), d]], // trang gửi all=1, máy chủ tự lấy từ ngày đầu có số
+  ['all', t('Từ trước đến nay'), (d) => [plus(d, -1825), d]], // trang gửi all=, máy chủ tự lấy từ ngày đầu có số
 ];
 export const rangeOf = (key) => { const [from, to] = [...RANGES, ...LONG].find(([k]) => k === key)[2](todayVN()); return { key, from, to }; };
 

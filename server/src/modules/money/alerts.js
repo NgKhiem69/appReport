@@ -53,7 +53,7 @@ export function alertTick(now = new Date()) {
       for (const a of list) notifyOnce({ ref: `book:${a.key}:${b.id}:${today}`, audience, branchId: b.id, category: 'so_sach', title: `${a.title} · ${b.name}`, body: a.body, link });
     };
     send(stockAlerts(b.id, today), 'manager', '/so-ton-kho');
-    send(moneyAlerts(b.id, addDays(today, -1), today), 'role:admin', '/tai-chinh');
+    send(moneyAlerts(b.id, addDays(today, -1), today), 'role:admin', '/');
   }
   q.run("INSERT INTO meta (key, value) VALUES ('book_alerts', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", today);
 }

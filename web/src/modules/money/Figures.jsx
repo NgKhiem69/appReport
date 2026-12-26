@@ -1,5 +1,5 @@
-// 10 ô số tiền của 1 kỳ. Dùng chung cho Tổng quan (cộng các chi nhánh) và Lãi lỗ (1 chi nhánh, có so với kỳ trước)
-import { Link, useLocation } from 'react-router-dom';
+// 10 ô số tiền của 1 kỳ trên trang Tổng quan, có so với kỳ trước. Bấm ô thì mở trang có chi tiết
+import { Link } from 'react-router-dom';
 import { Icon } from '../../core/Icon.jsx';
 import { vnd, num } from '../../core/book.jsx';
 import { t } from '../../core/lang/index.js';
@@ -12,17 +12,16 @@ function change(now, before) {
 }
 const minus = (n) => (n < 0 ? 'text-red' : '');
 
-/** money: { now, before?, funds: { cash, bank, pos, app }, stock, payable, goal } */
+/** money: { now, before, funds: { cash, bank, pos, app }, stock, payable, goal } */
 export default function Figures({ money: { now: m, before, funds, stock, payable, goal } }) {
-  const { pathname } = useLocation();
   const total = funds.cash + funds.bank + funds.pos + funds.app;
   const share = (n) => (m.revenue ? t`${num((n / m.revenue) * 100, 1)}% doanh thu` : t('chưa có doanh thu'));
-  const than = (k) => before && change(m[k], before[k]);
+  const than = (k) => change(m[k], before[k]);
   const list = [
-    ['/thu-chi', 'graph-up-arrow', t('Doanh thu'), m.revenue, [goal > 0 && t`mục tiêu mỗi ngày ${vnd(goal)}`, than('revenue') || (!goal && t('tiền bán hàng'))]],
+    ['/thu-chi', 'graph-up-arrow', t('Doanh thu'), m.revenue, [goal > 0 && t`mục tiêu mỗi ngày ${vnd(goal)}`, than('revenue')]],
     ['/mon', 'pie-chart', t('Giá vốn'), m.cogs, [share(m.cogs)]],
-    ['/tai-chinh', 'award', t('Lợi nhuận gộp'), m.gross, [m.revenue ? t`biên gộp ${num((m.gross / m.revenue) * 100, 1)}%` : t('doanh thu trừ giá vốn'), than('gross')], minus(m.gross)],
-    ['/tai-chinh', 'activity', m.profit < 0 ? t('Lỗ') : t('Lãi'), m.profit, [t('sau chi phí, hao hụt, lương'), than('profit')], minus(m.profit) || (m.profit ? 'text-green' : '')],
+    ['', 'award', t('Lợi nhuận gộp'), m.gross, [m.revenue ? t`biên gộp ${num((m.gross / m.revenue) * 100, 1)}%` : t('doanh thu trừ giá vốn'), than('gross')], minus(m.gross)],
+    ['', 'activity', m.profit < 0 ? t('Lỗ') : t('Lãi'), m.profit, [t('sau chi phí, hao hụt, lương'), than('profit')], minus(m.profit) || (m.profit ? 'text-green' : '')],
     ['/thu-chi', 'receipt', t('Chi phí'), m.expense, [t('không gồm nhập hàng')]],
     ['/cham-cong?muc=thang', 'people', t('Lương theo giờ công'), m.labor, [m.revenue > 0 && share(m.labor), t`đã trả ${vnd(m.payroll)}`]],
     ['/so-ton-kho?muc=lich-su', 'truck', t('Tiền nhập hàng'), m.purchases, [t('thành hàng trong kho')]],
@@ -40,7 +39,7 @@ export default function Figures({ money: { now: m, before, funds, stock, payable
             {notes.filter(Boolean).map((n) => <small key={n}>{n}</small>)}
           </>
         );
-        return to === pathname ? <div key={label} className="card figure">{inside}</div> : <Link key={label} to={to} className="card figure">{inside}</Link>;
+        return !to ? <div key={label} className="card figure">{inside}</div> : <Link key={label} to={to} className="card figure">{inside}</Link>;
       })}
     </div>
   );

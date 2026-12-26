@@ -40,10 +40,11 @@ const shift = (day, n) => new Date(new Date(day).getTime() + n * 86400000).toISO
 export const addDays = shift;
 
 /** Ngày đầu tiên có số liệu, dùng cho "Từ trước đến nay" */
+/** Ngày đầu tiên có số. branchId = null: tính chung mọi chi nhánh */
 export const firstDay = (branchId) =>
   q.get(
-    `SELECT MIN(d) AS d FROM (SELECT MIN(date) AS d FROM money_entries WHERE branch_id = $b AND deleted_at IS NULL
-     UNION ALL SELECT MIN(date) FROM ingredient_moves WHERE branch_id = $b UNION ALL SELECT MIN(date) FROM work_hours WHERE branch_id = $b)`,
+    `SELECT MIN(d) AS d FROM (SELECT MIN(date) AS d FROM money_entries WHERE ($b IS NULL OR branch_id = $b) AND deleted_at IS NULL
+     UNION ALL SELECT MIN(date) FROM ingredient_moves WHERE ($b IS NULL OR branch_id = $b) UNION ALL SELECT MIN(date) FROM work_hours WHERE ($b IS NULL OR branch_id = $b))`,
     { $b: branchId },
   ).d;
 

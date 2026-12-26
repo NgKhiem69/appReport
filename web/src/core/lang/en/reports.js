@@ -29,7 +29,6 @@ export default {
   // Trang chủ quản trị
   'Chọn chi nhánh': 'Pick a branch',
   'Hôm nay ở từng chi nhánh': 'Today by branch',
-  '{}/{} khung đạt': '{}/{} slots passed',
 
   // Gửi ảnh
   'Hôm nay không còn khung nào nữa.': 'No more slots today.',

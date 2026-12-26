@@ -122,7 +122,9 @@ body:has(.fab) .content { padding-bottom: calc(104px + env(safe-area-inset-botto
 .add-kind small { display: block; margin-top: 3px; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
 @media (hover: hover) { .add-kind:not(:disabled):hover { border-color: var(--act); } }
 
-/* Biểu đồ của trang Lãi lỗ */
+/* Trang Tổng quan của quản trị */
+.overview-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.overview-top:empty { display: none; }
 .chart-card h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
 .chart-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
 .chart-cols > .card { display: flex; flex-direction: column; margin: 0; }
