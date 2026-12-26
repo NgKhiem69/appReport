@@ -9,13 +9,25 @@ import { t } from '../../core/lang/index.js';
 export default function Dishes({ branchId, stock }) {
   const { data, err, reload } = useLoad('/stock/dishes?branch_id=' + branchId);
   const [open, setOpen] = useState(null); // món đang sửa, {} = món mới
+  const [group, setGroup] = useState(null); // nhóm đang lọc, null = tất cả
   if (!data) return <Loading err={err} />;
-  const groups = [...new Set(data.dishes.map((d) => d.category))];
+  const groups = [...new Set(data.dishes.map((d) => d.category))].sort((a, b) => !a - !b); // món chưa phân loại đứng cuối
+  const picked = groups.includes(group) ? group : null; // nhóm vừa hết món thì quay về Tất cả
+  const inGroup = (g) => (g === null ? groups.flatMap(inGroup) : data.dishes.filter((d) => d.category === g));
   return (
     <>
       <div className="book-top"><button className="btn primary" onClick={() => setOpen({})}><Icon name="plus-lg" /> {t('Thêm món')}</button></div>
       {!data.dishes.length && <Empty icon="cup-hot">{t('Chưa có món nào. Mỗi món ghi giá bán và công thức, khi bán kho sẽ tự trừ nguyên liệu.')}</Empty>}
-      <div className="dish-grid">{data.dishes.map((d) => <DishCard key={d.id} dish={d} onEdit={() => setOpen(d)} />)}</div>
+      {groups.length > 1 && (
+        <div className="days filter-row">
+          {[null, ...groups].map((g) => (
+            <button key={g ?? 'all'} type="button" className={'chip' + (picked === g ? ' on' : '')} aria-pressed={picked === g} onClick={() => setGroup(g)}>
+              {g === null ? t('Tất cả') : g || t('Chưa phân loại')} ({inGroup(g).length})
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="dish-grid">{inGroup(picked).map((d) => <DishCard key={d.id} dish={d} onEdit={() => setOpen(d)} />)}</div>
       {open && <DishForm dish={open.id ? open : null} groups={groups} items={stock.ingredients} branchId={branchId} onClose={() => setOpen(null)} onDone={() => { setOpen(null); reload(); }} />}
     </>
   );
