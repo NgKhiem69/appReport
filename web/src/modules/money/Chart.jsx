@@ -11,8 +11,9 @@ export const CASH_FLOW = [['cash_in', t('Tiền vào')], ['cash_out', t('Tiền 
 export default function Chart({ series, title, bars = INCOME_COST, children }) {
   const [[a, nameA], [b, nameB]] = bars;
   const [on, setOn] = useState(null);
-  const top = Math.max(...series.map((s) => Math.max(s[a], s[b])));
-  if (top <= 0) return title ? <div className="card chart-card"><h3>{title}</h3><p className="muted">{t('Kỳ này chưa có số.')}</p></div> : null;
+  const biggest = Math.max(...series.map((s) => Math.max(s[a], s[b])));
+  const empty = biggest <= 0;
+  const top = empty ? 1e6 : biggest; // chưa có số: vẫn vẽ khung trống với trục 0 – 1 triệu
   const unit = 10 ** Math.floor(Math.log10(top));
   const step = [0.25, 0.5, 1, 2.5].map((x) => x * unit).find((x) => top / x <= 4) || unit * 5;
   const max = Math.ceil(top / step) * step;
@@ -37,7 +38,7 @@ export default function Chart({ series, title, bars = INCOME_COST, children }) {
         </div>
       </div>
       <div className="plot-x" aria-hidden="true">{series.map((x, i) => <span key={x.key}>{i % every === 0 ? name(x.key) : ''}</span>)}</div>
-      <p className="plot-tip">{s ? tell(s) : <span className="muted">{t('Chạm vào một cột để xem số.')}</span>}</p>
+      <p className="plot-tip">{s ? tell(s) : <span className="muted">{empty ? t('Chưa có dữ liệu') : t('Chạm vào một cột để xem số.')}</span>}</p>
       {children}
     </div>
   );

@@ -134,6 +134,10 @@ body:has(.fab) .content { padding-bottom: calc(104px + env(safe-area-inset-botto
 .cost-ring { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 20px; }
 .cost-ring svg { flex: none; width: 150px; transform: rotate(-90deg); }
 .cost-ring circle { fill: none; stroke: var(--p); stroke-width: 26; }
+.cost-ring.empty { --p: var(--line); flex: 1; flex-direction: column; flex-wrap: nowrap; }
+.cost-ring.empty svg { width: 190px; }
+.cost-ring.empty .legend { margin: 0; }
+.cost-ring.empty .legend i { background: var(--p); }
 .cost-list { flex: 1 1 210px; font-variant-numeric: tabular-nums; }
 .cost-list > div { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
 .cost-list > div + div { border-top: 1px solid var(--line); }

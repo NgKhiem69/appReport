@@ -14,7 +14,12 @@ export default function CostRing({ now: m }) {
   return (
     <div className="card chart-card">
       <h3>{t('Tỷ trọng chi phí')}</h3>
-      {!total ? <p className="muted">{t('Kỳ này chưa có số.')}</p> : (
+      {!total ? (
+        <div className="cost-ring empty">
+          <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r={R} /></svg>
+          <div className="legend"><span><i />{t('Chưa có dữ liệu')}</span></div>
+        </div>
+      ) : (
         <div className="cost-ring">
           <svg viewBox="0 0 160 160" role="img" aria-label={shown.map(([, label, n]) => `${label} ${num((n / total) * 100, 1)}%`).join(', ')}>
             {shown.map(([color, label, n]) => {

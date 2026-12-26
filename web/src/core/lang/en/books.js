@@ -350,7 +350,7 @@ export default {
   'chờ POS và app trả {}': 'POS and apps still to pay {}',
   'Tỷ trọng chi phí': 'Where the money goes',
   'Hao hụt, hủy hàng': 'Losses and waste',
-  'Kỳ này chưa có số.': 'No figures for this period.',
+  'Chưa có dữ liệu': 'No data yet',
   'Tiền thu và chi phí': 'Income and costs',
   'Tiền thật vào và ra': 'Cash in and out',
   'Vào trừ ra': 'In minus out',
