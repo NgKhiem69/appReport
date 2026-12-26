@@ -95,7 +95,7 @@ Từng loại tin bật/tắt được theo chi nhánh. Trang báo cáo có nút
 ## Quy tắc
 
 - Mỗi chi nhánh tự đặt **ca làm** ở trang Khung & ảnh mẫu → **Chỉnh ca**: có mấy ca, giờ vào ca / tan ca, giờ chụp đầu ca, giữa ca, cuối ca. Mặc định 4 ca: 00h-06h, 06h-12h, 12h-18h, 18h-24h. Mọi khung ảnh đều theo ca này.
-- **Hai giao diện** tự chọn theo vai trò khi đăng nhập. Nhân viên: Chụp báo cáo, Sổ bánh, Sổ tủ lạnh, Tôi (điện thoại có thanh dưới cùng). Quản trị và quản lý: menu trái chia nhóm Tài chính (chỉ quản trị), Kho và món, Nhân sự, Cài đặt (điện thoại mở bằng nút 3 gạch, không có thanh dưới). Menu khai báo ở `web/src/core/shell/nav.js`.
+- **Hai giao diện** tự chọn theo vai trò khi đăng nhập. Nhân viên: Chụp báo cáo, Sổ bánh, Sổ tủ lạnh, Tôi (điện thoại có thanh dưới cùng). Quản trị và quản lý: menu trái chia nhóm Tài chính (chỉ quản trị), Kho và món, Nhân sự, Cài đặt (điện thoại mở bằng nút 3 gạch, không có thanh dưới). Trang tiền và kho có nút dấu cộng góc dưới bên phải để thêm nhanh giao dịch. Menu khai báo ở `web/src/core/shell/nav.js`.
 - **Sổ bánh**: ca sáng ghi số lấy ra, ca tối ghi lấy thêm, cuối ca tối ghi còn lại rồi chốt sổ. Đã hết = lấy ra - còn lại. Chốt rồi hoặc sang ngày khác thì chỉ quản lý sửa được. Thêm sẵn 12 loại bánh kèm ảnh: `npm run menu-banh -- --chi-nhanh "Tên"` (trong `server`).
 - **Sổ tủ lạnh**: quản lý lập danh sách món, nhân viên ghi số lượng mỗi ngày. Hai sổ này đứng riêng, không trừ kho và không vào lãi lỗ.
 - **Sổ tồn kho**: nhân viên không vào được. Quản lý nhập hàng, hủy hàng, kiểm kê, ghi món và công thức. Giá vốn là bình quân gia quyền, luôn tính lại từ bảng `ingredient_moves`.

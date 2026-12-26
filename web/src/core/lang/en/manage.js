@@ -2,8 +2,6 @@
 export default {
   // Khung
   'Thêm khung': 'Add slot',
-  'AI so ảnh nhân viên gửi với ảnh mẫu và đọc giờ in trên ảnh. Ảnh giống mẫu từ 40% và chụp đúng giờ là đạt.':
-    'AI compares each photo with the sample and reads the time printed on it. A photo passes when it matches 40% or more and was taken on time.',
   'Chưa có khung nào. Bấm Thêm khung để tạo, vd Pha chế, Phục vụ, Thu ngân.': 'No slots yet. Tap Add slot to create one, e.g. Barista, Floor, Cashier.',
   'Tắt khung "{}" (cả {} khung)? Báo cáo cũ vẫn được giữ.': 'Turn off slot "{}" (all {} of them)? Old reports are kept.',
   '{} khung mỗi ngày': '{} slot{s} a day',

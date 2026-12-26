@@ -243,7 +243,6 @@ html { -webkit-text-size-adjust: 100%; }
 .page-tools { display: grid; gap: 10px; margin-bottom: 14px; }
 .page-tools input, .page-tools select, input.on-page { min-height: 48px; background-color: var(--card); border-color: var(--line); }
 .page-tools .btn { min-height: 48px; }
-.page-hint { max-width: 640px; margin: 0 2px 14px; font-size: 14px; }
 @media (min-width: 940px) {
   .page-tools { display: flex; align-items: center; }
   .page-tools input { max-width: 340px; }

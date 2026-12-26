@@ -4,7 +4,7 @@ import { api, dateVN, hhmm } from '../../core/api.js';
 import { Icon } from '../../core/Icon.jsx';
 import Sheet from '../../core/Sheet.jsx';
 import { useSave } from '../../core/Form.jsx';
-import { useLoad, useOpenFirst, vnd, FUND_LABEL, Loading, Empty, RangePicker, rangeOf, byDay, DayHead } from '../../core/book.jsx';
+import { useLoad, vnd, FUND_LABEL, Loading, Empty, RangePicker, rangeOf, byDay, DayHead } from '../../core/book.jsx';
 import { t, ts } from '../../core/lang/index.js';
 import { KIND, CHANNEL_LABEL, catLabel } from './labels.js';
 import SaleSheet from './SaleSheet.jsx';
@@ -16,8 +16,7 @@ const title = (e) => (e.kind === 'income' || e.kind === 'expense' ? catLabel(e.c
 export default function Entries({ branchId }) {
   const [range, setRange] = useState(() => rangeOf('month'));
   const [kind, setKind] = useState('');
-  const first = useOpenFirst();
-  const [sheet, setSheet] = useState(first && { name: first }); // { name: 'sale' | 'expense' | 'income' | 'view' | 'log', entry }
+  const [sheet, setSheet] = useState(null); // { name: 'sale' | 'expense' | 'income' | 'view' | 'log', entry }
   const { data, err, reload } = useLoad(`/money/entries?branch_id=${branchId}&from=${range.from}&to=${range.to}`);
   const { data: money } = useLoad('/money/funds?branch_id=' + branchId);
   const funds = money?.funds;

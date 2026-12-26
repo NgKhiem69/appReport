@@ -27,14 +27,13 @@ export default function Funds({ branchId }) {
           </button>
         ))}
       </div>
-      <p className="muted small">{t('Máy POS và app giao hàng giữ tiền vài ngày rồi mới trả về ngân hàng. Khi tiền về, bấm Chuyển quỹ và ghi phí nếu có.')}</p>
       {open === 'transfer' && <TransferSheet {...props} funds={data.funds} />}
       {open?.id && <AdjustSheet {...props} fund={open} />}
     </div>
   );
 }
 
-function TransferSheet({ funds, branchId, onClose, onDone }) {
+export function TransferSheet({ funds, branchId, onClose, onDone }) {
   const by = (k) => funds.find((f) => f.kind === k).id;
   const [v, setV] = useState({ from_id: by('pos'), to_id: by('bank'), amount: '', fee: '', date: todayVN(), note: '' });
   const set = (k) => (x) => setV({ ...v, [k]: x?.target ? x.target.value : x });

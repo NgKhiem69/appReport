@@ -69,7 +69,6 @@ function Day({ branchId }) {
         <Empty icon="people">{t('Chi nhánh chưa có nhân viên nào.')}</Empty>
       ) : (
         <>
-          <p className="page-hint muted">{t('Bấm nút ca để cộng giờ, hoặc gõ số giờ. Giờ tăng ca tính 150%.')}</p>
           <div className="card hour-list">
             {data.rows.map((r) => {
               const v = valueOf(r);

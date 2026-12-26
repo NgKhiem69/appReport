@@ -1,9 +1,7 @@
 // Tổng quan của quản trị và quản lý: tiền theo kỳ (chỉ quản trị), rồi báo cáo ảnh hôm nay. Quản trị chọn được mọi chi nhánh hoặc 1 chi nhánh
-import { Link } from 'react-router-dom';
 import { dateVN } from '../../../core/api.js';
 import { useAuth, isAdmin } from '../../../core/App.jsx';
 import { useLoad } from '../../../core/book.jsx';
-import { Icon } from '../../../core/Icon.jsx';
 import { useBranch } from '../../../core/branch.js';
 import BranchPicker from '../../../core/BranchPicker.jsx';
 import { t } from '../../../core/lang/index.js';
@@ -25,12 +23,6 @@ function Stats({ sessions }) {
   );
 }
 
-const QUICK = [
-  ['/thu-chi', 'sale', 'plus-lg', t('Bán hàng')],
-  ['/thu-chi', 'expense', 'dash-lg', t('Chi phí')],
-  ['/so-ton-kho', 'buy', 'truck', t('Nhập hàng')],
-];
-
 /** Quản lý không xem tiền: chỉ nhắc nguyên liệu sắp hết, sắp hết hạn */
 function StockAlerts({ branchId }) {
   const { data } = useLoad(branchId ? '/stock?branch_id=' + branchId : null);
@@ -50,8 +42,6 @@ export default function AdminHome({ data, err }) {
       {err && <div className="error">{err}</div>}
       <div className="home-tools">
         <BranchPicker branch={branch} />
-        {/* Đang xem mọi chi nhánh thì ẩn nút ghi nhanh, để không ghi nhầm chi nhánh */}
-        {admin && !showBranch && QUICK.map(([to, open, icon, label], i) => <Link key={open} to={to} state={{ open }} className={'btn ' + (i ? 'on-page' : 'primary')}><Icon name={icon} /> {label}</Link>)}
       </div>
       {admin && <MoneyToday branches={viewing} />}
 

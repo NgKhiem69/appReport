@@ -9,11 +9,6 @@ import { ItemPhoto, SaveBar, Stepper, useCounts, whoWhen } from './parts.jsx';
 import { t } from '../../core/lang/index.js';
 
 const STEPS = [['am', t('Ca sáng')], ['pm', t('Ca tối')], ['left', t('Cuối ca tối')]];
-const HINT = {
-  am: t('Lấy bánh nào ra quầy thì ghi số cái. Bánh tồn hôm qua bày lại thì cộng vào luôn.'),
-  pm: t('Xem ca sáng đã lấy ra gì. Lấy thêm thì ghi số lấy thêm, không lấy thì để trống.'),
-  left: t('Đếm bánh còn trên quầy, hết sạch thì ghi 0. Ghi đủ rồi bấm Chốt sổ.'),
-};
 /** Bước hợp với giờ này. Hai ca chồng giờ 15h–17h nên nhân viên vẫn tự chọn lại được */
 const stepNow = () => {
   const min = toMin(hhmm(new Date().toISOString()));
@@ -41,7 +36,6 @@ export default function Cakes() {
       <div className="switch book-tabs">
         {STEPS.map(([k, label]) => <button key={k} type="button" aria-pressed={step === k} onClick={() => setStep(k)}>{label}</button>)}
       </div>
-      {!data.closed && <p className="page-hint muted">{HINT[step]}</p>}
       {!list.length && <Empty icon="basket">{t('Hôm nay chưa ghi bánh nào lấy ra.')}</Empty>}
       <div className="cake-grid">
         {list.map((i) => (

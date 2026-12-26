@@ -17,12 +17,12 @@ const MANAGE_PAGES = {
   '/danh-sach': { label: t('Báo cáo ảnh'), icon: 'clipboard-check' },
   '/duyet': { label: t('Báo cáo ảnh'), icon: 'clipboard-check', tab: '/danh-sach' },
   '/bao-cao': { label: t('Báo cáo ca'), icon: 'camera', tab: '/danh-sach', child: true },
-  '/banh-tu-lanh': { label: t('Bánh và tủ lạnh'), icon: 'basket', hint: t('Nhân viên ghi mỗi ngày, quản lý xem và sửa ở đây.') },
-  '/thu-chi': { label: t('Thu chi và bán hàng'), icon: 'receipt', hint: t('Mỗi lần bán hàng, thu tiền hay chi tiền là một dòng ở đây.') },
-  '/quy': { label: t('Quỹ và công nợ'), icon: 'wallet2', hint: t('Tiền đang nằm ở đâu, và ai còn nợ ai.') },
-  '/tai-chinh': { label: t('Lãi lỗ'), icon: 'bar-chart', hint: t('Lãi tính từ bán hàng, giá vốn món, chi phí và giờ công.') },
-  '/so-ton-kho': { label: t('Kho nguyên liệu'), icon: 'box-seam', hint: t('Nhập hàng, hủy hàng và kiểm kê. Bán món thì kho tự trừ.') },
-  '/mon': { label: t('Món và giá vốn'), icon: 'cup-hot', hint: t('Ghi công thức để web tính giá vốn và tự trừ kho khi bán.') },
+  '/banh-tu-lanh': { label: t('Bánh và tủ lạnh'), icon: 'basket' },
+  '/thu-chi': { label: t('Thu chi và bán hàng'), icon: 'receipt' },
+  '/quy': { label: t('Quỹ và công nợ'), icon: 'wallet2' },
+  '/tai-chinh': { label: t('Lãi lỗ'), icon: 'bar-chart' },
+  '/so-ton-kho': { label: t('Kho nguyên liệu'), icon: 'box-seam' },
+  '/mon': { label: t('Món và giá vốn'), icon: 'cup-hot' },
   '/cham-cong': { label: t('Chấm công'), icon: 'clock' },
   '/nhan-vien': { label: t('Nhân viên'), icon: 'people' },
   '/khung-bao-cao': { label: t('Khung & ảnh mẫu'), icon: 'images' },
@@ -45,11 +45,15 @@ const groupsOf = (user) => {
   ];
 };
 
+/** Trang tiền và kho của quản lý thì có nút dấu cộng thêm nhanh giao dịch */
+const ADD_PAGES = ['/', '/thu-chi', '/quy', '/tai-chinh', '/so-ton-kho', '/mon'];
+export const canQuickAdd = (user, path) => isManager(user) && ADD_PAGES.includes(path);
+
 /** Các nút của thanh dưới trên điện thoại, chỉ nhân viên có. Quản lý dùng nút 3 gạch */
 export const tabPages = () => STAFF_TABS.map((to) => ({ to, ...STAFF_PAGES[to] }));
 export const menuGroups = (user) => groupsOf(user).map(([title, paths]) => ({ title, pages: paths.map((to) => ({ to, ...pagesOf(user)[to] })) }));
 
-/** Thông tin trang đang mở: { label, icon, hint, tab: mục sáng trên menu, back: trang cha (nếu là trang con) } */
+/** Thông tin trang đang mở: { label, icon, tab: mục sáng trên menu, back: trang cha (nếu là trang con) } */
 export function pageAt(user, path) {
   const page = pagesOf(user)[path];
   const back = isManager(user) ? page?.child && page.tab : page?.tab;

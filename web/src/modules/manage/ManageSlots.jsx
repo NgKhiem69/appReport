@@ -41,7 +41,6 @@ export default function ManageSlots() {
         <BranchPicker branch={branch} />
         <button className="btn primary" onClick={() => setAdding(true)} disabled={!branchId}><Icon name="plus-lg" /> {t('Thêm khung')}</button>
       </div>
-      <p className="muted page-hint">{t('AI so ảnh nhân viên gửi với ảnh mẫu và đọc giờ in trên ảnh. Ảnh giống mẫu từ 40% và chụp đúng giờ là đạt.')}</p>
       {shifts.length > 0 && (
         <div className="card shift-now">
           <div className="grow"><h3>{t`${shifts.length} ca mỗi ngày`}</h3><span className="muted">{shifts.map(shiftText).join(', ')}</span></div>

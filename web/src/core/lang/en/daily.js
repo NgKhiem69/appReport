@@ -10,9 +10,6 @@ export default {
   'Ca sáng': 'Morning',
   'Ca tối': 'Evening',
   'Cuối ca tối': 'Closing',
-  'Lấy bánh nào ra quầy thì ghi số cái. Bánh tồn hôm qua bày lại thì cộng vào luôn.': "Enter how many of each you put on the counter. Include yesterday's leftovers if you put them out again.",
-  'Xem ca sáng đã lấy ra gì. Lấy thêm thì ghi số lấy thêm, không lấy thì để trống.': 'See what the morning shift put out. Enter only what you add, or leave it blank.',
-  'Đếm bánh còn trên quầy, hết sạch thì ghi 0. Ghi đủ rồi bấm Chốt sổ.': 'Count what is left on the counter, 0 if sold out. Then close the log.',
   'Chưa có loại bánh nào. Quản lý thêm ở trang Bánh và tủ lạnh.': 'No pastries yet. A manager adds them on the Pastries and fridge page.',
   'Chốt sổ bánh hôm nay? Chốt rồi chỉ quản lý sửa được.': "Close today's pastry log? After that only a manager can edit it.",
   'Sổ hôm nay đã chốt lúc {}, {}. Cần sửa thì báo quản lý.': "Today's log was closed at {} by {}. Ask a manager for changes.",
@@ -28,7 +25,6 @@ export default {
 
   // Nhân viên ghi sổ tủ lạnh
   'Chưa có món nào trong sổ. Quản lý thêm ở trang Bánh và tủ lạnh.': 'No items yet. A manager adds them on the Pastries and fridge page.',
-  'Mở tủ, đếm từng món rồi ghi số còn lại. Hết thì ghi 0.': 'Count each item in the fridge and enter what is left, 0 if none.',
   'Đã đếm {} / {} món': '{} of {} items counted',
   'Lần trước {} {}, {}': 'Last time {} {}, {}',
   'Chưa đếm lần nào': 'Never counted',

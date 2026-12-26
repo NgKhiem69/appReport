@@ -18,7 +18,6 @@ export default {
   'Số điện thoại đăng nhập': 'Sign-in phone number',
   'Ngày sinh': 'Date of birth',
   'Địa chỉ': 'Address',
-  'Số điện thoại, vai trò và chi nhánh do quản lý thay đổi.': 'Phone number, roles and branch are changed by a manager.',
   'Đã lưu thông tin.': 'Info saved.',
   'Thông tin cá nhân': 'Personal info',
   'Họ tên': 'Full name',

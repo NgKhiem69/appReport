@@ -7,9 +7,10 @@ import { Icon } from '../Icon.jsx';
 import Bell from '../Bell.jsx';
 import { needsPhotos } from '../../modules/reports/state.js';
 import { useSavedBranch } from '../branch.js';
-import { pageAt, pageBadges } from './nav.js';
+import { canQuickAdd, pageAt, pageBadges } from './nav.js';
 import Sidebar from './Sidebar.jsx';
 import TabBar from './TabBar.jsx';
+import QuickAdd from '../../modules/money/QuickAdd.jsx';
 import Settings from './Settings.jsx';
 import { t } from '../lang/index.js';
 
@@ -95,18 +96,18 @@ export default function Layout() {
           )}
           <div className="topbar-title">
             <h1>{home && !manager ? t`Chào ${shortName(user.name)}` : page.label}</h1>
-            {home && <small>{place}</small>}
+            {home && !manager && <small>{place}</small>}
           </div>
           <Bell manager={manager} />
           <button className="round-btn" onClick={() => setSettings(true)} aria-label={t('Cài đặt')} title={t('Cài đặt')}><Icon name="gear" /></button>
         </header>
         <div className="content">
-          {page.hint && <p className="page-hint muted">{page.hint}</p>}
           <Outlet context={{ ...today, badges }} />
         </div>
       </main>
       {/* Thanh dưới chỉ nhân viên có. Đang gửi ảnh thì ẩn, nhường chỗ cho nút Gửi báo cáo */}
       {!manager && pathname !== '/bao-cao' && <TabBar user={user} badges={badges} />}
+      {canQuickAdd(user, pathname) && <QuickAdd />}
       {settings && <Settings manager={manager} onClose={() => setSettings(false)} />}
     </div>
   );

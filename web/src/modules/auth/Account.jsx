@@ -53,7 +53,6 @@ export default function Account() {
             ['geo-alt', t('Địa chỉ'), user.address],
           ]}
         />
-        <p className="muted small">{t('Số điện thoại, vai trò và chi nhánh do quản lý thay đổi.')}</p>
       </section>
 
       {sheet === 'info' && <InfoSheet onClose={() => setSheet('')} onDone={done} />}

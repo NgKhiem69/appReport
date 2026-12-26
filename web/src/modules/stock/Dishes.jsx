@@ -15,22 +15,36 @@ export default function Dishes({ branchId, stock }) {
     <>
       <div className="book-top"><button className="btn primary" onClick={() => setOpen({})}><Icon name="plus-lg" /> {t('Thêm món')}</button></div>
       {!data.dishes.length && <Empty icon="cup-hot">{t('Chưa có món nào. Mỗi món ghi giá bán và công thức, khi bán kho sẽ tự trừ nguyên liệu.')}</Empty>}
-      {groups.map((g) => (
-        <section key={g}>
-          <h2 className="section">{g || t('Chưa phân loại')}</h2>
-          <div className="card rows">
-            {data.dishes.filter((d) => d.category === g).map((d) => (
-              <button key={d.id} onClick={() => setOpen(d)}>
-                <span className="grow"><b>{d.name}</b><small className="two-lines">{d.recipe.length ? d.recipe.map((r) => `${r.name} ${num(r.qty)} ${r.unit}`).join(', ') : t('Chưa có công thức')}</small></span>
-                <span className="amount">{vnd(d.price)}<small>{t`vốn ${vnd(d.cost)}`}{d.profit !== undefined && d.price > 0 && t`, lãi ${num((d.profit / d.price) * 100, 0)}%`}</small></span>
-                <Icon name="chevron-right" />
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="dish-grid">{data.dishes.map((d) => <DishCard key={d.id} dish={d} onEdit={() => setOpen(d)} />)}</div>
       {open && <DishForm dish={open.id ? open : null} groups={groups} items={stock.ingredients} branchId={branchId} onClose={() => setOpen(null)} onDone={() => { setOpen(null); reload(); }} />}
     </>
+  );
+}
+
+/** Thẻ 1 món: giá bán, giá vốn, lãi và công thức. Máy chủ chỉ gửi lãi (profit) cho quản trị nên quản lý chỉ thấy giá vốn */
+function DishCard({ dish: d, onEdit }) {
+  const tone = d.profit < 0 ? 'text-red' : 'text-green';
+  return (
+    <article className="card dish">
+      <div className="dish-top"><span className="dish-tag">{d.category || t('Chưa phân loại')}</span><b>{vnd(d.price)}</b></div>
+      <h3>{d.name}</h3>
+      <div className="dish-nums">
+        <span><small>{t('Giá vốn')}</small><b>{vnd(d.cost)}</b></span>
+        {d.profit !== undefined && (
+          <>
+            <span><small>{t('Lợi nhuận')}</small><b className={tone}>{vnd(d.profit)}</b></span>
+            <span><small>{t('Biên LN')}</small><b className={tone}>{num(d.price ? (d.profit / d.price) * 100 : 0, 1)}%</b></span>
+          </>
+        )}
+      </div>
+      <div className="dish-recipe">
+        <b>{t('Công thức')}</b>
+        {d.recipe.map((r) => <div key={r.ingredient_id}><span>{r.name}</span><span>{num(r.qty)} {r.unit}</span></div>)}
+        {!d.recipe.length && <div className="extra">{t('Chưa có công thức')}</div>}
+        {d.extra_cost > 0 && <div className="extra"><span>{t('Bao bì phụ thêm')}</span><span>{vnd(d.extra_cost)}</span></div>}
+      </div>
+      <button className="btn" onClick={onEdit}>{t('Sửa món và công thức')}</button>
+    </article>
   );
 }
 
@@ -75,7 +89,7 @@ function DishForm({ dish, groups, items, branchId, onClose, onDone }) {
           {!items.length && <p className="muted">{t('Chưa có nguyên liệu. Thêm ở mục Nguyên liệu trước.')}</p>}
         </div>
       </div>
-      <Field label={t('Chi phí thêm mỗi phần (đ)')} hint={t('vd ly, nắp, hộp nếu không theo dõi trong kho')}><MoneyInput value={v.extra_cost} onChange={(extra_cost) => setV({ ...v, extra_cost })} /></Field>
+      <Field label={t('Bao bì phụ thêm mỗi phần (đ)')} hint={t('vd ly, nắp, hộp nếu không theo dõi trong kho')}><MoneyInput value={v.extra_cost} onChange={(extra_cost) => setV({ ...v, extra_cost })} /></Field>
       <div className="notice">{t`Giá vốn 1 phần: ${vnd(cost)}`}</div>
     </FormSheet>
   );

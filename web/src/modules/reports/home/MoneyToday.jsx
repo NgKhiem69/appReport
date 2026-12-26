@@ -1,15 +1,16 @@
 // Phần tiền của trang Tổng quan (chỉ quản trị): các ô số theo kỳ, biểu đồ, điều cần để ý. Nhiều chi nhánh thì cộng lại
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../core/api.js';
 import { Icon } from '../../../core/Icon.jsx';
-import { vnd, num, Loading, RangePicker, rangeOf } from '../../../core/book.jsx';
+import { vnd, num, Loading, RangePicker, rangeOf, useBookChanged } from '../../../core/book.jsx';
 import Chart from '../../money/Chart.jsx';
 import { t, ts } from '../../../core/lang/index.js';
 
 /** Tải lãi lỗ và số dư quỹ của từng chi nhánh rồi cộng thành 1 bộ số */
 function useMoney(branches, { from, to }) {
   const [state, setState] = useState({ data: null, err: '' });
+  const [again, setAgain] = useState(0);
   const ids = branches.map((b) => b.id).join();
   useEffect(() => {
     if (!ids) return;
@@ -22,7 +23,8 @@ function useMoney(branches, { from, to }) {
       .then((list) => alive && setState({ data: addUp(list), err: '' }))
       .catch((e) => alive && setState({ data: null, err: e.message }));
     return () => { alive = false; };
-  }, [ids, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ids, from, to, again]); // eslint-disable-line react-hooks/exhaustive-deps
+  useBookChanged(useCallback(() => setAgain((n) => n + 1), []));
   return state;
 }
 
@@ -53,13 +55,11 @@ export default function MoneyToday({ branches }) {
   const { data, err } = useMoney(branches, range);
   const m = data?.now;
   const share = (n) => (m.revenue ? t`${num((n / m.revenue) * 100, 1)}% doanh thu` : t('chưa có doanh thu'));
-  const empty = data && branches.length === 1 && !m.revenue && !m.income && !m.expense && !m.purchases && !m.labor;
   return (
     <section>
       <RangePicker range={range} onChange={setRange} />
       {!data ? <Loading err={err} /> : (
         <>
-          {empty && <p className="page-hint muted">{t('Kỳ này chưa ghi khoản nào. Bấm Bán hàng hoặc Chi phí để ghi khoản đầu tiên.')}</p>}
           <div className="figures home-figures">
             <Figure to="/thu-chi" icon="graph-up-arrow" label={t('Doanh thu')} value={m.revenue} note={t('tiền bán hàng')} />
             <Figure to="/mon" icon="pie-chart" label={t('Giá vốn')} value={m.cogs} note={share(m.cogs)} />
